@@ -1,0 +1,70 @@
+'use client'
+
+import { motion } from 'framer-motion'
+import { ShieldCheck, HardDrive, FileSpreadsheet } from 'lucide-react'
+
+const features = [
+  {
+    icon: ShieldCheck,
+    title: 'True redaction.',
+    description:
+      'Glyphs are physically removed. Ctrl+F, copy-paste, pdftotext, and AI tools recover nothing.',
+  },
+  {
+    icon: HardDrive,
+    title: 'Stays on your computer.',
+    description:
+      "No cloud, no account, no telemetry. We can't see your files because we never get them.",
+  },
+  {
+    icon: FileSpreadsheet,
+    title: 'PDF, Word & Excel.',
+    description:
+      'Bank statements, tax returns, contracts, spreadsheets. Optional OCR for scanned PDFs.',
+  },
+]
+
+export function Features() {
+  return (
+    <section id="features" className="py-20 sm:py-28 bg-background">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.3 }}
+          className="text-center mb-12"
+        >
+          <h2 className="font-[family-name:var(--font-inter-tight)] text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            Why Anonymize?
+          </h2>
+        </motion.div>
+        
+        <div className="grid gap-8 md:grid-cols-3">
+          {features.map((feature, index) => (
+            <motion.div
+              key={feature.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.3, delay: index * 0.1 }}
+              className="text-center"
+            >
+              <div className="flex flex-col items-center gap-4">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-signal/10 border border-signal/20">
+                  <feature.icon className="h-7 w-7 text-signal" />
+                </div>
+                <h3 className="text-lg font-semibold leading-6 text-foreground">
+                  {feature.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground max-w-xs">
+                  {feature.description}
+                </p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

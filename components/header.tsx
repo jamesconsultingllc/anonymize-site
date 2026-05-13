@@ -1,0 +1,83 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useTheme } from 'next-themes'
+import { Moon, Sun } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { Button } from '@/components/ui/button'
+import { HorizontalLockup } from '@/components/logos/HorizontalLockup'
+
+export function Header() {
+  const [scrolled, setScrolled] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const { resolvedTheme, setTheme } = useTheme()
+
+  useEffect(() => {
+    setMounted(true)
+    const onScroll = () => setScrolled(window.scrollY > 10)
+    window.addEventListener('scroll', onScroll)
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const isDark = mounted && resolvedTheme === 'dark'
+
+  return (
+    <motion.header
+      initial={{ y: -20, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.3 }}
+      className={`fixed top-0 left-0 right-0 z-50 h-24 transition-all duration-300 overflow-hidden ${
+        scrolled && !isDark
+          ? 'bg-white/90 backdrop-blur-md border-b border-slate-200'
+          : 'bg-ink/90 backdrop-blur-md border-b border-white/10'
+      }`}
+    >
+      {/* SSN/code-matrix pattern — header strip only */}
+      {(scrolled ? isDark : true) && (
+        <div className="absolute inset-0 overflow-hidden opacity-20 pointer-events-none select-none">
+          <div className="absolute inset-0 font-mono text-[10px] text-white/30 leading-tight whitespace-pre">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="whitespace-nowrap">
+                {`const data = { name: "████", ssn: "XXX-XX-XXXX", addr: "████" }; // encrypted `.repeat(8)}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="relative mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <a href="#" aria-label="Anonymize home" className="flex items-center">
+          {/* Light logo over the dark/navy header; default (dark) logo only on the scrolled-light header */}
+          <HorizontalLockup
+            variant={scrolled && !isDark ? 'default' : 'light'}
+            shieldClassName="h-12 w-12 sm:h-14 sm:w-14"
+          />
+        </a>
+
+        <div className="flex items-center gap-3">
+          {mounted && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setTheme(isDark ? 'light' : 'dark')}
+              aria-label="Toggle theme"
+              className={
+                scrolled && !isDark
+                  ? 'text-ink/70 hover:text-ink hover:bg-ink/5'
+                  : 'text-white/70 hover:text-white hover:bg-white/10'
+              }
+            >
+              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </Button>
+          )}
+          <Button
+            asChild
+            className="rounded-full bg-signal text-ink hover:bg-signal-hover font-semibold text-sm px-6 h-10"
+          >
+            <a href="#pricing">Buy $19</a>
+          </Button>
+        </div>
+      </div>
+    </motion.header>
+  )
+}

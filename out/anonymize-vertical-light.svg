@@ -1,0 +1,37 @@
+<svg width="160" height="200" viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Shield -->
+  <path d="M80 20L40 40V70C40 100 60 125 80 135C100 125 120 100 120 70V40L80 20Z" fill="#E8ECF1"/>
+  <!-- Shield highlight -->
+  <path d="M80 20L43 39V70C43 97.5 61.5 120 80 130V20Z" fill="url(#highlight3)" opacity="0.15"/>
+
+  <!-- Document -->
+  <rect x="60" y="48" width="40" height="54" rx="2" fill="#1B2735"/>
+  <!-- Document fold -->
+  <path d="M92 48L100 56V48H92Z" fill="#1B2735" opacity="0.7"/>
+  <path d="M92 48L100 56L92 56V48Z" fill="#2A3744" opacity="0.5"/>
+
+  <!-- Text lines above redaction -->
+  <line x1="66" y1="58" x2="86" y2="58" stroke="#2A3744" stroke-width="2" stroke-linecap="round"/>
+  <line x1="66" y1="64" x2="90" y2="64" stroke="#2A3744" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Redaction bar -->
+  <rect x="60" y="72" width="40" height="12" rx="6" fill="#3DD68C"/>
+
+  <!-- Redacted text marks -->
+  <line x1="66" y1="78" x2="76" y2="78" stroke="#0B1B2B" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="84" y1="78" x2="94" y2="78" stroke="#0B1B2B" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Text lines below redaction -->
+  <line x1="66" y1="90" x2="94" y2="90" stroke="#2A3744" stroke-width="2" stroke-linecap="round"/>
+  <line x1="66" y1="96" x2="84" y2="96" stroke="#2A3744" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Wordmark -->
+  <text x="80" y="170" font-family="'Inter Tight', sans-serif" font-size="24" font-weight="700" letter-spacing="-0.5" fill="#E8ECF1" text-anchor="middle">Anonymize</text>
+
+  <defs>
+    <linearGradient id="highlight3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="white"/>
+      <stop offset="100%" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+</svg>

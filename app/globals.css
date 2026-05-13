@@ -1,0 +1,140 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Anonymize Brand Colors */
+:root {
+  /* Brand colors - Light mode */
+  --background: #F7F8FA; /* Paper */
+  --foreground: #0B1B2B; /* Ink */
+  --card: #FFFFFF; /* Mist */
+  --card-foreground: #0B1B2B;
+  --popover: #FFFFFF;
+  --popover-foreground: #0B1B2B;
+  --primary: #3DD68C; /* Signal green */
+  --primary-foreground: #0B1B2B;
+  --secondary: #F7F8FA;
+  --secondary-foreground: #0B1B2B;
+  --muted: #F7F8FA;
+  --muted-foreground: #4A5868;
+  --accent: #3DD68C;
+  --accent-foreground: #0B1B2B;
+  --destructive: #E5484D;
+  --destructive-foreground: #FFFFFF;
+  --border: #D9DEE5; /* Fog */
+  --input: #D9DEE5;
+  --ring: #3DD68C;
+  --radius: 0.625rem;
+  
+  /* Custom brand tokens */
+  --ink: #0B1B2B;
+  --paper: #F7F8FA;
+  --mist: #FFFFFF;
+  --fog: #D9DEE5;
+  --slate: #111A24;
+  --steel: #1B2735;
+  --steel-border: #2A3744;
+  --signal: #3DD68C;
+  --signal-hover: #2BB873;
+  --text-secondary: #4A5868;
+  --warning: #F5A524;
+}
+
+.dark {
+  /* Brand colors - Dark mode */
+  --background: #111A24; /* Slate */
+  --foreground: #E8ECF1;
+  --card: #1B2735; /* Steel */
+  --card-foreground: #E8ECF1;
+  --popover: #1B2735;
+  --popover-foreground: #E8ECF1;
+  --primary: #3DD68C;
+  --primary-foreground: #0B1B2B;
+  --secondary: #1B2735;
+  --secondary-foreground: #E8ECF1;
+  --muted: #1B2735;
+  --muted-foreground: #9AA7B7;
+  --accent: #3DD68C;
+  --accent-foreground: #0B1B2B;
+  --destructive: #E5484D;
+  --destructive-foreground: #FFFFFF;
+  --border: #2A3744;
+  --input: #2A3744;
+  --ring: #3DD68C;
+  
+  /* Custom brand tokens - dark */
+  --text-secondary: #9AA7B7;
+}
+
+@theme inline {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  
+  /* Brand color utilities */
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-mist: var(--mist);
+  --color-fog: var(--fog);
+  --color-slate: var(--slate);
+  --color-steel: var(--steel);
+  --color-steel-border: var(--steel-border);
+  --color-signal: var(--signal);
+  --color-signal-hover: var(--signal-hover);
+  --color-text-secondary: var(--text-secondary);
+  --color-warning: var(--warning);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom animations */
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.02);
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
