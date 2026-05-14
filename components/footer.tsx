@@ -76,8 +76,8 @@ export function Footer() {
               <Github className="h-5 w-5" />
             </a>
             <a
-              href="mailto:support@anonymize.app"
-              aria-label="Email support"
+              href="mailto:hello@anonymize.app"
+              aria-label="Email hello@anonymize.app"
               className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
             >
               <Mail className="h-5 w-5" />

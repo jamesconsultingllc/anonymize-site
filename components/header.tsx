@@ -32,9 +32,16 @@ export function Header() {
           : 'bg-ink/90 backdrop-blur-md border-b border-white/10'
       }`}
     >
-      {/* SSN/code-matrix pattern — header strip only */}
+      {/* SSN/code-matrix pattern — header strip only. Decorative; the
+          rendered text is fake placeholder data ("████", "XXX-XX-XXXX")
+          intended as a visual texture. Hide it from assistive tech so
+          screen readers don't recite the SSN-shaped pattern. */}
       {(scrolled ? isDark : true) && (
-        <div className="absolute inset-0 overflow-hidden opacity-20 pointer-events-none select-none">
+        <div
+          aria-hidden="true"
+          role="presentation"
+          className="absolute inset-0 overflow-hidden opacity-20 pointer-events-none select-none"
+        >
           <div className="absolute inset-0 font-mono text-[10px] text-white/30 leading-tight whitespace-pre">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="whitespace-nowrap">
