@@ -114,9 +114,18 @@ export const reducer = (state: State, action: Action): State => {
     }
     case 'REMOVE_TOAST':
       if (action.toastId === undefined) {
+        toastTimeouts.forEach((timeout) => clearTimeout(timeout))
+        toastTimeouts.clear()
         return {
           ...state,
           toasts: [],
+        }
+      }
+      {
+        const pending = toastTimeouts.get(action.toastId)
+        if (pending) {
+          clearTimeout(pending)
+          toastTimeouts.delete(action.toastId)
         }
       }
       return {

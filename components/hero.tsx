@@ -1,8 +1,6 @@
 'use client'
 
 import { useId } from 'react'
-import { motion } from 'framer-motion'
-import { Button } from '@/components/ui/button'
 
 export function Hero() {
   const rawId = useId()
