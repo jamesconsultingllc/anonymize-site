@@ -7,13 +7,13 @@ import { Pricing } from '@/components/pricing'
 
 export default function Home() {
   return (
-    <main className="min-h-screen">
+    <div className="min-h-screen">
       <Hero />
       <Features />
       <HowItWorks />
       <TrustStrip />
       <FAQ />
       <Pricing />
-    </main>
+    </div>
   )
 }
