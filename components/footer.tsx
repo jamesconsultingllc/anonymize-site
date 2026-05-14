@@ -1,5 +1,5 @@
 import { Github, Mail } from 'lucide-react'
-import { HorizontalLockup } from '@/components/logos/HorizontalLockup'
+import { VerticalLockup } from '@/components/logos/VerticalLockup'
 
 const productLinks = [
   { label: 'How it works', href: '/#how-it-works' },
@@ -18,8 +18,8 @@ export function Footer() {
     <footer className="py-16 px-4 sm:px-6 lg:px-8 bg-ink">
       <div className="mx-auto max-w-7xl space-y-12">
         <div className="grid md:grid-cols-4 gap-12">
-          <div className="md:col-span-2 space-y-4">
-            <HorizontalLockup variant="light" shieldClassName="h-10 w-10" />
+          <div className="md:col-span-2 flex items-start gap-5">
+            <VerticalLockup variant="light" className="shrink-0" />
             <p className="text-sm leading-relaxed max-w-sm text-white/60">
               Physically remove personal information from PDFs, Word docs, and
               spreadsheets. Local-only. The engine is open source under Apache-2.0.
