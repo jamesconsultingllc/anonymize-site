@@ -74,7 +74,7 @@ export default function RootLayout({
       className={`${inter.variable} ${interTight.variable} bg-background`}
       suppressHydrationWarning
     >
-      <body className="font-sans antialiased">
+      <body className="font-sans antialiased min-h-screen flex flex-col">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -82,7 +82,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <Header />
-          {children}
+          <div className="flex-1 flex flex-col">{children}</div>
           <Footer />
         </ThemeProvider>
       </body>
