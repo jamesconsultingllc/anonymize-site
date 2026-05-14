@@ -20,7 +20,7 @@ const features = [
     icon: FileSpreadsheet,
     title: 'PDF, Word & Excel.',
     description:
-      'Bank statements, tax returns, contracts, spreadsheets. Optional OCR for scanned PDFs.',
+      'Bank statements, tax returns, contracts, spreadsheets. Built-in OCR for scanned PDFs.',
   },
 ]
 

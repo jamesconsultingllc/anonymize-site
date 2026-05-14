@@ -32,7 +32,7 @@ const faqs = [
   {
     question: 'What about scanned PDFs (images of text)?',
     answer:
-      "Optional OCR support handles image-based PDFs. You'll need Tesseract installed on your system; the app will guide you.",
+      "Built-in OCR handles image-based PDFs out of the box. Tesseract ships inside the app — no separate install, no setup. Toggle it auto / on / off per document.",
   },
   {
     question: 'How does the 3-file trial work?',

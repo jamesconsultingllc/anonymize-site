@@ -12,7 +12,6 @@ const companyLinks = [
   { label: 'Privacy', href: '/privacy' },
   { label: 'EULA', href: '/eula' },
   { label: 'Refund Policy', href: '/refund' },
-  { label: 'Brand', href: 'https://github.com/jamesconsultingllc/anonymize/tree/main/branding' },
 ]
 
 export function Footer() {
