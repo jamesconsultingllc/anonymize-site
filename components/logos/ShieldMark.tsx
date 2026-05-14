@@ -50,7 +50,7 @@ export function ShieldMark({ className = '', variant = 'default' }: ShieldMarkPr
       <path
         d="M100 20L45 48V90C45 128 73 160 100 175V20Z"
         fill={`url(#${highlightId})`}
-        opacity="0.1"
+        opacity={variant === 'light' ? '0.15' : '0.1'}
       />
 
       {/* Document body */}
