@@ -88,9 +88,9 @@ export function Hero() {
                   <div className="mt-2 text-xs text-muted-foreground">SSN: XXX-XX-XXXX</div>
                   <div className="h-px bg-border my-4" />
                   <div className="flex items-start gap-2">
-                    <span className="text-xs text-muted-foreground">Dear hars</span>
+                    <span className="text-xs text-muted-foreground">Dear</span>
                     <div className="h-3 w-28 bg-signal rounded" />
-                    <span className="text-xs text-muted-foreground">amo acen: XXX-XX-XXXX.</span>
+                    <span className="text-xs text-muted-foreground">SSN: XXX-XX-XXXX.</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="h-3 w-full bg-signal rounded" />
@@ -147,7 +147,7 @@ export function Hero() {
                       <div className="h-3 w-16 bg-signal rounded" />
                     </div>
                     <div className="text-xs text-muted-foreground">1223 Address</div>
-                    <div className="text-xs text-muted-foreground">Tornton, XX XXXX</div>
+                    <div className="text-xs text-muted-foreground">Anytown, XX XXXXX</div>
                   </div>
                 </div>
               </div>

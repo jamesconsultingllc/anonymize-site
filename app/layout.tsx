@@ -37,14 +37,6 @@ export const metadata: Metadata = {
       'Physically remove personal information from PDFs, Word docs, and spreadsheets. Locally. No cloud. No recovery path.',
     url: 'https://anonymize.app',
     siteName: 'Anonymize',
-    images: [
-      {
-        url: '/og.png',
-        width: 1200,
-        height: 630,
-        alt: 'Anonymize - Truly private documents',
-      },
-    ],
     locale: 'en_US',
     type: 'website',
   },
@@ -53,10 +45,9 @@ export const metadata: Metadata = {
     title: 'Anonymize — Truly private documents',
     description:
       'Physically remove personal information from PDFs, Word docs, and spreadsheets. Locally. No cloud. No recovery path.',
-    images: ['/og.png'],
   },
   icons: {
-    icon: '/favicon.ico',
+    icon: '/icon.svg',
     apple: '/apple-icon.png',
   },
 }
