@@ -18,7 +18,7 @@ export function Footer() {
     <footer className="py-16 px-4 sm:px-6 lg:px-8 bg-ink">
       <div className="mx-auto max-w-7xl space-y-12">
         <div className="grid md:grid-cols-4 gap-12">
-          <div className="md:col-span-2 flex items-start gap-5">
+          <div className="md:col-span-2 flex items-center gap-5">
             <VerticalLockup variant="light" className="shrink-0" />
             <p className="text-sm leading-relaxed max-w-sm text-white/60">
               Physically remove personal information from PDFs, Word docs, and
