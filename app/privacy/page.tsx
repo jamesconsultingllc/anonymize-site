@@ -9,27 +9,27 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24 prose prose-invert">
-      <h1>Privacy Policy</h1>
+    <main className="mx-auto max-w-3xl px-6 py-24 space-y-6 text-base/relaxed">
+      <h1 className="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
       <p>
         Anonymize is a local-only desktop application. We do not upload, transmit, or
         collect the contents of any document you process. All redaction, OCR, and rule
         evaluation runs entirely on your machine. There is no cloud component.
       </p>
-      <h2>License activation</h2>
+      <h2 className="text-xl font-semibold tracking-tight mt-8">License activation</h2>
       <p>
         When you purchase Anonymize, the activation endpoint receives only the license
         key, a hashed machine identifier, and the application version. We do not receive
         file names, file contents, processing results, or document metadata.
       </p>
-      <h2>Telemetry</h2>
+      <h2 className="text-xl font-semibold tracking-tight mt-8">Telemetry</h2>
       <p>
         The desktop application does not include analytics or telemetry. Crash reports
         are local-only by default. Optional, anonymous crash reporting can be enabled in
         Settings; when enabled, only stack traces and the application version are
         transmitted.
       </p>
-      <h2>Updates</h2>
+      <h2 className="text-xl font-semibold tracking-tight mt-8">Updates</h2>
       <p>
         The application checks our servers for new releases. The update check transmits
         only the current version and your operating system family. No personally

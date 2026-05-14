@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react'
+
 interface WordmarkProps {
   className?: string
   color?: string
-  style?: React.CSSProperties
+  style?: CSSProperties
 }
 
 export function Wordmark({ className = '', color = '#0B1B2B', style }: WordmarkProps) {

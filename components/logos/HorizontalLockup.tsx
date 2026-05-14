@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import { ShieldMark } from './ShieldMark'
 import { Wordmark } from './Wordmark'
 
@@ -6,7 +8,7 @@ interface HorizontalLockupProps {
   variant?: 'default' | 'light'
   shieldClassName?: string
   wordmarkClassName?: string
-  wordmarkStyle?: React.CSSProperties
+  wordmarkStyle?: CSSProperties
 }
 
 export function HorizontalLockup({
