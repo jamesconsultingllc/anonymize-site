@@ -12,7 +12,7 @@ const faqs = [
   {
     question: 'Will my files leave my computer?',
     answer:
-      'No. Anonymize processes everything locally. The only network call the app ever makes is a one-time license activation; after that it works fully offline. The free CLI engine never makes any network calls.',
+      'No. Anonymize processes everything locally — your documents and their contents never leave your machine. The desktop app makes only two kinds of network calls, neither of which sees your files: a one-time license activation when you enter your key, and a periodic update check that transmits only the current app version and OS family. The free CLI engine never makes any network calls.',
   },
   {
     question: 'Is the redaction truly permanent?',
