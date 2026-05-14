@@ -6,9 +6,9 @@
 
 ---
 
-## Required Packages
+## Recommended Packages (target stack)
 
-Install these when scaffolding a new client-side project. Versions will drift — use latest stable.
+These are the packages we reach for when scaffolding a **new** client-side project, or when `marketing/` grows beyond the current static landing page. They are **not** required for the current `marketing/` build — add each one only when the corresponding capability is actually needed. Versions will drift — use latest stable.
 
 ### Core Runtime
 
