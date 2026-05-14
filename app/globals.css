@@ -118,9 +118,11 @@
   }
 }
 
-/* Smooth scrolling */
+/* Smooth scrolling + offset for fixed header (`Header` is `position: fixed h-24`)
+   so in-page anchor jumps (#pricing, #features, #faq) don't land under it. */
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
 }
 
 /* Custom animations */
