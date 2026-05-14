@@ -18,11 +18,14 @@ export function Footer() {
     <footer className="py-16 px-4 sm:px-6 lg:px-8 bg-ink">
       <div className="mx-auto max-w-7xl space-y-12">
         <div className="grid md:grid-cols-4 gap-12">
-          <div className="md:col-span-2 flex items-center gap-5">
+          <div className="md:col-span-2 flex items-start gap-5">
             <VerticalLockup variant="light" className="shrink-0" />
             <p className="text-sm leading-relaxed max-w-sm text-white/60">
-              Physically remove personal information from PDFs, Word docs, and
-              spreadsheets. Local-only. The engine is open source under Apache-2.0.
+              Anonymize physically removes personal information from PDFs,
+              Word docs, and spreadsheets. Everything runs on your machine —
+              files never leave your laptop and the redactions can&rsquo;t be
+              undone. The engine is open source under Apache-2.0; the desktop
+              app is a one-time $19 purchase.
             </p>
           </div>
 
