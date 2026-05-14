@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function EulaPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24 space-y-6 text-base/relaxed">
+    <main className="mx-auto max-w-3xl px-6 pt-32 pb-24 space-y-6 text-base/relaxed">
       <h1 className="text-3xl font-semibold tracking-tight">End User License Agreement</h1>
       <p>
         This is a placeholder draft. The published EULA will be reviewed by counsel

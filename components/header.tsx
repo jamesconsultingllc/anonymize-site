@@ -46,7 +46,7 @@ export function Header() {
       )}
 
       <div className="relative mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <a href="#" aria-label="Anonymize home" className="flex items-center">
+        <a href="/" aria-label="Anonymize home" className="flex items-center">
           {/* Light logo over the dark/navy header; default (dark) logo only on the scrolled-light header */}
           <HorizontalLockup
             variant={scrolled && !isDark ? 'default' : 'light'}
@@ -74,7 +74,7 @@ export function Header() {
             asChild
             className="rounded-full bg-signal text-ink hover:bg-signal-hover font-semibold text-sm px-6 h-10"
           >
-            <a href="#pricing">Buy $19</a>
+            <a href="/#pricing">Buy $19</a>
           </Button>
         </div>
       </div>

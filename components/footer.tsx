@@ -2,8 +2,8 @@ import { Github, Mail } from 'lucide-react'
 import { HorizontalLockup } from '@/components/logos/HorizontalLockup'
 
 const productLinks = [
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'How it works', href: '/#how-it-works' },
+  { label: 'FAQ', href: '/#faq' },
   { label: 'GitHub', href: 'https://github.com/jamesconsultingllc/anonymize' },
 ]
 
