@@ -1,9 +1,13 @@
+import { useId } from 'react'
+
 interface ShieldMarkProps {
   className?: string;
   variant?: 'default' | 'light' | 'mono';
 }
 
 export function ShieldMark({ className = '', variant = 'default' }: ShieldMarkProps) {
+  const rawId = useId();
+  const highlightId = `shield-highlight-${rawId.replace(/:/g, '')}`;
   const colors = {
     default: {
       shield: '#0B1B2B',
@@ -45,7 +49,7 @@ export function ShieldMark({ className = '', variant = 'default' }: ShieldMarkPr
       {/* Shield highlight (subtle bevel) */}
       <path
         d="M100 20L45 48V90C45 128 73 160 100 175V20Z"
-        fill="url(#shield-highlight)"
+        fill={`url(#${highlightId})`}
         opacity="0.1"
       />
 
@@ -75,7 +79,7 @@ export function ShieldMark({ className = '', variant = 'default' }: ShieldMarkPr
       <line x1="80" y1="132" x2="105" y2="132" stroke={c.textLines} strokeWidth="2" strokeLinecap="round" />
 
       <defs>
-        <linearGradient id="shield-highlight" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={highlightId} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="white" />
           <stop offset="100%" stopColor="white" stopOpacity="0" />
         </linearGradient>

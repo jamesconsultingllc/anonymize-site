@@ -1,9 +1,14 @@
 'use client'
 
+import { useId } from 'react'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 
 export function Hero() {
+  const rawId = useId()
+  const uid = rawId.replace(/:/g, '')
+  const networkFadeId = `networkFade-${uid}`
+  const nodeGlowId = `nodeGlow-${uid}`
   return (
         <section className="redaction-hero">
           <div className="hero-bg-base" />
@@ -57,29 +62,29 @@ packet.close()`}
               aria-hidden="true"
           >
             <defs>
-              <linearGradient id="networkFade" x1="0%" y1="0%" x2="100%" y2="0%">
+              <linearGradient id={networkFadeId} x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="rgba(255,255,255,0)" />
                 <stop offset="100%" stopColor="rgba(193,227,255,0.95)" />
               </linearGradient>
-              <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
+              <radialGradient id={nodeGlowId} cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stopColor="rgba(255,255,255,0.95)" />
                 <stop offset="100%" stopColor="rgba(255,255,255,0)" />
               </radialGradient>
             </defs>
 
             <g opacity="0.34">
-              <path d="M420 210 L540 160 L655 220" stroke="url(#networkFade)" strokeWidth="1.2" fill="none" />
-              <path d="M540 160 L610 95 L690 130" stroke="url(#networkFade)" strokeWidth="1.2" fill="none" />
-              <path d="M540 160 L560 280 L655 220" stroke="url(#networkFade)" strokeWidth="1.2" fill="none" />
-              <path d="M560 280 L650 330 L690 420" stroke="url(#networkFade)" strokeWidth="1.2" fill="none" />
-              <path d="M430 420 L545 355 L650 330" stroke="url(#networkFade)" strokeWidth="1.2" fill="none" />
-              <path d="M430 420 L505 510 L645 505" stroke="url(#networkFade)" strokeWidth="1.2" fill="none" />
-              <path d="M505 510 L595 610 L690 590" stroke="url(#networkFade)" strokeWidth="1.2" fill="none" />
-              <path d="M595 610 L655 705" stroke="url(#networkFade)" strokeWidth="1.2" fill="none" />
-              <path d="M610 95 L700 60" stroke="url(#networkFade)" strokeWidth="1" fill="none" opacity="0.6" />
-              <path d="M645 505 L700 470" stroke="url(#networkFade)" strokeWidth="1" fill="none" opacity="0.65" />
-              <path d="M635 220 L700 205" stroke="url(#networkFade)" strokeWidth="1" fill="none" opacity="0.45" />
-              <path d="M650 330 L700 345" stroke="url(#networkFade)" strokeWidth="1" fill="none" opacity="0.4" />
+              <path d="M420 210 L540 160 L655 220" stroke={`url(#${networkFadeId})`} strokeWidth="1.2" fill="none" />
+              <path d="M540 160 L610 95 L690 130" stroke={`url(#${networkFadeId})`} strokeWidth="1.2" fill="none" />
+              <path d="M540 160 L560 280 L655 220" stroke={`url(#${networkFadeId})`} strokeWidth="1.2" fill="none" />
+              <path d="M560 280 L650 330 L690 420" stroke={`url(#${networkFadeId})`} strokeWidth="1.2" fill="none" />
+              <path d="M430 420 L545 355 L650 330" stroke={`url(#${networkFadeId})`} strokeWidth="1.2" fill="none" />
+              <path d="M430 420 L505 510 L645 505" stroke={`url(#${networkFadeId})`} strokeWidth="1.2" fill="none" />
+              <path d="M505 510 L595 610 L690 590" stroke={`url(#${networkFadeId})`} strokeWidth="1.2" fill="none" />
+              <path d="M595 610 L655 705" stroke={`url(#${networkFadeId})`} strokeWidth="1.2" fill="none" />
+              <path d="M610 95 L700 60" stroke={`url(#${networkFadeId})`} strokeWidth="1" fill="none" opacity="0.6" />
+              <path d="M645 505 L700 470" stroke={`url(#${networkFadeId})`} strokeWidth="1" fill="none" opacity="0.65" />
+              <path d="M635 220 L700 205" stroke={`url(#${networkFadeId})`} strokeWidth="1" fill="none" opacity="0.45" />
+              <path d="M650 330 L700 345" stroke={`url(#${networkFadeId})`} strokeWidth="1" fill="none" opacity="0.4" />
             </g>
 
             <g fill="rgba(222,241,255,0.92)">
@@ -96,9 +101,9 @@ packet.close()`}
             </g>
 
             <g opacity="0.2">
-              <circle cx="540" cy="160" r="18" fill="url(#nodeGlow)" />
-              <circle cx="650" cy="330" r="14" fill="url(#nodeGlow)" />
-              <circle cx="645" cy="505" r="16" fill="url(#nodeGlow)" />
+              <circle cx="540" cy="160" r="18" fill={`url(#${nodeGlowId})`} />
+              <circle cx="650" cy="330" r="14" fill={`url(#${nodeGlowId})`} />
+              <circle cx="645" cy="505" r="16" fill={`url(#${nodeGlowId})`} />
             </g>
           </svg>
 

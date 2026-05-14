@@ -13,6 +13,10 @@ const benefits = [
   '30-day refund window',
 ]
 
+// TODO: replace with the real Lemon Squeezy checkout URL once the product is live.
+// Until then we point at the pricing section itself so the CTA does not 404.
+const BUY_URL = '#pricing'
+
 export function Pricing() {
   return (
     <section id="pricing" className="py-20 sm:py-28 bg-ink">
@@ -48,7 +52,7 @@ export function Pricing() {
               asChild
               className="w-full rounded-full bg-signal text-ink hover:bg-signal-hover font-bold text-base h-12 shadow-lg shadow-signal/25"
             >
-              <a href="#buy">Buy on Lemon Squeezy</a>
+              <a href={BUY_URL}>Buy on Lemon Squeezy</a>
             </Button>
 
             <p className="text-center text-xs font-mono text-white/40 mt-4">
