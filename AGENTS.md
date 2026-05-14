@@ -2,6 +2,8 @@
 
 > **Frontend-specific directives for `marketing/`.** The shared rules at the [repo root AGENTS.md](../AGENTS.md) also apply.
 
+> **Scope note (pre-launch).** The current `marketing/` is a small static-export landing page. Its `package.json` is intentionally minimal: framework + brand assets only. The package lists below describe the **target stack for future client projects in this org** (and for when `marketing/` grows beyond the landing page). Treat them as guidance, not as a checklist of things that must already be installed — add them when the corresponding capability is needed (forms → `react-hook-form` + `zod`; tests → `vitest`; etc.).
+
 ---
 
 ## Required Packages
