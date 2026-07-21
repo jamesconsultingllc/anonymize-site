@@ -18,8 +18,8 @@ export function TrustStrip() {
         >
           <div className="flex-1">
             <p className="text-base leading-relaxed text-white max-w-xl">
-              The engine is open-source under Apache-2.0. Audit the code
-              yourself — every redaction we claim is in the codebase.
+              The engine is open-source under Apache-2.0. Audit the implementation
+              and its documented limitations yourself.
             </p>
           </div>
 
@@ -30,7 +30,7 @@ export function TrustStrip() {
               className="bg-transparent border-white/20 text-white hover:bg-white/10 hover:text-white"
             >
               <a
-                href="https://github.com/jamesconsultingllc/anonymize"
+                href="https://github.com/jamesconsultingllc/anonymize/tree/develop"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2"

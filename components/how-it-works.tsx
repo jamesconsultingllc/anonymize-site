@@ -8,21 +8,21 @@ const steps = [
     number: '1',
     icon: Upload,
     title: 'Drop a file.',
-    description: 'Drag any PDF, Word doc, or spreadsheet into Anonymize.',
+    description: 'Drag a PDF or supported plain-text file into Anonymize.',
   },
   {
     number: '2',
     icon: Settings2,
     title: 'Choose what to scrub.',
     description:
-      'Names, addresses, account numbers, custom regex — toggle per category or load a saved profile.',
+      'Names, addresses, account numbers, and entity categories — choose exact values or load a saved profile.',
   },
   {
     number: '3',
     icon: Download,
     title: 'Save the clean copy.',
     description:
-      'The original stays untouched. The new file has the sensitive text physically removed.',
+      'The original stays untouched. The new file rewrites successfully matched sensitive text; inspect it before sharing.',
   },
 ]
 

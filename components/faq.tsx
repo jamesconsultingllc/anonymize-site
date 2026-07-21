@@ -12,42 +12,42 @@ const faqs = [
   {
     question: 'Will my files leave my computer?',
     answer:
-      'No. Anonymize processes everything locally — your documents and their contents never leave your machine. The desktop app makes only two kinds of network calls, neither of which sees your files: a one-time license activation when you enter your key, and a periodic update check that transmits only the current app version and OS family. The free CLI engine never makes any network calls.',
+      'The engine processes document content locally. Optional AI detection is restricted to the loopback Ollama endpoint you configure; the current CLI does not send document content to a hosted service.',
   },
   {
-    question: 'Is the redaction truly permanent?',
+    question: 'How does PDF redaction work?',
     answer:
-      "Yes. We physically remove the original glyphs from the document and re-lay placeholder text. Ctrl+F, pdftotext, copy-paste, and OCR-based AI tools recover nothing. This is unlike Adobe Acrobat's default \"redaction\" which often just draws a black rectangle over text that's still extractable underneath.",
+      'For text the engine successfully matches, it removes the original glyphs and writes replacement text into a new PDF instead of drawing an overlay. Detection is not guaranteed: unmatched text and raster images can remain, so run verification, inspect warnings, and review every output before sharing it.',
   },
   {
-    question: 'Do I need to install Python?',
+    question: 'Do I need to install a separate runtime?',
     answer:
-      'No. The desktop app bundles everything it needs. The free CLI engine does require Python 3.9+ if you\'d rather work from the terminal.',
+      'No. The desktop app and official CLI artifacts bundle the self-contained .NET engine, PDF dependencies, and Tesseract OCR data.',
   },
   {
     question: "What's the difference between this and Adobe Acrobat's redaction?",
     answer:
-      'Adobe\'s "Mark for Redaction" tool is good if used correctly, but the most common Adobe workflow — drawing black rectangles or using highlight annotations — leaves the underlying text intact and recoverable. Anonymize physically deletes the text from the file structure, then re-lays replacement text.',
+      'Adobe\'s "Mark for Redaction" tool can remove content when used correctly, while drawing rectangles or highlight annotations alone can leave underlying text recoverable. Anonymize rewrites successfully matched text instead of relying on a visual overlay; detection and output review remain separate responsibilities.',
   },
   {
     question: 'What about scanned PDFs (images of text)?',
     answer:
-      "Built-in OCR handles image-based PDFs out of the box. Tesseract ships inside the app — no separate install, no setup. Toggle it auto / on / off per document.",
+      'Official runtime packages bundle Tesseract and English language data for optional local OCR. OCR is probabilistic and can miss or misread content; inspect OCR warnings and review the rendered output before sharing it.',
   },
   {
-    question: 'How does the 3-file trial work?',
+    question: 'Is Anonymize ready for production use?',
     answer:
-      "You can fully process up to 3 documents before purchasing. No watermarks, no time limit, no nags. After the 3rd file, you'll see a one-time prompt to buy. License keys work fully offline after activation.",
+      'Not yet. The current CLI, SDK, and runtime packages are development previews. Evaluate them with synthetic or non-sensitive data and verify every output before relying on it.',
   },
   {
-    question: "Will you charge me again?",
+    question: 'How can I try the preview?',
     answer:
-      "No subscription, ever. Your $19 covers every v1 update — bug fixes, new features, OS compatibility patches — forever. If a major rewrite (v2) ships in a few years and you want to upgrade, that'll be a separate one-time purchase, usually at a discount for existing customers. But your v1 license never expires and never stops working.",
+      'Build the .NET CLI from source or use matching development-preview client and runtime packages from the authenticated GitHub Packages feed. The repository README has the current commands and limitations.',
   },
   {
-    question: "What's the refund policy?",
+    question: 'Is the desktop application available?',
     answer:
-      "30-day no-questions-asked refund. Email a single line and you'll get your money back.",
+      'No public desktop release is available for purchase yet. The supported public preview in this repository is the .NET CLI, protocol, and SDK source.',
   },
 ]
 

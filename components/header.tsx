@@ -81,7 +81,7 @@ export function Header() {
             asChild
             className="rounded-full bg-signal text-ink hover:bg-signal-hover font-semibold text-sm px-6 h-10"
           >
-            <a href="/#pricing">Buy $19</a>
+            <a href="https://github.com/jamesconsultingllc/anonymize/tree/develop">View on GitHub</a>
           </Button>
         </div>
       </div>

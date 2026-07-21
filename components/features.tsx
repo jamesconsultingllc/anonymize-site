@@ -1,26 +1,26 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ShieldCheck, HardDrive, FileSpreadsheet } from 'lucide-react'
+import { ShieldCheck, HardDrive, FileText } from 'lucide-react'
 
 const features = [
   {
     icon: ShieldCheck,
-    title: 'True redaction.',
+    title: 'Rewrites matched text.',
     description:
-      'Glyphs are physically removed. Ctrl+F, copy-paste, pdftotext, and AI tools recover nothing.',
+      'Matched PDF glyphs are removed and replacement text is written into a new file. Verify and inspect every result.',
   },
   {
     icon: HardDrive,
     title: 'Stays on your computer.',
     description:
-      "No cloud, no account, no telemetry. We can't see your files because we never get them.",
+      "Document processing stays local. We can't see your files because we never get them.",
   },
   {
-    icon: FileSpreadsheet,
-    title: 'PDF, Word & Excel.',
+    icon: FileText,
+    title: 'PDF & plain text.',
     description:
-      'Bank statements, tax returns, contracts, spreadsheets. Built-in OCR for scanned PDFs.',
+      'Process text PDFs and plain-text exports. Optional local OCR can analyze scanned pages but may miss content.',
   },
 ]
 

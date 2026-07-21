@@ -112,28 +112,32 @@ packet.close()`}
               <h1 className="hero-title">
                 Redaction that
                 <br />
-                actually redacts
+                stays local
               </h1>
 
               <p className="hero-subtitle">
-                Physically remove names, SSNs, addresses, and account numbers
-                from PDFs &mdash; no metadata leftovers, no hidden text.
-                Built-in OCR handles scans. Runs entirely on your machine.
+                Remove successfully matched names, SSNs, addresses, and account
+                numbers from PDFs and plain text. Optional local OCR can process
+                scans but may miss content. Runs entirely on your machine.
               </p>
 
               <p className="hero-subtitle hero-subtitle-secondary">
                 Optional local AI via <strong>Ollama</strong>{' '}
-                catches context-dependent PII that regex misses &mdash; client
-                names, case captions, custom identifiers. The model runs on
-                your hardware, so your documents never leave your machine.
+                can suggest context-dependent PII candidates such as client names,
+                case captions, and custom identifiers. Models can miss or
+                misclassify content, so deterministic rules and output review
+                remain required. The model runs on your hardware.
               </p>
 
-              <a href="#pricing" className="cta-btn">
-                Get Started Free
+              <a
+                href="https://github.com/jamesconsultingllc/anonymize/tree/develop"
+                className="cta-btn"
+              >
+                Explore the Preview
               </a>
 
               <p className="hero-caption">
-                No credit card required. Private &amp; Secure.
+                Open source. Not yet a production release.
               </p>
             </div>
 

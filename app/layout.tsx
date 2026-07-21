@@ -19,9 +19,9 @@ const interTight = Inter_Tight({
 })
 
 export const metadata: Metadata = {
-  title: 'Anonymize — Truly private documents',
+  title: 'Anonymize Preview — Local document redaction',
   description:
-    'Anonymize physically removes your name, address, account numbers, and other personal information from PDFs, Word docs, and spreadsheets. Locally. No cloud. No recovery path.',
+    'Open-source preview for locally rewriting successfully matched personal information in PDFs and plain-text files. Not yet a production release.',
   generator: 'Next.js',
   keywords: [
     'redaction',
@@ -34,9 +34,9 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'James Consulting LLC' }],
   openGraph: {
-    title: 'Anonymize — Truly private documents',
+    title: 'Anonymize Preview — Local document redaction',
     description:
-      'Physically remove personal information from PDFs, Word docs, and spreadsheets. Locally. No cloud. No recovery path.',
+      'Open-source preview for local PDF and plain-text redaction. Not yet a production release.',
     url: 'https://anonymize.app',
     siteName: 'Anonymize',
     locale: 'en_US',
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Anonymize — Truly private documents',
+    title: 'Anonymize Preview — Local document redaction',
     description:
-      'Physically remove personal information from PDFs, Word docs, and spreadsheets. Locally. No cloud. No recovery path.',
+      'Open-source preview for local PDF and plain-text redaction. Not yet a production release.',
   },
   icons: {
     icon: '/icon.svg',

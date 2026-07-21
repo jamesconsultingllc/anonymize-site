@@ -4,13 +4,19 @@ import { VerticalLockup } from '@/components/logos/VerticalLockup'
 const productLinks = [
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'FAQ', href: '/#faq' },
-  { label: 'GitHub', href: 'https://github.com/jamesconsultingllc/anonymize' },
+  { label: 'GitHub', href: 'https://github.com/jamesconsultingllc/anonymize/tree/develop' },
 ]
 
 const companyLinks = [
   { label: 'Privacy', href: '/privacy' },
-  { label: 'EULA', href: '/eula' },
-  { label: 'Refund Policy', href: '/refund' },
+  {
+    label: 'Security',
+    href: 'https://github.com/jamesconsultingllc/anonymize/blob/develop/SECURITY.md',
+  },
+  {
+    label: 'License',
+    href: 'https://github.com/jamesconsultingllc/anonymize/blob/develop/LICENSE',
+  },
 ]
 
 export function Footer() {
@@ -21,11 +27,11 @@ export function Footer() {
           <div className="md:col-span-2 flex items-start gap-10">
             <VerticalLockup variant="light" className="shrink-0" />
             <p className="text-sm leading-relaxed max-w-sm text-white/60">
-              Anonymize physically removes personal information from PDFs,
-              Word docs, and spreadsheets. Everything runs on your machine —
-              files never leave your laptop and the redactions can&rsquo;t be
-              undone. The engine is open source under Apache-2.0; the desktop
-              app is a one-time $19 purchase.
+              Anonymize rewrites successfully matched personal information in PDFs
+              and supported plain-text files. Document processing runs on your
+              machine, but detection is not guaranteed and every output requires
+              review. The open-source engine is currently a development preview
+              under Apache-2.0, not a production release.
             </p>
           </div>
 
@@ -69,7 +75,7 @@ export function Footer() {
 
           <div className="flex items-center gap-2">
             <a
-              href="https://github.com/jamesconsultingllc/anonymize"
+              href="https://github.com/jamesconsultingllc/anonymize/tree/develop"
               aria-label="GitHub"
               className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
             >
