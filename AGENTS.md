@@ -10,6 +10,69 @@
 
 ---
 
+## Defaults (apply to every change)
+
+These five rules apply to every change, in this repo and every other Anonymize repo
+([decision 0012](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/decisions/0012-engineering-defaults.md)).
+They apply **now**, whatever the scope note above says about packages. A PR that can't
+meet one says so in its description and why.
+
+### 1. Secure by default (OWASP)
+
+The site is a static export, so most server-side OWASP risks don't apply. These do:
+
+- **No secrets in the bundle.** Nothing in `NEXT_PUBLIC_*`, source or `public/` that
+  isn't safe to publish.
+- **Security headers at the host.** `output: 'export'` can't set headers, so the hosting
+  config sets them: a Content Security Policy with no `unsafe-eval` and no inline script
+  unless hashed, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` that turns off
+  what the site doesn't use, and `frame-ancestors 'none'`. Record the config in this repo.
+- **No third-party scripts by default.** Analytics, chat widgets, fonts or embeds from
+  another origin need a decision in `anonymize-docs` first, must respect the privacy
+  page, and load only after consent where the law requires it.
+- **External links** that open a new tab use `rel="noopener noreferrer"`.
+- **Forms** (when added): validate with `zod` on the client and again wherever the data
+  lands, post only over HTTPS to an endpoint we control, and never collect more than the
+  form needs.
+- **Dependencies:** pin exact versions for anything that runs in the browser, keep
+  Dependabot alerts at zero, and pin GitHub Actions to a commit SHA.
+- **Claims are a security matter here.** A page that overstates what Anonymize does can
+  lead someone to share data they think is protected. `assert-product-claims.sh` must pass.
+
+### 2. Accessible
+
+WCAG 2.1 AA, as in [Accessibility Requirements](#accessibility-requirements), on every
+page now. Before merge, run an axe check (browser extension or `@axe-core/playwright`)
+on each changed page in light and dark themes and fix every violation. Respect
+`prefers-reduced-motion` for every `framer-motion` animation.
+
+### 3. Localizable
+
+The site ships in English only, but don't make translation harder later:
+
+- Keep new user-facing copy out of JSX logic: put it in one place per page or component
+  (a `copy` object at the top of the file, or a shared messages file) so it can move to
+  `i18next` without hunting through markup.
+- Never build sentences by joining fragments; use whole sentences with placeholders.
+- Use CSS logical properties (`ms-`, `me-`, `ps-`, `pe-`) so RTL works later.
+- Set `lang` on `<html>`, and format dates and numbers with `Intl`.
+- Adopt `react-i18next` (see [Localization Requirements](#localization-requirements))
+  when a second language is planned.
+
+### 4. Modular
+
+One component per section in `components/`, shared primitives in `components/ui/`. A
+component doesn't reach into another component's internals.
+
+### 5. Extensible
+
+New pages and sections are added as new files, not as branches inside existing
+components. Brand values (colors, type, spacing) come from the design tokens in
+`globals.css`, never hard-coded in a component.
+
+---
+
 ## Recommended Packages (target stack)
 
 These are the packages we reach for when scaffolding a **new** client-side project, or when this site grows beyond the current static landing page. They are **not** required for the current site build — add each one only when the corresponding capability is actually needed. Versions will drift — use latest stable.
