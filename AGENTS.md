@@ -1,14 +1,18 @@
 # Client-Side Agent Instructions (Next.js marketing site)
 
-> **Frontend-specific directives for `marketing/`.** The shared rules at the [repo root AGENTS.md](../AGENTS.md) also apply.
+> **Directives for the Anonymize marketing site.** This repo was split out of the engine repo's `marketing/` folder on 2026-11-20, with its history.
+> Cross-repo rules (which repo owns what, what the site may claim, brand assets) live in [`anonymize-docs`](https://github.com/jamesconsultingllc/anonymize-docs):
+> read [`repos.md`](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/repos.md) and [`writing/product-claims.md`](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/writing/product-claims.md) before changing copy.
+> If you cloned the repos side by side, the same files are at `../anonymize-docs/`.
+> General engineering rules (vertical slices, security, observability) follow the engine repo's [root `AGENTS.md`](https://github.com/jamesconsultingllc/anonymize/blob/develop/AGENTS.md).
 
-> **Scope note (pre-launch).** The current `marketing/` is a small static-export landing page. Its `package.json` is intentionally minimal: framework + brand assets only. The package lists below describe the **target stack for future client projects in this org** (and for when `marketing/` grows beyond the landing page). Treat them as guidance, not as a checklist of things that must already be installed — add them when the corresponding capability is needed (forms → `react-hook-form` + `zod`; tests → `vitest`; etc.).
+> **Scope note (pre-launch).** This site is a small static-export landing page. Its `package.json` is intentionally minimal: framework + brand assets only. The package lists below describe the **target stack for future client projects in this org** (and for when this site grows beyond the landing page). Treat them as guidance, not as a checklist of things that must already be installed — add them when the corresponding capability is needed (forms → `react-hook-form` + `zod`; tests → `vitest`; etc.).
 
 ---
 
 ## Recommended Packages (target stack)
 
-These are the packages we reach for when scaffolding a **new** client-side project, or when `marketing/` grows beyond the current static landing page. They are **not** required for the current `marketing/` build — add each one only when the corresponding capability is actually needed. Versions will drift — use latest stable.
+These are the packages we reach for when scaffolding a **new** client-side project, or when this site grows beyond the current static landing page. They are **not** required for the current site build — add each one only when the corresponding capability is actually needed. Versions will drift — use latest stable.
 
 ### Core Runtime
 

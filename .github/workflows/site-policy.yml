@@ -1,0 +1,20 @@
+name: site-policy
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  product-claims:
+    name: product claims
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - name: Assert the site makes no claims the engine can't back
+        run: bash .github/scripts/assert-product-claims.sh
