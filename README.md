@@ -72,11 +72,14 @@ assets to that Preview. Preview URLs are public; Cloudflare adds `X-Robots-Tag:
 noindex` for `workers.dev` Preview URLs. The unique Deployment URL is smoke-
 tested, while the stable Preview URL continues to point to the latest branch
 deployment. Feature Preview uploads never run the production promotion step.
-An already-merged feature branch revision cannot recreate its Preview on a
-workflow rerun; a newer branch revision is needed.
-The cleanup job is serialized with publishing for that branch and uses the
-fresh GitHub-hosted runner. If the branch advances or another open PR still
-uses it, cleanup skips rather than deleting a Preview that may be in use.
+With this workflow version, an already-merged feature branch revision cannot
+recreate its Preview on a rerun; a newer branch revision is needed. Its cleanup
+job is serialized with its publishing job for that branch and uses a fresh
+GitHub-hosted runner. If the branch advances or another open PR still uses it,
+cleanup skips rather than deleting a Preview that may be in use.
+Older workflow reruns retain their original publishing code and may lack these
+guards. Do not rerun an older feature publisher during or after cleanup: it can
+race cleanup or recreate the Preview if the branch head is unchanged.
 To recover a merged Preview whose close event predates this cleanup, dispatch
 the cleanup-only workflow from `develop` with its merged PR number and head
 branch, replacing the placeholders with the actual PR number and branch:
