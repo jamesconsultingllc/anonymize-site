@@ -177,6 +177,8 @@ class ExportTests(unittest.TestCase):
         payload = self.out / "manual" / "getting-started" / "__next.manual" / "$d$slug" / "__PAGE__.txt"
         payload.parent.mkdir(parents=True)
         payload.write_text("synthetic Next route payload")
+        flat = self.out / "manual" / "getting-started" / "__next.manual.$d$slug.__PAGE__.txt"
+        flat.write_text("synthetic Linux Next route payload")
         prepare(self.out, SHA)
         prepare(self.out, SHA, verify=True)
 
@@ -203,6 +205,8 @@ class ExportTests(unittest.TestCase):
     def test_dynamic_segment_exception_does_not_allow_other_paths_or_server_code(self):
         for path in ["$d$slug/payload.txt", "manual/getting-started/$d$slug/payload.txt",
                      "manual/getting-started/__next.manual/$d$other/payload.txt",
+                     "__next.manual.$d$slug.__PAGE__.txt",
+                     "manual/getting-started/__next.manual.$d$other.__PAGE__.txt",
                      "manual/getting-started/__next.manual/$d$slug/server.js"]:
             with self.subTest(path=path):
                 file = self.out / path

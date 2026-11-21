@@ -60,10 +60,12 @@ def prepare(out, sha, *, verify=False):
     pages = {}
     for item in out.rglob("*"):
         rel = item.relative_to(out)
-        # Next's static dynamic-route payloads retain the parameter name.
+        # Next retains the parameter name; Windows emits nested paths, Linux a flat filename.
         manual_segment = (item.is_dir() and item.name == "$d$slug" and len(rel.parts) == 4
                           and rel.parts[0] == "manual" and rel.parts[2] == "__next.manual")
-        if item.is_symlink() or not (manual_segment or
+        manual_payload = (item.is_file() and item.name == "__next.manual.$d$slug.__PAGE__.txt"
+                          and len(rel.parts) == 3 and rel.parts[0] == "manual")
+        if item.is_symlink() or not (manual_segment or manual_payload or
                 re.fullmatch(r"[a-zA-Z0-9_~-][a-zA-Z0-9_.~-]*", item.name)):
             raise ValueError("Link, hidden file or unexpected asset path in export")
         if item.is_dir():
