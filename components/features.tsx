@@ -1,6 +1,6 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { ShieldCheck, HardDrive, FileText } from 'lucide-react'
 
 const features = [
@@ -25,14 +25,15 @@ const features = [
 ]
 
 export function Features() {
+  const reduceMotion = useReducedMotion()
   return (
     <section id="features" className="py-20 sm:py-28 bg-background">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.3 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3 }}
           className="text-center mb-12"
         >
           <h2 className="font-[family-name:var(--font-inter-tight)] text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -44,10 +45,10 @@ export function Features() {
           {features.map((feature, index) => (
             <motion.div
               key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.1 }}
+              transition={{ duration: reduceMotion ? 0 : 0.3, delay: reduceMotion ? 0 : index * 0.1 }}
               className="text-center"
             >
               <div className="flex flex-col items-center gap-4">

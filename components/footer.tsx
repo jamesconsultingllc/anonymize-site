@@ -1,22 +1,14 @@
-import { Github, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import { VerticalLockup } from '@/components/logos/VerticalLockup'
 
 const productLinks = [
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'FAQ', href: '/#faq' },
-  { label: 'GitHub', href: 'https://github.com/jamesconsultingllc/anonymize/tree/develop' },
+  { label: 'Manual', href: '/manual' },
 ]
 
 const companyLinks = [
   { label: 'Privacy', href: '/privacy' },
-  {
-    label: 'Security',
-    href: 'https://github.com/jamesconsultingllc/anonymize/blob/develop/SECURITY.md',
-  },
-  {
-    label: 'License',
-    href: 'https://github.com/jamesconsultingllc/anonymize/blob/develop/LICENSE',
-  },
 ]
 
 export function Footer() {
@@ -24,7 +16,7 @@ export function Footer() {
     <footer className="py-16 px-4 sm:px-6 lg:px-8 bg-ink">
       <div className="mx-auto max-w-7xl space-y-12">
         <div className="grid md:grid-cols-4 gap-x-8 gap-y-12">
-          <div className="md:col-span-2 flex items-start gap-10">
+          <div className="md:col-span-2 flex flex-col min-[500px]:flex-row items-start gap-10">
             <VerticalLockup variant="light" className="shrink-0" />
             <p className="text-sm leading-relaxed max-w-sm text-white/60">
               Anonymize rewrites successfully matched personal information in PDFs
@@ -42,7 +34,7 @@ export function Footer() {
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="text-sm text-white/60 hover:text-white transition-colors"
+                    className="inline-flex min-h-11 items-center text-sm text-white/60 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal"
                   >
                     {link.label}
                   </a>
@@ -58,7 +50,7 @@ export function Footer() {
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="text-sm text-white/60 hover:text-white transition-colors"
+                    className="inline-flex min-h-11 items-center text-sm text-white/60 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal"
                   >
                     {link.label}
                   </a>
@@ -75,16 +67,9 @@ export function Footer() {
 
           <div className="flex items-center gap-2">
             <a
-              href="https://github.com/jamesconsultingllc/anonymize/tree/develop"
-              aria-label="GitHub"
-              className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-            >
-              <Github className="h-5 w-5" />
-            </a>
-            <a
               href="mailto:hello@anonymize.app"
               aria-label="Email hello@anonymize.app"
-              className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+              className="inline-flex size-11 items-center justify-center rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal"
             >
               <Mail className="h-5 w-5" />
             </a>

@@ -14,6 +14,7 @@ for why.
 npm ci
 npm run dev     # local dev server
 npm run build   # static export to out/
+npm run test:manual # regression checks against that export
 ```
 
 ## Cloudflare Workers delivery
@@ -138,7 +139,24 @@ A timeout alone is not evidence to roll back.
   are in
   [`anonymize-docs/brand/exports/`](https://github.com/jamesconsultingllc/anonymize-docs/tree/develop/brand/exports).
   When those change, update the copies here.
+  The browser favicon uses the navy shield mark, `public/anonymize-mark-dark.svg`.
+  `public/anonymize-apple-icon.png` is a 180x180 raster of
+  `public/anonymize-mark-dark.svg` on the light brand background; regenerate it
+  when that mark changes.
 - **Repo boundaries.** See
   [`anonymize-docs/repos.md`](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/repos.md).
+
+## Public manual
+
+`/manual` and its six chapter routes are rendered at build time from
+`features/manual/content/`. Chapter order, titles, and summaries live in
+`features/manual/chapters.ts`. Keep the Markdown aligned with the preview's
+actual capabilities; the product-claims check includes manual content.
+Public pages link to the manual and privacy notes, not private repositories.
+Contributor links in this README are not part of the published site.
+
+After building, run `npx playwright install chromium` once, then
+`npm run test:manual:browser` for light/dark axe checks, direct loads, keyboard
+navigation, and 320px through 1440px layout checks against the local export.
 
 See [`AGENTS.md`](AGENTS.md) for the stack and conventions.

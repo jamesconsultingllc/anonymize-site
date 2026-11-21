@@ -2,6 +2,11 @@
 
 import { useId } from 'react'
 
+const copy = {
+  manual: 'Read the user manual',
+  caption: 'Desktop preview. Not yet a production release.',
+}
+
 export function Hero() {
   const rawId = useId()
   const uid = rawId.replace(/:/g, '')
@@ -130,14 +135,14 @@ packet.close()`}
               </p>
 
               <a
-                href="https://github.com/jamesconsultingllc/anonymize/tree/develop"
+                href="/manual"
                 className="cta-btn"
               >
-                Explore the Preview
+                {copy.manual}
               </a>
 
               <p className="hero-caption">
-                Open source. Not yet a production release.
+                {copy.caption}
               </p>
             </div>
 

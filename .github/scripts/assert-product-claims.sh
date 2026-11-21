@@ -34,6 +34,9 @@ marketing_docs=(
   "components/how-it-works.tsx"
   "components/trust-strip.tsx"
 )
+while IFS= read -r -d '' path; do
+  marketing_docs+=("${path}")
+done < <(find app/manual features/manual -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.md' \) -print0)
 
 # shellcheck disable=SC2016 # Regex intentionally contains a literal end-of-line anchor.
 retired_reference_pattern='0\.1\.0-dotnet|PyMuPDF|pipx|uvx|pyproject\.toml|python-publish|scripts/anonymize_pdf\.py|desktop/engine|Python 3\.[0-9]|profile\.ya?ml|--ui-json([^[:alnum:]_-]|$)|--scrub|--no-default-config|--detect-only|--apply-decisions|--redact-only|--strict-substitute|--strict-verify|E_AI_UNAVAILABLE|E_AI_TIMEOUT|ProgressEvent|RuleEvent|`progress`|`rule`'
