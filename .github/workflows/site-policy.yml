@@ -5,16 +5,125 @@ on:
     branches: [develop, main]
   push:
     branches: [develop, main]
-  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  WRANGLER_SEND_METRICS: "false"
+
 jobs:
   product-claims:
     name: product claims
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Assert the site makes no claims the engine can't back
         run: bash .github/scripts/assert-product-claims.sh
+
+  audit:
+    name: Dependency gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - &node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm audit --audit-level=high --include=dev
+      - run: npm audit --prefix .github/workers --audit-level=high --include=dev
+
+  build:
+    name: Build and test the Workers export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      artifact: ${{ steps.assets.outputs.artifact-id }}
+    steps:
+      - *checkout
+      - *node
+      - run: python3 -m unittest discover -s .github/workers -v
+      - run: npm ci
+      - run: npm run build
+      - &wrangler
+        run: npm ci --prefix .github/workers --ignore-scripts --no-audit
+      - name: Apply host policy and smoke-test the final export on loopback
+        env:
+          CLOUDFLARE_CF_FETCH_ENABLED: "false"
+        run: |
+          python3 .github/workers/assets.py prepare out "$GITHUB_SHA"
+          .github/workers/node_modules/.bin/wrangler dev --local --config wrangler.json --ip 127.0.0.1 --port 8787 &
+          worker=$!
+          trap 'kill "$worker" 2>/dev/null || true' EXIT
+          python3 .github/workers/smoke.py http://127.0.0.1:8787 out "$GITHUB_SHA"
+      - id: assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-site-${{ github.run_attempt }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [product-claims, audit, build]
+    if: >-
+      vars.WORKERS_DEPLOY_ENABLED == 'true' && github.repository == 'jamesconsultingllc/anonymize-site' &&
+      github.event_name == 'push' && !github.event.deleted && github.ref_protected &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+    env:
+      WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/deployment.jsonl
+    steps:
+      # Fresh runner; only the protected push's publishing tools, never site build code.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workers/
+            /wrangler.json
+      - *node
+      - *wrangler
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          path: out
+      - run: python3 .github/workers/assets.py verify out "$GITHUB_SHA"
+      - name: Upload the named develop Preview or an unpromoted production version
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Missing Workers deployment token}" "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
+          python3 .github/workers/release.py upload
+      - id: release
+        run: python3 .github/workers/release.py result
+      - name: Smoke-test Wrangler's immutable URL
+        env:
+          URL: ${{ steps.release.outputs.url }}
+        run: |
+          python3 .github/workers/smoke.py "$URL" out "$GITHUB_SHA"
+          printf 'Verified revision `%s`: <%s>\n' "$GITHUB_SHA" "$URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Promote only the verified production version
+        if: github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: .github/workers/node_modules/.bin/wrangler versions deploy "${VERSION:?Missing verified version}@100%" --yes --config wrangler.json
+      - name: Confirm production serves this revision
+        if: github.ref == 'refs/heads/main'
+        run: python3 .github/workers/smoke.py https://anonymizedesktop.com out "$GITHUB_SHA"

@@ -1,0 +1,108 @@
+import hashlib
+import tempfile
+import unittest
+from base64 import b64encode
+from pathlib import Path
+from unittest.mock import patch
+
+from assets import prepare
+from release import release_record, upload_args
+from smoke import smoke
+
+
+SHA = "a" * 40
+VERSION = "12345678-1234-4123-a123-123456789abc"
+DOMAIN = "james-consulting-llc.workers.dev"
+
+
+class RoutingTests(unittest.TestCase):
+    def test_develop_only_previews_and_only_main_can_stage_production(self):
+        self.assertEqual(upload_args("push", "refs/heads/develop")[:3], ["preview", "--name", "develop"])
+        self.assertEqual(upload_args("push", "refs/heads/main"), ["versions", "upload"])
+        for ref in ["refs/heads/feature/main", "refs/tags/main", "refs/pull/42/merge", ""]:
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                upload_args("push", ref)
+        for event in ["pull_request", "workflow_dispatch", "workflow_run"]:
+            with self.assertRaises(ValueError):
+                upload_args(event, "refs/heads/main")
+
+    def test_smoke_uses_immutable_deploy_not_the_branch_or_worker_alias(self):
+        url = f"https://12345678-anonymize.{DOMAIN}"
+        prod = {"type": "version-upload", "worker_name": "anonymize", "version_id": VERSION, "preview_url": url}
+        self.assertEqual(release_record("refs/heads/main", [prod]), (url, VERSION))
+        alias = f"https://develop-anonymize.{DOMAIN}"
+        preview = {"type": "preview", "preview_name": "develop", "worker_name": "anonymize",
+                   "deployment_urls": [url], "preview_urls": [alias]}
+        self.assertEqual(release_record("refs/heads/develop", [preview]), (url, ""))
+        for patch in [{"deployment_urls": []}, {"deployment_urls": [alias]}, {"worker_name": "other"},
+                      {"deployment_urls": ["https://example.invalid"]}]:
+            with self.assertRaises(ValueError):
+                release_record("refs/heads/develop", [{**preview, **patch}])
+        with self.assertRaises(ValueError):
+            release_record("refs/heads/main", [preview])
+
+    def test_dashboard_managed_custom_domain_uses_returned_deployment_not_alias(self):
+        url = "https://4f16cc59-develop.anonymizedesktop.com"
+        alias = "https://develop.anonymizedesktop.com"
+        preview = {"type": "preview", "preview_name": "develop", "worker_name": "anonymize",
+                   "deployment_urls": [url], "preview_urls": [alias]}
+        self.assertEqual(release_record("refs/heads/develop", [preview]), (url, ""))
+        with self.assertRaises(ValueError):
+            release_record("refs/heads/develop", [{**preview, "deployment_urls": [alias]}])
+
+
+class ExportTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name)
+        static = self.out / "_next" / "static"
+        static.mkdir(parents=True)
+        (static / "app.js").write_text("/* synthetic chunk */")
+        (static / "app.css").write_text("body {}")
+        html = ('<html lang="en"><link rel="stylesheet" href="/_next/static/app.css">'
+                '<script src="/_next/static/app.js"></script><script>void 0</script></html>')
+        for name in ["index.html", "privacy.html", "404.html"]:
+            (self.out / name).write_text(html.replace("<html", f'<html data-page="{name}"'))
+
+    def test_prepares_security_headers_for_exact_export(self):
+        prepare(self.out, SHA)
+        headers = (self.out / "_headers").read_text()
+        digest = b64encode(hashlib.sha256(b"void 0").digest()).decode()
+        self.assertIn(f"script-src 'self' 'sha256-{digest}'", headers)
+        self.assertIn(f"X-Site-Revision: {SHA}", headers)
+        self.assertIn("frame-ancestors 'none'", headers)
+        self.assertNotIn("'unsafe-eval'", headers)
+        prepare(self.out, SHA, verify=True)
+        with self.assertRaises(ValueError):
+            prepare(self.out, "b" * 40, verify=True)
+
+    def test_missing_chunk_or_page_fails_before_publication(self):
+        (self.out / "_next/static/app.js").unlink()
+        with self.assertRaises(ValueError):
+            prepare(self.out, SHA)
+        (self.out / "privacy.html").unlink()
+        with self.assertRaises(ValueError):
+            prepare(self.out, SHA)
+
+    def test_artifact_cannot_supply_host_policy_or_server_code(self):
+        for name in ["_headers", "_redirects", ".assetsignore", ".env", "wrangler.json", "_worker.js"]:
+            with self.subTest(name=name):
+                file = self.out / name
+                file.write_text("synthetic")
+                with self.assertRaises(ValueError):
+                    prepare(self.out, SHA)
+                file.unlink()
+
+    def test_smoke_rejects_rewritten_or_stale_pages_even_when_status_is_ok(self):
+        body = (self.out / "index.html").read_bytes()
+        with patch("smoke.http.client.HTTPSConnection") as connect:
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.read.return_value = b"other release"
+            with self.assertRaisesRegex(ValueError, "content"):
+                smoke("https://site.test", self.out, SHA)
+            response.read.return_value = body
+            response.getheader.return_value = "b" * 40
+            with self.assertRaisesRegex(ValueError, "revision"):
+                smoke("https://site.test", self.out, SHA)
