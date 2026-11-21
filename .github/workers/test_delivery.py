@@ -6,7 +6,7 @@ from base64 import b64encode
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from assets import prepare
+from assets import content_security_policy, page_assets, prepare
 from dev_smoke import wait_for_origin
 from release import github_tip, mutate, preview_name, release_record, run_wrangler, upload_args
 from smoke import smoke
@@ -173,6 +173,49 @@ class ExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing or non-local script/stylesheet"):
             prepare(self.out, SHA)
 
+    def test_manual_dynamic_segment_payload_is_allowed_and_verified(self):
+        payload = self.out / "manual" / "getting-started" / "__next.manual" / "$d$slug" / "__PAGE__.txt"
+        payload.parent.mkdir(parents=True)
+        payload.write_text("synthetic Next route payload")
+        prepare(self.out, SHA)
+        prepare(self.out, SHA, verify=True)
+
+    def test_many_manual_pages_use_bounded_page_specific_script_hashes(self):
+        manual = self.out / "manual"
+        manual.mkdir()
+        for index in range(12):
+            scripts = "".join(f"<script>void {index * 4 + offset + 1}</script>" for offset in range(4))
+            (manual / f"chapter-{index}.html").write_text(f"<html>{scripts}</html>")
+        prepare(self.out, SHA)
+        headers = (self.out / "_headers").read_text()
+        self.assertTrue(all(len(line) <= 2000 for line in headers.splitlines()))
+        policy = headers.split("\n/manual/chapter-0\n")[1].split("\n\n")[0]
+        digest = b64encode(hashlib.sha256(b"void 1").digest()).decode()
+        other = b64encode(hashlib.sha256(b"void 5").digest()).decode()
+        self.assertIn("! Content-Security-Policy", policy)
+        self.assertIn(f"'sha256-{digest}'", policy)
+        self.assertNotIn(f"'sha256-{other}'", policy)
+        self.assertNotIn(f"'sha256-{digest}'", headers.split("\n\n")[0])
+        self.assertIn("\n/manual/chapter-0.html\n", headers)
+        self.assertIn("\n/manual/chapter-0/\n", headers)
+        prepare(self.out, SHA, verify=True)
+
+    def test_dynamic_segment_exception_does_not_allow_other_paths_or_server_code(self):
+        for path in ["$d$slug/payload.txt", "manual/getting-started/$d$slug/payload.txt",
+                     "manual/getting-started/__next.manual/$d$other/payload.txt",
+                     "manual/getting-started/__next.manual/$d$slug/server.js"]:
+            with self.subTest(path=path):
+                file = self.out / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text("synthetic")
+                with self.assertRaises(ValueError):
+                    prepare(self.out, SHA)
+                file.unlink()
+                parent = file.parent
+                while parent != self.out and not any(parent.iterdir()):
+                    parent.rmdir()
+                    parent = parent.parent
+
     def test_missing_required_page_fails_before_publication(self):
         (self.out / "privacy.html").unlink()
         with self.assertRaisesRegex(ValueError, r"Missing exported page: privacy\.html"):
@@ -203,6 +246,9 @@ class ExportTests(unittest.TestCase):
     def test_smoke_uses_navigation_requests_for_html_pages(self):
         requests = []
         out = self.out
+        (out / "manual").mkdir()
+        (out / "manual.html").write_bytes((out / "index.html").read_bytes())
+        (out / "manual" / "getting-started.html").write_bytes((out / "privacy.html").read_bytes())
 
         class Response:
             def __init__(self, path):
@@ -210,9 +256,10 @@ class ExportTests(unittest.TestCase):
                     "/": "index.html",
                     "/privacy": "privacy.html",
                     "/__ci_missing_route": "404.html",
-                }.get(path, path.removeprefix("/"))
+                }.get(path, path.removeprefix("/") if Path(path).suffix else f"{path.removeprefix('/')}.html")
                 self.status = 404 if path == "/__ci_missing_route" else 200
                 self.body = (out / filename).read_bytes()
+                self.csp = content_security_policy(page_assets(out, out / filename).hashes) if filename.endswith(".html") else None
 
             def read(self, size):
                 return self.body[:size]
@@ -221,6 +268,7 @@ class ExportTests(unittest.TestCase):
                 return {
                     "X-Site-Revision": SHA,
                     "X-Content-Type-Options": "nosniff",
+                    "Content-Security-Policy": self.csp,
                 }.get(name)
 
         class Connection:
@@ -240,7 +288,7 @@ class ExportTests(unittest.TestCase):
         with patch("smoke.http.client.HTTPSConnection", side_effect=Connection):
             smoke("https://site.test", self.out, SHA)
 
-        for path in ["/", "/privacy", "/__ci_missing_route"]:
+        for path in ["/", "/privacy", "/manual", "/manual/getting-started", "/__ci_missing_route"]:
             with self.subTest(path=path):
                 headers = next(headers for requested, headers in requests if requested == path)
                 self.assertEqual(headers["Sec-Fetch-Mode"], "navigate")

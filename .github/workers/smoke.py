@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from assets import PAGES, page_assets
+from assets import PAGES, content_security_policy, page_assets
 
 
 def smoke(origin, out, sha):
@@ -18,6 +18,11 @@ def smoke(origin, out, sha):
     else:
         raise ValueError("Expected HTTPS or a loopback Worker")
     probes = [(route, file, 200) for route, file in PAGES.items()]
+    manual = [out / "manual.html", *sorted((out / "manual").glob("*.html"))]
+    for file in manual:
+        if file.is_file():
+            path = file.relative_to(out).as_posix()
+            probes.append(("/" + path.removesuffix(".html"), path, 200))
     chunks = sorted(page_assets(out, out / "index.html").chunks)
     for suffix in [".js", ".css"]:
         chunk = next((path for path in chunks if path.endswith(suffix)), None)
@@ -38,6 +43,9 @@ def smoke(origin, out, sha):
                 raise ValueError(f"Unexpected status or content at {route} (HTTP {response.status})")
             if response.getheader("X-Site-Revision") != sha or response.getheader("X-Content-Type-Options") != "nosniff":
                 raise ValueError(f"Missing revision or host security policy at {route}")
+            if file.endswith(".html") and response.getheader("Content-Security-Policy") != \
+                    content_security_policy(page_assets(out, out / file).hashes):
+                raise ValueError(f"Missing or incorrect page-specific CSP at {route}")
         finally:
             client.close()
 
@@ -46,7 +54,7 @@ if __name__ == "__main__":
     for attempt in range(8):
         try:
             smoke(sys.argv[1], Path(sys.argv[2]), sys.argv[3])
-            print("Home, privacy, JS, CSS and 404 match the checked export and revision.")
+            print("Home, privacy, manual, JS, CSS and 404 match the checked export, revision and CSP.")
             break
         except (OSError, http.client.HTTPException, ValueError) as error:
             if attempt == 7:
