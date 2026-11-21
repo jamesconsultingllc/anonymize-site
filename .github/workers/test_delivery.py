@@ -1,4 +1,5 @@
 import hashlib
+import json
 import subprocess
 import tempfile
 import unittest
@@ -8,7 +9,19 @@ from unittest.mock import Mock, patch
 
 from assets import content_security_policy, page_assets, prepare
 from dev_smoke import wait_for_origin
-from release import github_tip, mutate, preview_name, release_record, run_wrangler, upload_args
+from release import (
+    cleanup_args,
+    cleanup_preview,
+    delete_preview,
+    github_pull_requests,
+    github_tip,
+    github_tip_if_present,
+    mutate,
+    preview_name,
+    release_record,
+    run_wrangler,
+    upload_args,
+)
 from smoke import smoke
 
 
@@ -59,6 +72,191 @@ class RoutingTests(unittest.TestCase):
             with self.subTest(ref=ref), self.assertRaises(ValueError):
                 preview_name(ref)
 
+    def test_cleanup_targets_only_the_sanitized_feature_preview(self):
+        ref = "refs/heads/feature/login"
+        self.assertEqual(
+            cleanup_args(ref),
+            ["preview", "delete", "--name", preview_name(ref), "--skip-confirmation"],
+        )
+        for ref in ["refs/heads/develop", "refs/heads/main", "refs/tags/feature/login"]:
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                cleanup_args(ref)
+
+    def test_merged_same_repository_pr_cleans_only_when_branch_is_unchanged(self):
+        ref = "refs/heads/feature/login"
+        pull = {
+            "merged": True,
+            "base": {"ref": "develop"},
+            "head": {"ref": "feature/login", "sha": SHA,
+                     "repo": {"full_name": "jamesconsultingllc/anonymize-site"}},
+        }
+        write = Mock()
+        cleaned = cleanup_preview(
+            {"action": "closed", "pull_request": pull},
+            "pull_request",
+            "jamesconsultingllc/anonymize-site",
+            read_tip=lambda branch: SHA,
+            pull_requests=lambda branch, state: [],
+            write=write,
+        )
+        self.assertTrue(cleaned)
+        write.assert_called_once_with(cleanup_args(ref))
+
+        for tip, open_prs in [("b" * 40, []), (SHA, [{"number": 8}])]:
+            with self.subTest(tip=tip, open_prs=open_prs):
+                write = Mock()
+                cleaned = cleanup_preview(
+                    {"action": "closed", "pull_request": pull},
+                    "pull_request",
+                    "jamesconsultingllc/anonymize-site",
+                    read_tip=lambda branch, tip=tip: tip,
+                    pull_requests=lambda branch, state, open_prs=open_prs: (
+                        open_prs if state == "open" else []
+                    ),
+                    write=write,
+                )
+                self.assertFalse(cleaned)
+                write.assert_not_called()
+
+        write = Mock()
+        self.assertTrue(cleanup_preview(
+            {"action": "closed", "pull_request": pull},
+            "pull_request",
+            "jamesconsultingllc/anonymize-site",
+            read_tip=lambda branch: None,
+            pull_requests=lambda branch, state: [],
+            write=write,
+        ))
+        write.assert_called_once_with(cleanup_args(ref))
+
+    def test_cleanup_rejects_unmerged_fork_wrong_base_and_other_events(self):
+        pull = {
+            "merged": True,
+            "base": {"ref": "develop"},
+            "head": {"ref": "feature/login", "sha": SHA,
+                     "repo": {"full_name": "jamesconsultingllc/anonymize-site"}},
+        }
+        invalid = [
+            ("pull_request", {"action": "closed", "pull_request": {**pull, "merged": False}},
+             "jamesconsultingllc/anonymize-site"),
+            ("pull_request", {"action": "closed", "pull_request": {
+                **pull, "head": {**pull["head"], "repo": {"full_name": "contributor/anonymize-site"}}
+            }}, "jamesconsultingllc/anonymize-site"),
+            ("pull_request", {"action": "closed", "pull_request": {
+                **pull, "head": {**pull["head"], "ref": "develop"}
+            }}, "jamesconsultingllc/anonymize-site"),
+            ("pull_request", {"action": "closed", "pull_request": {
+                **pull, "head": {**pull["head"], "ref": "main"}
+            }}, "jamesconsultingllc/anonymize-site"),
+            ("pull_request", {"action": "closed", "pull_request": {
+                **pull, "base": {"ref": "feature/login"}
+            }}, "jamesconsultingllc/anonymize-site"),
+            ("pull_request", {"action": "synchronize", "pull_request": pull},
+             "jamesconsultingllc/anonymize-site"),
+            ("pull_request", {"action": "closed", "pull_request": pull},
+             "contributor/anonymize-site"),
+        ]
+        for event_name, event, repository in invalid:
+            with self.subTest(event_name=event_name, event=event, repository=repository), \
+                    self.assertRaises(ValueError):
+                cleanup_preview(event, event_name, repository, read_tip=Mock(),
+                                pull_requests=Mock(), write=Mock())
+
+    def test_cleanup_lookup_failures_do_not_delete_a_preview(self):
+        pull = {
+            "merged": True, "base": {"ref": "develop"},
+            "head": {"ref": "feature/login", "sha": SHA,
+                     "repo": {"full_name": "jamesconsultingllc/anonymize-site"}},
+        }
+        for read_tip, pull_requests in [
+            (Mock(side_effect=subprocess.TimeoutExpired("gh", 15)), Mock(return_value=[])),
+            (Mock(return_value=SHA), Mock(side_effect=subprocess.CalledProcessError(1, "gh"))),
+        ]:
+            write = Mock()
+            with self.subTest(read_tip=read_tip, pull_requests=pull_requests), \
+                    self.assertRaises((subprocess.TimeoutExpired, subprocess.CalledProcessError)):
+                cleanup_preview({"action": "closed", "pull_request": pull}, "pull_request",
+                                "jamesconsultingllc/anonymize-site", read_tip, pull_requests, write)
+            write.assert_not_called()
+
+    def test_preview_deletion_only_treats_the_specific_not_found_as_clean(self):
+        args = cleanup_args("refs/heads/feature/login")
+        cases = [
+            (404, {"success": False, "errors": [{"code": 10025, "message": "Preview not found"}]}, False, False),
+            (200, {"success": True, "result": {}}, True, False),
+            (404, {"success": False, "errors": [{"code": 10000}]}, False, True),
+            (403, {"success": False, "errors": [{"code": 10025}]}, False, True),
+            (500, {"success": False, "errors": []}, False, True),
+        ]
+        for status, payload, should_delete, should_raise in cases:
+            with self.subTest(status=status, payload=payload), \
+                    patch("release.http.client.HTTPSConnection") as connect, \
+                    patch("release.run_wrangler") as run, \
+                    patch.dict("release.os.environ", {
+                        "CLOUDFLARE_ACCOUNT_ID": "synthetic-account",
+                        "CLOUDFLARE_API_TOKEN": "synthetic-token",
+                    }):
+                response = connect.return_value.getresponse.return_value
+                response.status = status
+                response.read.return_value = json.dumps(payload).encode()
+                if should_raise:
+                    with self.assertRaises(RuntimeError):
+                        delete_preview(args)
+                else:
+                    delete_preview(args)
+                self.assertEqual(run.call_count, int(should_delete))
+                connect.return_value.close.assert_called_once()
+
+        with patch("release.http.client.HTTPSConnection") as connect, \
+                patch("release.run_wrangler") as run, \
+                patch.dict("release.os.environ", {
+                    "CLOUDFLARE_ACCOUNT_ID": "synthetic-account",
+                    "CLOUDFLARE_API_TOKEN": "synthetic-token",
+                }):
+            connect.return_value.request.side_effect = TimeoutError("synthetic timeout")
+            with self.assertRaises(TimeoutError):
+                delete_preview(args)
+            run.assert_not_called()
+            connect.return_value.close.assert_called_once()
+
+    def test_manual_cleanup_requires_the_matching_merged_pr_and_branch(self):
+        ref = "refs/heads/feature/login"
+        pull = {
+            "number": 7,
+            "merged_at": "2026-11-21T18:44:14Z",
+            "base": {"ref": "develop"},
+            "head": {"ref": "feature/login", "sha": SHA,
+                     "repo": {"full_name": "jamesconsultingllc/anonymize-site"}},
+        }
+        write = Mock()
+        self.assertTrue(cleanup_preview(
+            {"inputs": {"cleanup_pr": "7", "cleanup_ref": "feature/login"}},
+            "workflow_dispatch",
+            "jamesconsultingllc/anonymize-site",
+            read_tip=lambda branch: SHA,
+            pull_requests=lambda branch, state: [pull] if state == "all" else [],
+            write=write,
+        ))
+        write.assert_called_once_with(cleanup_args(ref))
+
+        with self.assertRaises(ValueError):
+            cleanup_preview(
+                {"inputs": {"cleanup_pr": "7; echo unsafe", "cleanup_ref": "feature/login"}},
+                "workflow_dispatch",
+                "jamesconsultingllc/anonymize-site",
+                pull_requests=Mock(),
+                write=Mock(),
+            )
+
+    def test_already_merged_feature_revision_cannot_be_republished(self):
+        write = Mock()
+        with self.assertRaisesRegex(ValueError, "already merged"):
+            mutate(
+                "upload", "push", "refs/heads/feature/login", SHA, None,
+                lambda _: SHA, write, lambda ref, sha: True,
+            )
+        write.assert_not_called()
+
     def test_feature_preview_record_returns_immutable_deployment_url(self):
         ref = "refs/heads/feature/login"
         preview_url = f"https://{preview_name(ref)}-anonymize.{DOMAIN}"
@@ -80,6 +278,11 @@ class RoutingTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertIn("--json", command)
         self.assertEqual(command[1:4], ["preview", "--name", "feature-login"])
+
+    def test_preview_delete_does_not_request_upload_json_output(self):
+        with patch("release.subprocess.run") as run:
+            run_wrangler(["preview", "delete", "--name", "feature-login", "--skip-confirmation"])
+        self.assertNotIn("--json", run.call_args.args[0])
 
     def test_smoke_uses_immutable_deploy_not_the_branch_or_worker_alias(self):
         url = f"https://12345678-anonymize.{DOMAIN}"
@@ -140,6 +343,23 @@ class RoutingTests(unittest.TestCase):
             self.assertEqual(github_tip("refs/heads/feature/#123"), SHA)
         command = check.call_args.args[0]
         self.assertEqual(command[4], "repos/jamesconsultingllc/anonymize-site/git/ref/heads/feature/%23123")
+
+    def test_cleanup_lookups_encode_reserved_branch_characters(self):
+        ref = "refs/heads/feature/#123"
+        refs = [{"ref": ref, "object": {"sha": SHA}}]
+        with patch("release.subprocess.check_output", return_value=json.dumps(refs)) as check, \
+                patch.dict("release.os.environ", {"GITHUB_REPOSITORY": "jamesconsultingllc/anonymize-site"}):
+            self.assertEqual(github_tip_if_present(ref), SHA)
+        self.assertEqual(
+            check.call_args.args[0][4],
+            "repos/jamesconsultingllc/anonymize-site/git/matching-refs/heads/feature/%23123",
+        )
+
+        with patch("release.subprocess.check_output", return_value=json.dumps([[{"number": 7}]])) as check, \
+                patch.dict("release.os.environ", {"GITHUB_REPOSITORY": "jamesconsultingllc/anonymize-site"}):
+            self.assertEqual(github_pull_requests(ref, "all"), [{"number": 7}])
+        endpoint = check.call_args.args[0][-1]
+        self.assertIn("head=jamesconsultingllc%3Afeature%2F%23123", endpoint)
 
 
 class ExportTests(unittest.TestCase):

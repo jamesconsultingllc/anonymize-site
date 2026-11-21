@@ -39,10 +39,10 @@ Workers Previews. Pull requests, tags, and pushes to other repositories do not
 publish. The owner manages Gitflow and reviews changes manually because GitHub
 cannot enforce branch protection on the current private-repository plan; a
 direct push can publish.
-Trusted pushes and same-repository PRs use the organization's self-hosted Linux
-runner; fork PRs use GitHub-hosted runners. Publishing always uses a fresh
-GitHub-hosted runner. Feature-branch builds and their publisher use
-GitHub-hosted runners.
+Checks for trusted pushes to any branch, including feature branches, and
+same-repository PRs targeting `develop` or `main` use the organization's
+self-hosted Linux runner; fork PRs use GitHub-hosted runners. Publishing and
+merged-Preview cleanup use fresh GitHub-hosted runners.
 
 The routing expression is not a security boundary against a PR that changes the
 workflow itself. Keep this repository private, forking disabled, and the runner
@@ -58,6 +58,7 @@ the hosted publishing job does not eliminate that risk.
 | `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
 | `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
 | Other branch push | Run `wrangler preview --name <sanitized-branch>` and smoke-test that Preview's unique Deployment URL. Each branch has its own Preview settings; it does not change production traffic or the `develop` Preview. |
+| Merged same-repository PR into `develop` or `main` | Delete only the matching feature Preview after confirming the branch has not advanced and no other open PR uses it. No build, upload or promotion runs for the close event. |
 
 The shared `develop` Preview has its own configuration; it is **not** a second
 Worker or a production Version URL. CI tests the unique deployment URL Wrangler
@@ -78,6 +79,24 @@ assets to that Preview. Preview URLs are public; Cloudflare adds `X-Robots-Tag:
 noindex` for `workers.dev` Preview URLs. The unique Deployment URL is smoke-
 tested, while the stable Preview URL continues to point to the latest branch
 deployment. Feature Preview uploads never run the production promotion step.
+With this workflow version, an already-merged feature branch revision cannot
+recreate its Preview on a rerun; a newer branch revision is needed. Its cleanup
+job is serialized with its publishing job for that branch and uses a fresh
+GitHub-hosted runner. If the branch advances or another open PR still uses it,
+cleanup skips rather than deleting a Preview that may be in use.
+Older workflow reruns retain their original publishing code and may lack these
+guards. Do not rerun an older feature publisher during or after cleanup: it can
+race cleanup or recreate the Preview if the branch head is unchanged.
+To recover a merged Preview whose close event predates this cleanup, dispatch
+the cleanup-only workflow from `develop` with its merged PR number and head
+branch, replacing the placeholders with the actual PR number and branch:
+
+```bash
+gh workflow run site-policy.yml --ref develop -f cleanup_pr='<PR_NUMBER>' -f cleanup_ref='<FEATURE_BRANCH>'
+```
+
+The workflow revalidates the merged same-repository PR, current branch head and
+open PRs. Manual dispatch cannot upload or promote a Worker.
 
 ### Publishing configuration
 
@@ -96,8 +115,11 @@ deployment. Feature Preview uploads never run the production promotion step.
    secret is only appropriate if *all* same-repo workflow authors are trusted.
    Otherwise create `preview`, `production`, and `feature-preview` GitHub
    environments and store both secrets only in the corresponding environments,
-   not at repository scope. Restrict `feature-preview` to trusted feature
-   branches when the GitHub plan allows it. Never put secrets in
+   not at repository scope. Currently `feature-preview` has no deployment
+   branch policy or protection rules. A feature-branch-only restriction would
+   block cleanup: a merged PR close uses its base branch ref, while manual
+   cleanup runs on `develop`. Account for these refs and GitHub's plan support
+   when configuring environment restrictions. Never put secrets in
    `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
 4. Manually follow Gitflow and review changes before pushing to `develop` or
    `main`, including workflow, Wrangler and publishing-tool changes. Apply the
@@ -108,6 +130,7 @@ deployment. Feature Preview uploads never run the production promotion step.
    disabled and avoid a second deploy trigger in Workers Builds. This workflow
    publishes only on pushes to branches in this repository after required
    checks; it does not publish from PRs, manual dispatches, tags, or forks.
+   Manual dispatch is reserved for deleting an already-merged feature Preview.
 5. Set the repository Actions variable `WORKERS_DEPLOY_ENABLED` to `true` to
    enable publishing; set it to `false` or remove it to pause publishing.
 
