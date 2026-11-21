@@ -4,8 +4,11 @@ import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Github } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 export function TrustStrip() {
+  const { t } = useTranslation()
+
   return (
     <section className="bg-ink py-12 sm:py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -18,8 +21,7 @@ export function TrustStrip() {
         >
           <div className="flex-1">
             <p className="text-base leading-relaxed text-white max-w-xl">
-              The engine is open-source under Apache-2.0. Audit the implementation
-              and its documented limitations yourself.
+              {t('trustStrip.description')}
             </p>
           </div>
 
@@ -36,14 +38,14 @@ export function TrustStrip() {
                 className="flex items-center gap-2"
               >
                 <Github className="h-4 w-4" />
-                View on GitHub
+                {t('trustStrip.github')}
               </a>
             </Button>
             <Badge
               variant="outline"
               className="border-white/20 text-white/80 font-normal"
             >
-              Apache-2.0 licensed
+              {t('trustStrip.license')}
             </Badge>
           </div>
         </motion.div>

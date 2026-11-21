@@ -6,11 +6,19 @@ import { Moon, Sun } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { HorizontalLockup } from '@/components/logos/HorizontalLockup'
+import { useTranslation } from 'react-i18next'
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false)
   const [mounted, setMounted] = useState(false)
   const { resolvedTheme, setTheme } = useTheme()
+  const { t, i18n } = useTranslation()
+
+  const changeLanguage = (language: string) => {
+    void i18n.changeLanguage(language).then(() => {
+      i18n.services.languageDetector?.cacheUserLanguage(language, ['localStorage'])
+    })
+  }
 
   useEffect(() => {
     setMounted(true)
@@ -52,36 +60,53 @@ export function Header() {
         </div>
       )}
 
-      <div className="relative mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <a href="/" aria-label="Anonymize home" className="flex items-center">
+      <div className="relative mx-auto flex h-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
+        <a href="/" aria-label={t('header.home')} className="flex items-center">
           {/* Light logo over the dark/navy header; default (dark) logo only on the scrolled-light header */}
           <HorizontalLockup
             variant={scrolled && !isDark ? 'default' : 'light'}
             shieldClassName="h-12 w-12 sm:h-14 sm:w-14"
+            wordmarkClassName="hidden sm:block"
           />
         </a>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
+          <label htmlFor="language-select" className="sr-only">
+            {t('header.language')}
+          </label>
+          <select
+            id="language-select"
+            value={i18n.resolvedLanguage?.split('-')[0] ?? 'en'}
+            onChange={(event) => changeLanguage(event.target.value)}
+            className={`h-11 rounded-md border bg-transparent px-2 text-sm ${
+              scrolled && !isDark
+                ? 'border-ink/20 text-ink'
+                : 'border-white/20 text-white'
+            }`}
+          >
+            <option value="en" className="text-ink">{t('header.english')}</option>
+            <option value="es" className="text-ink">{t('header.spanish')}</option>
+          </select>
           {mounted && (
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setTheme(isDark ? 'light' : 'dark')}
-              aria-label="Toggle theme"
-              className={
+              aria-label={t('header.toggleTheme')}
+              className={`h-11 w-11 ${
                 scrolled && !isDark
                   ? 'text-ink/70 hover:text-ink hover:bg-ink/5'
                   : 'text-white/70 hover:text-white hover:bg-white/10'
-              }
+              }`}
             >
               {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
           )}
           <Button
             asChild
-            className="rounded-full bg-signal text-ink hover:bg-signal-hover font-semibold text-sm px-6 h-10"
+            className="rounded-full bg-signal text-ink hover:bg-signal-hover font-semibold text-xs sm:text-sm px-2 sm:px-6 h-11"
           >
-            <a href="https://github.com/jamesconsultingllc/anonymize/tree/develop">View on GitHub</a>
+            <a href="https://github.com/jamesconsultingllc/anonymize/tree/develop">{t('header.github')}</a>
           </Button>
         </div>
       </div>

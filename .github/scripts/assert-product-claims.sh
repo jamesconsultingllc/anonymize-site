@@ -26,6 +26,8 @@ done
 marketing_docs=(
   "app/layout.tsx"
   "app/privacy/page.tsx"
+  "messages/en.json"
+  "messages/es.json"
   "components/faq.tsx"
   "components/features.tsx"
   "components/footer.tsx"

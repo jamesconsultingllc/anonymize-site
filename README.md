@@ -16,6 +16,13 @@ npm run dev     # local dev server
 npm run build   # static export to out/
 ```
 
+## Languages
+
+The site supports English and Spanish on the same pages. On a visitor's first
+visit, it follows the browser language when Spanish is preferred; otherwise it
+uses English. The language selector overrides that choice and remembers the
+selection in the browser.
+
 ## Cloudflare Workers delivery
 
 There is **one Worker, `anonymize`**. [Wrangler](wrangler.json) serves `out/`
