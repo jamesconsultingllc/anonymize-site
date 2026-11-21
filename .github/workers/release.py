@@ -21,6 +21,32 @@ def upload_args(event, ref):
     raise ValueError("No Workers release path for this event/ref")
 
 
+def github_tip(ref):
+    endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/git/ref/{ref.removeprefix('refs/')}"
+    return subprocess.check_output(
+        ["gh", "api", "--hostname", "github.com", endpoint, "--jq", ".object.sha"],
+        text=True, timeout=15,
+        env={k: v for k, v in os.environ.items() if not k.startswith("CLOUDFLARE_")},
+    ).strip()
+
+
+def run_wrangler(args):
+    subprocess.run([".github/workers/node_modules/.bin/wrangler", *args, "--config", "wrangler.json"],
+                   check=True, env={k: v for k, v in os.environ.items() if k != "GH_TOKEN"})
+
+
+def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wrangler):
+    args = upload_args(event, ref)
+    if action == "promote" and ref == "refs/heads/main" and version:
+        args = ["versions", "deploy", f"{UUID(version)}@100%", "--yes"]
+    elif action != "upload":
+        raise ValueError("Only main may promote a verified version")
+    # A GitHub re-run retains its original GITHUB_SHA. Look up the tip anew for each write.
+    if not re.fullmatch(r"[a-f0-9]{40}", sha) or read_tip(ref) != sha:
+        raise ValueError("Cannot publish: run revision is not the current trusted branch head")
+    write(args)
+
+
 def release_record(ref, records):
     is_preview = upload_args("push", ref)[0] == "preview"
     kind = "preview" if is_preview else "version-upload"
@@ -42,13 +68,13 @@ def release_record(ref, records):
 
 
 if __name__ == "__main__":
-    args = upload_args(os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"])
-    if sys.argv[1:] == ["upload"]:
-        subprocess.run([".github/workers/node_modules/.bin/wrangler", *args, "--config", "wrangler.json"], check=True)
+    if sys.argv[1:] in (["upload"], ["promote"]):
+        mutate(sys.argv[1], os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"],
+               os.environ["GITHUB_SHA"], os.environ.get("VERSION"))
     elif sys.argv[1:] == ["result"]:
         records = [json.loads(line) for line in Path(os.environ["WRANGLER_OUTPUT_FILE_PATH"]).read_text().splitlines()]
         url, version = release_record(os.environ["GITHUB_REF"], records)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
             print(f"url={url}\nversion={version}", file=file)
     else:
-        sys.exit("Usage: release.py upload|result")
+        sys.exit("Usage: release.py upload|result|promote")

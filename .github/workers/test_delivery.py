@@ -1,12 +1,13 @@
 import hashlib
+import subprocess
 import tempfile
 import unittest
 from base64 import b64encode
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from assets import prepare
-from release import release_record, upload_args
+from release import mutate, release_record, upload_args
 from smoke import smoke
 
 
@@ -49,6 +50,33 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(release_record("refs/heads/develop", [preview]), (url, ""))
         with self.assertRaises(ValueError):
             release_record("refs/heads/develop", [{**preview, "deployment_urls": [alias]}])
+
+    def test_stale_or_unverifiable_tip_never_calls_wrangler(self):
+        for action, ref in [("upload", "refs/heads/develop"), ("upload", "refs/heads/main"),
+                            ("promote", "refs/heads/main")]:
+            for tip in ["b" * 40, "", "null", subprocess.TimeoutExpired("gh", 15)]:
+                read = Mock(side_effect=[tip])
+                write = Mock()
+                with self.subTest(action=action, ref=ref, tip=tip), self.assertRaises((ValueError, subprocess.TimeoutExpired)):
+                    mutate(action, "push", ref, SHA, VERSION, read, write)
+                read.assert_called_once_with(ref)
+                write.assert_not_called()
+
+    def test_main_must_still_be_current_after_the_version_smoke(self):
+        read = Mock(side_effect=[SHA, "b" * 40])
+        write = Mock()
+        mutate("upload", "push", "refs/heads/main", SHA, None, read, write)
+        with self.assertRaises(ValueError):
+            mutate("promote", "push", "refs/heads/main", SHA, VERSION, read, write)
+        write.assert_called_once_with(["versions", "upload"])
+        mutate("promote", "push", "refs/heads/main", SHA, VERSION, lambda _: SHA, write)
+        self.assertIn(f"{VERSION}@100%", write.call_args.args[0])
+
+    def test_matching_tip_does_not_authorize_preview_promotion(self):
+        write = Mock()
+        with self.assertRaises(ValueError):
+            mutate("promote", "push", "refs/heads/develop", SHA, VERSION, lambda _: SHA, write)
+        write.assert_not_called()
 
 
 class ExportTests(unittest.TestCase):

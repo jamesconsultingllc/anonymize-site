@@ -23,7 +23,10 @@ as static assets. [CI](.github/workflows/site-policy.yml) checks product claims
 and dependencies, builds the site once, then tests `/`, `/privacy`, JS, CSS and
 the 404 response against that export in a local Worker.
 
-| Event | Result after checks pass |
+**Publishing is locked off in the workflow.** Merging this setup runs checks
+only, even if a repository variable or credentials have already been configured.
+
+| Event | Result after activation and successful checks |
 | --- | --- |
 | PR into `develop` or `main` (including forks) | Downloadable `tested-site-*` artifact for local preview. No Cloudflare credentials or hosted publish. |
 | Protected `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
@@ -33,6 +36,8 @@ The shared `develop` Preview has its own configuration; it is **not** a second
 Worker or a production Version URL. CI tests the unique deployment URL Wrangler
 returns, not the moving `develop` alias. Version URLs on `main` use the production
 version's resources. Neither path runs a site build with the deployment token.
+Immediately before each upload and production promotion, CI reads the current
+branch head from GitHub. An old re-run or failed lookup cannot publish.
 The apex and Preview custom domain are dashboard-managed. CI does not configure
 DNS, routes or redirects. With `workers.dev` previews enabled, the shared Preview
 also has the alias `https://develop-anonymize.james-consulting-llc.workers.dev`.
@@ -56,12 +61,15 @@ also has the alias `https://develop-anonymize.james-consulting-llc.workers.dev`.
    put it in `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
 4. Protect `develop` and, when introduced, `main`. Require review of workflow,
    Wrangler and publishing-tool changes. Restrict the `preview` environment to
-   `develop` and `production` to `main`; require production approval. Leave
+   `develop` and `production` to `main`. Apply the same review bar to both:
+   a Worker Editor token available on `develop` can also change production. Leave
    fork secrets disabled and avoid a second deploy trigger in Workers Builds.
 5. After resolving the [site dependency gate (#3)](https://github.com/jamesconsultingllc/anonymize-site/issues/3)
-   and confirming the checks are green, set repository variable
-   `WORKERS_DEPLOY_ENABLED` to `true`. A subsequent protected `develop` push is
-   all that is needed for the named Preview. Unset the variable to pause releases.
+   and confirming the checks are green, remove the literal `false &&` lock from
+   the `publish` job in a separately authorized, reviewed activation PR. Keep
+   `WORKERS_DEPLOY_ENABLED` unset until ready: only the combination of that
+   change and setting the repository variable to `true` permits a future push
+   to publish. Unset the variable to pause releases.
    This workflow does not create `main` or publish from manual dispatches or tags.
 
 **Local check (no Cloudflare credentials):** use Node 24, Python 3 and the locked
