@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [develop, main]
   push:
-    branches: [develop, main]
+    branches: ['**']
 
 permissions:
   contents: read
@@ -80,16 +80,17 @@ jobs:
   publish:
     needs: [product-claims, audit, build]
     if: >-
-      vars.WORKERS_DEPLOY_ENABLED == 'true' && github.repository == 'jamesconsultingllc/anonymize-site' &&
-      github.event_name == 'push' && !github.event.deleted && github.ref_protected &&
-      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+      vars.WORKERS_DEPLOY_ENABLED == 'true' &&
+      github.repository == 'jamesconsultingllc/anonymize-site' &&
+      github.event_name == 'push' && !github.event.deleted &&
+      startsWith(github.ref, 'refs/heads/')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || github.ref == 'refs/heads/develop' && 'preview' || 'feature-preview' }}
     env:
       WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/deployment.jsonl
     steps:
-      # Fresh runner; only the protected push's publishing tools, never site build code.
+      # Fresh runner; only the push's publishing tools, never site build code.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
@@ -105,7 +106,7 @@ jobs:
           artifact-ids: ${{ needs.build.outputs.artifact }}
           path: out
       - run: python3 .github/workers/assets.py verify out "$GITHUB_SHA"
-      - name: Upload the named develop Preview or an unpromoted production version
+      - name: Upload the develop Preview, a feature alias, or an unpromoted production version
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

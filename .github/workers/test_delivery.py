@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 from assets import prepare
 from dev_smoke import wait_for_origin
-from release import mutate, release_record, upload_args
+from release import branch_alias, mutate, release_record, upload_args
 from smoke import smoke
 
 
@@ -34,15 +34,41 @@ class LocalWorkerTests(unittest.TestCase):
 
 
 class RoutingTests(unittest.TestCase):
-    def test_develop_only_previews_and_only_main_can_stage_production(self):
+    def test_develop_and_feature_branches_preview_while_only_main_stages_production(self):
         self.assertEqual(upload_args("push", "refs/heads/develop")[:3], ["preview", "--name", "develop"])
         self.assertEqual(upload_args("push", "refs/heads/main"), ["versions", "upload"])
-        for ref in ["refs/heads/feature/main", "refs/tags/main", "refs/pull/42/merge", ""]:
+        feature_ref = "refs/heads/feature/login"
+        self.assertEqual(upload_args("push", feature_ref),
+                         ["versions", "upload", "--preview-alias", branch_alias(feature_ref)])
+        for ref in ["refs/tags/main", "refs/pull/42/merge", ""]:
             with self.subTest(ref=ref), self.assertRaises(ValueError):
                 upload_args("push", ref)
         for event in ["pull_request", "workflow_dispatch", "workflow_run"]:
-            with self.assertRaises(ValueError):
-                upload_args(event, "refs/heads/main")
+            for ref in ["refs/heads/main", feature_ref]:
+                with self.subTest(event=event, ref=ref), self.assertRaises(ValueError):
+                    upload_args(event, ref)
+
+    def test_branch_alias_is_safe_bounded_and_collision_resistant(self):
+        alias = branch_alias("refs/heads/Feature/Review_123")
+        self.assertRegex(alias, r"^feature-[a-z0-9-]+-[a-f0-9]{12}$")
+        self.assertLessEqual(len(f"{alias}-anonymize"), 63)
+        long_alias = branch_alias(f"refs/heads/{'a' * 255}")
+        self.assertLessEqual(len(f"{long_alias}-anonymize"), 63)
+        self.assertNotEqual(branch_alias("refs/heads/feature/foo"),
+                            branch_alias("refs/heads/feature-foo"))
+        for ref in ["refs/tags/feature/foo", "refs/heads/develop", "refs/heads/main", "refs/heads/"]:
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                branch_alias(ref)
+
+    def test_feature_alias_record_returns_branch_url_not_version_or_production(self):
+        ref = "refs/heads/feature/login"
+        alias_url = f"https://{branch_alias(ref)}-anonymize.{DOMAIN}"
+        version_url = f"https://12345678-anonymize.{DOMAIN}"
+        record = {"type": "version-upload", "worker_name": "anonymize",
+                  "version_id": VERSION, "preview_url": version_url}
+        self.assertEqual(release_record(ref, [record]), (alias_url, ""))
+        with self.assertRaises(ValueError):
+            release_record(ref, [{**record, "preview_url": alias_url}])
 
     def test_smoke_uses_immutable_deploy_not_the_branch_or_worker_alias(self):
         url = f"https://12345678-anonymize.{DOMAIN}"
@@ -93,6 +119,8 @@ class RoutingTests(unittest.TestCase):
         write = Mock()
         with self.assertRaises(ValueError):
             mutate("promote", "push", "refs/heads/develop", SHA, VERSION, lambda _: SHA, write)
+        with self.assertRaises(ValueError):
+            mutate("promote", "push", "refs/heads/feature/login", SHA, VERSION, lambda _: SHA, write)
         write.assert_not_called()
 
 

@@ -1,5 +1,6 @@
-"""Publish from exact trusted refs and consume Wrangler's machine-readable result."""
+"""Publish eligible pushes and consume Wrangler's machine-readable result."""
 
+import hashlib
 import json
 import os
 import re
@@ -13,11 +14,31 @@ DOMAIN = "james-consulting-llc.workers.dev"
 CUSTOM_DOMAIN = "anonymizedesktop.com"
 
 
+def branch_alias(ref):
+    prefix = "refs/heads/"
+    if not ref.startswith(prefix):
+        raise ValueError("Only branch refs can have a Workers preview alias")
+    branch = ref.removeprefix(prefix)
+    if not branch or ref in ("refs/heads/develop", "refs/heads/main"):
+        raise ValueError("Reserved or empty branch cannot have a feature preview alias")
+    slug = re.sub(r"[^a-z0-9-]+", "-", branch.lower()).strip("-")
+    slug = re.sub(r"-+", "-", slug)[:32].rstrip("-") or "branch"
+    suffix = hashlib.sha256(branch.encode("utf-8")).hexdigest()[:12]
+    alias = f"feature-{slug}-{suffix}"
+    if len(f"{alias}-{WORKER}") > 63:
+        raise ValueError("Workers preview alias exceeds the DNS label limit")
+    return alias
+
+
 def upload_args(event, ref):
-    if event == "push" and ref == "refs/heads/develop":
+    if event != "push":
+        raise ValueError("No Workers release path for this event/ref")
+    if ref == "refs/heads/develop":
         return ["preview", "--name", "develop", "--ignore-base-config"]
-    if event == "push" and ref == "refs/heads/main":
+    if ref == "refs/heads/main":
         return ["versions", "upload"]
+    if ref.startswith("refs/heads/"):
+        return ["versions", "upload", "--preview-alias", branch_alias(ref)]
     raise ValueError("No Workers release path for this event/ref")
 
 
@@ -48,7 +69,8 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
 
 
 def release_record(ref, records):
-    is_preview = upload_args("push", ref)[0] == "preview"
+    args = upload_args("push", ref)
+    is_preview = args[0] == "preview"
     kind = "preview" if is_preview else "version-upload"
     matches = [r for r in records if r.get("type") == kind and r.get("worker_name") == WORKER]
     if len(matches) != 1:
@@ -60,10 +82,14 @@ def release_record(ref, records):
             if (re.fullmatch(rf"https://[a-z0-9-]+-(?:{suffixes})", url)
                     and url != f"https://develop-{WORKER}.{DOMAIN}" and url not in record["preview_urls"]):
                 return url, ""
-    elif not is_preview:
+    elif ref == "refs/heads/main":
         version = str(UUID(record["version_id"]))
         if record.get("preview_url") == f"https://{version[:8]}-{WORKER}.{DOMAIN}":
             return record["preview_url"], version
+    elif not is_preview:
+        version = str(UUID(record["version_id"]))
+        if record.get("preview_url") == f"https://{version[:8]}-{WORKER}.{DOMAIN}":
+            return f"https://{branch_alias(ref)}-{WORKER}.{DOMAIN}", ""
     raise ValueError("Wrangler did not return an immutable deployment URL for the release")
 
 
