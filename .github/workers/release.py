@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import quote
 from uuid import UUID
 
 WORKER = "anonymize"
@@ -43,7 +44,8 @@ def upload_args(event, ref):
 
 
 def github_tip(ref):
-    endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/git/ref/{ref.removeprefix('refs/')}"
+    ref_path = quote(ref.removeprefix("refs/"), safe="/")
+    endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/git/ref/{ref_path}"
     return subprocess.check_output(
         ["gh", "api", "--hostname", "github.com", endpoint, "--jq", ".object.sha"],
         text=True, timeout=15,
