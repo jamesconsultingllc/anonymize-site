@@ -501,6 +501,10 @@ test("order page passes a11y", async ({ page }) => {
 
 ## Localization Requirements
 
+> **Multilingual phase only.** These rules apply once a second language is planned and
+> `react-i18next` is installed. Until then, follow [Defaults rule 3](#3-localizable):
+> copy kept out of markup, whole sentences, logical CSS properties.
+
 ### Rules
 
 - **Never hardcode user-facing strings** — always use `t()` from `react-i18next`
@@ -684,8 +688,8 @@ export function useOrders(params: OrderQueryParams) { ... }
 ## Client-Side Checklist (Pre-Merge)
 
 - [ ] `tsconfig.json` has `"strict": true` — no exceptions
-- [ ] All user-facing strings use `t()` — no hardcoded text
-- [ ] `eslint-plugin-i18next` enabled — flags missed hardcoded strings
+- [ ] User-facing copy kept out of markup (Defaults rule 3); once multilingual, all strings use `t()`
+- [ ] Multilingual phase: `eslint-plugin-i18next` enabled — flags missed hardcoded strings
 - [ ] `eslint-plugin-jsx-a11y` enabled — flags a11y violations at lint time
 - [ ] Components pass `jest-axe` and `@axe-core/playwright` checks
 - [ ] Skip-to-content link present in every layout
@@ -697,7 +701,7 @@ export function useOrders(params: OrderQueryParams) { ... }
 - [ ] Core Web Vitals tracked
 - [ ] BDD `.feature` files written before implementation
 - [ ] 90%+ test coverage on new code (enforced in CI)
-- [ ] `i18next-parser` reports no missing translation keys
+- [ ] Multilingual phase: `i18next-parser` reports no missing translation keys
 - [ ] Route-level lazy loading with `React.lazy` + `Suspense`
 - [ ] Generated MemoryPack types up-to-date (`gen:dtos` runs in pre-hooks)
 - [ ] Reusable auth test mocks used (no per-test MSAL boilerplate)
