@@ -26,10 +26,11 @@ the 404 response against that export in a local Worker using browser navigation
 headers for HTML pages.
 
 The export policy permits only the manual's specific Next.js dynamic-segment
-payload directories. CSP script hashes are scoped to each exported HTML page,
-with the 404 policy as the default for unknown paths. Narrower header rules
-detach and replace the default CSP rather than combining conflicting policies.
-The local and hosted smoke checks verify the manual routes and exact page CSPs.
+payload directories and filenames. One wildcard CSP contains the complete
+trusted build's inline-script hashes, including every manual page and the 404.
+No page-specific CSP rules overlap it. Header length remains capped at 2,000
+characters and a build exceeding that limit fails closed. The local and hosted
+smoke checks verify the manual routes and exactly one complete build CSP.
 
 Publishing is gated by the repository Actions variable
 `WORKERS_DEPLOY_ENABLED=true`. After required CI checks pass, pushes to

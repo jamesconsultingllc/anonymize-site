@@ -63,6 +63,11 @@ test('public exports support accessible direct loads, responsive tables, and key
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /Content Security Policy/i.test(message.text())) {
+        errors.push(message.text())
+      }
+    })
     await page.addInitScript(() => {
       localStorage.setItem('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     })

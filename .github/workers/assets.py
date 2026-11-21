@@ -57,7 +57,7 @@ def content_security_policy(hashes):
 def prepare(out, sha, *, verify=False):
     if out.is_symlink() or not out.is_dir() or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("Missing export directory or invalid revision")
-    pages = {}
+    hashes = set()
     for item in out.rglob("*"):
         rel = item.relative_to(out)
         # Next retains the parameter name; Windows emits nested paths, Linux a flat filename.
@@ -79,35 +79,20 @@ def prepare(out, sha, *, verify=False):
         if item.suffix == ".js" and rel.parts[:2] != ("_next", "static"):
             raise ValueError("Only Next browser chunks may contain JavaScript files")
         if item.suffix == ".html":
-            pages[rel.as_posix()] = page_assets(out, item).hashes
+            hashes.update(page_assets(out, item).hashes)
     for name in [*PAGES.values(), "404.html"]:
         if not (out / name).is_file() or not (out / name).stat().st_size:
             raise ValueError(f"Missing exported page: {name}")
     if (out / "index.html").read_bytes() == (out / "privacy.html").read_bytes():
         raise ValueError("Privacy must not fall through to the homepage")
 
-    csp = content_security_policy(pages["404.html"])
+    csp = content_security_policy(hashes)
     headers = (f"/*\n  content-security-policy: {csp}\n  Strict-Transport-Security: max-age=31536000\n"
                "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n"
                "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
                f"  X-Site-Revision: {sha}\n")
-    rules = 1
-    for filename, hashes in sorted(pages.items()):
-        if filename == "404.html":
-            continue
-        route = "/" + filename.removesuffix(".html")
-        aliases = ["/", "/index", "/index.html", "/index/"] if route == "/index" else [
-            route, f"{route}.html", f"{route}/",
-        ]
-        for alias in aliases:
-            # Detach first: Workers otherwise comma-joins matching CSP headers.
-            headers += (f"\n{alias}\n  ! content-security-policy\n"
-                        f"  content-security-policy: {content_security_policy(hashes)}\n")
-            rules += 1
-    if rules > 100:
-        raise ValueError("Workers header rule limit exceeded")
     if any(len(line) > 2000 for line in headers.splitlines()):
-        raise ValueError("Workers header line too long; split the CSP by page instead of weakening it")
+        raise ValueError("Workers header line too long; reduce exported inline scripts instead of weakening the CSP")
     host_policy = out / "_headers"
     if verify:
         if not host_policy.is_file() or host_policy.read_bytes() != headers.encode():

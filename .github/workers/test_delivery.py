@@ -402,25 +402,29 @@ class ExportTests(unittest.TestCase):
         prepare(self.out, SHA)
         prepare(self.out, SHA, verify=True)
 
-    def test_many_manual_pages_use_bounded_page_specific_script_hashes(self):
+    def test_single_csp_rule_contains_every_pages_inline_script_hashes(self):
         manual = self.out / "manual"
         manual.mkdir()
-        for index in range(12):
+        for index in range(3):
             scripts = "".join(f"<script>void {index * 4 + offset + 1}</script>" for offset in range(4))
             (manual / f"chapter-{index}.html").write_text(f"<html>{scripts}</html>")
         prepare(self.out, SHA)
         headers = (self.out / "_headers").read_text()
+        rules = [line for line in headers.splitlines() if line and not line.startswith(" ")]
+        self.assertEqual(rules, ["/*"])
+        self.assertEqual(headers.lower().count("content-security-policy:"), 1)
         self.assertTrue(all(len(line) <= 2000 for line in headers.splitlines()))
-        policy = headers.split("\n/manual/chapter-0\n")[1].split("\n\n")[0]
-        digest = b64encode(hashlib.sha256(b"void 1").digest()).decode()
-        other = b64encode(hashlib.sha256(b"void 5").digest()).decode()
-        self.assertIn("! content-security-policy", policy)
-        self.assertIn(f"'sha256-{digest}'", policy)
-        self.assertNotIn(f"'sha256-{other}'", policy)
-        self.assertNotIn(f"'sha256-{digest}'", headers.split("\n\n")[0])
-        self.assertIn("\n/manual/chapter-0.html\n", headers)
-        self.assertIn("\n/manual/chapter-0/\n", headers)
+        for index in range(13):
+            digest = b64encode(hashlib.sha256(f"void {index}".encode()).digest()).decode()
+            self.assertIn(f"'sha256-{digest}'", headers)
         prepare(self.out, SHA, verify=True)
+
+    def test_oversized_csp_fails_closed_before_publication(self):
+        scripts = "".join(f"<script>void {index}</script>" for index in range(40))
+        (self.out / "manual.html").write_text(f"<html>{scripts}</html>")
+        with self.assertRaisesRegex(ValueError, "header line too long"):
+            prepare(self.out, SHA)
+        self.assertFalse((self.out / "_headers").exists())
 
     def test_dynamic_segment_exception_does_not_allow_other_paths_or_server_code(self):
         for path in ["$d$slug/payload.txt", "manual/getting-started/$d$slug/payload.txt",
@@ -465,6 +469,20 @@ class ExportTests(unittest.TestCase):
             response.read.return_value = body
             response.getheader.return_value = "b" * 40
             with self.assertRaisesRegex(ValueError, "revision"):
+                smoke("https://site.test", self.out, SHA)
+
+    def test_smoke_rejects_duplicate_csp_headers_even_when_page_bytes_match(self):
+        csp = content_security_policy(page_assets(self.out, self.out / "index.html").hashes)
+        with patch("smoke.http.client.HTTPSConnection") as connect:
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.read.return_value = (self.out / "index.html").read_bytes()
+            response.getheader.side_effect = {
+                "X-Site-Revision": SHA,
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": f"{csp}, {csp}",
+            }.get
+            with self.assertRaisesRegex(ValueError, "duplicate or incorrect build CSP"):
                 smoke("https://site.test", self.out, SHA)
 
     def test_smoke_uses_navigation_requests_for_html_pages(self):
