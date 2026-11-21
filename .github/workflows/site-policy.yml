@@ -28,6 +28,8 @@ concurrency:
 env:
   NEXT_TELEMETRY_DISABLED: "1"
   WRANGLER_SEND_METRICS: "false"
+  WRANGLER_WRITE_LOGS: "false"
+  WRANGLER_LOG_SANITIZE: "true"
 
 jobs:
   product-claims:
@@ -105,7 +107,7 @@ jobs:
       github.repository == 'jamesconsultingllc/anonymize-site' &&
       github.event_name == 'push' && !github.event.deleted &&
       startsWith(github.ref, 'refs/heads/')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, orbstack, ubuntu-22.04]
     timeout-minutes: 10
     concurrency:
       # Match cleanup's group so Preview deletion cannot race a branch publish.
@@ -115,7 +117,7 @@ jobs:
     env:
       WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/deployment.jsonl
     steps:
-      # Fresh runner; only the push's publishing tools, never site build code.
+      # Only the push's publishing tools, never site build code.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
@@ -179,7 +181,7 @@ jobs:
          inputs.cleanup_ref != 'develop' &&
          inputs.cleanup_ref != 'main')
       )
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, orbstack, ubuntu-22.04]
     timeout-minutes: 10
     environment: feature-preview
     concurrency:

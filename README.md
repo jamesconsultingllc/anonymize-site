@@ -35,19 +35,23 @@ direct push can publish.
 Checks for trusted pushes to any branch, including feature branches, and
 same-repository PRs targeting `develop` or `main` use the organization's
 self-hosted Linux runner; fork PRs use GitHub-hosted runners. Publishing and
-merged-Preview cleanup use fresh GitHub-hosted runners.
+merged-Preview cleanup also run on the self-hosted runner.
 
 The routing expression is not a security boundary against a PR that changes the
 workflow itself. Keep this repository private, forking disabled, and the runner
 group restricted to trusted repositories and workflows. Before allowing
 untrusted forks or making the repository public, move these jobs to hosted or
 appropriately isolated ephemeral runners. A persistent runner that executes
-same-repository PR code can be compromised and influence later build artifacts;
-the hosted publishing job does not eliminate that risk.
+same-repository PR code can be compromised and influence later jobs, including
+credential-bearing publishing and cleanup. Job isolation and masked logs do
+not protect secrets from a compromised persistent runner. Restrict its access
+to trusted maintainers and maintain the runner host as sensitive infrastructure.
+Wrangler disk logging is disabled and log sanitization enabled, but these
+settings cannot guarantee a compromised runner will not persist secrets.
 
 | Event | Result when `WORKERS_DEPLOY_ENABLED=true` and checks pass |
 | --- | --- |
-| PR into `develop` or `main` (including forks) | Downloadable `tested-site-*` artifact for local preview. No Cloudflare credentials or hosted publish. |
+| PR into `develop` or `main` (including forks) | Downloadable `tested-site-*` artifact for local preview. No Cloudflare credentials or publishing. |
 | `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
 | `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
 | Other branch push | Run `wrangler preview --name <sanitized-branch>` and smoke-test that Preview's unique Deployment URL. Each branch has its own Preview settings; it does not change production traffic or the `develop` Preview. |
@@ -74,8 +78,8 @@ tested, while the stable Preview URL continues to point to the latest branch
 deployment. Feature Preview uploads never run the production promotion step.
 With this workflow version, an already-merged feature branch revision cannot
 recreate its Preview on a rerun; a newer branch revision is needed. Its cleanup
-job is serialized with its publishing job for that branch and uses a fresh
-GitHub-hosted runner. If the branch advances or another open PR still uses it,
+job is serialized with its publishing job for that branch and uses the
+self-hosted runner. If the branch advances or another open PR still uses it,
 cleanup skips rather than deleting a Preview that may be in use.
 Older workflow reruns retain their original publishing code and may lack these
 guards. Do not rerun an older feature publisher during or after cleanup: it can

@@ -284,6 +284,17 @@ class RoutingTests(unittest.TestCase):
             run_wrangler(["preview", "delete", "--name", "feature-login", "--skip-confirmation"])
         self.assertNotIn("--json", run.call_args.args[0])
 
+    def test_wrangler_does_not_receive_github_token(self):
+        with patch("release.subprocess.run") as run, \
+                patch.dict("release.os.environ", {
+                    "GH_TOKEN": "synthetic-github-token",
+                    "CLOUDFLARE_API_TOKEN": "synthetic-cloudflare-token",
+                }):
+            run_wrangler(["versions", "upload"])
+        environment = run.call_args.kwargs["env"]
+        self.assertNotIn("GH_TOKEN", environment)
+        self.assertEqual(environment["CLOUDFLARE_API_TOKEN"], "synthetic-cloudflare-token")
+
     def test_smoke_uses_immutable_deploy_not_the_branch_or_worker_alias(self):
         url = f"https://12345678-anonymize.{DOMAIN}"
         prod = {"type": "version-upload", "worker_name": "anonymize", "version_id": VERSION, "preview_url": url}
@@ -339,10 +350,14 @@ class RoutingTests(unittest.TestCase):
 
     def test_github_tip_encodes_reserved_characters_and_preserves_ref_slashes(self):
         with patch("release.subprocess.check_output", return_value=SHA) as check, \
-                patch.dict("release.os.environ", {"GITHUB_REPOSITORY": "jamesconsultingllc/anonymize-site"}):
+                patch.dict("release.os.environ", {
+                    "GITHUB_REPOSITORY": "jamesconsultingllc/anonymize-site",
+                    "CLOUDFLARE_API_TOKEN": "synthetic-cloudflare-token",
+                }):
             self.assertEqual(github_tip("refs/heads/feature/#123"), SHA)
         command = check.call_args.args[0]
         self.assertEqual(command[4], "repos/jamesconsultingllc/anonymize-site/git/ref/heads/feature/%23123")
+        self.assertNotIn("CLOUDFLARE_API_TOKEN", check.call_args.kwargs["env"])
 
     def test_cleanup_lookups_encode_reserved_branch_characters(self):
         ref = "refs/heads/feature/#123"
