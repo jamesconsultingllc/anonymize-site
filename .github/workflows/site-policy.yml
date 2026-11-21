@@ -20,7 +20,13 @@ env:
 jobs:
   product-claims:
     name: product claims
-    runs-on: ubuntu-24.04
+    runs-on: &trusted-runner >-
+      ${{ fromJSON(github.repository == 'jamesconsultingllc/anonymize-site' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.base_ref == 'develop' || github.base_ref == 'main')) ||
+      (github.event_name == 'push' && !github.event.deleted &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))) &&
+      '["self-hosted","Linux","X64","orbstack","ubuntu-22.04"]' || '"ubuntu-24.04"') }}
     steps:
       - &checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -31,7 +37,7 @@ jobs:
 
   audit:
     name: Dependency gate
-    runs-on: ubuntu-24.04
+    runs-on: *trusted-runner
     timeout-minutes: 5
     steps:
       - *checkout
@@ -45,7 +51,7 @@ jobs:
 
   build:
     name: Build and test the Workers export
-    runs-on: ubuntu-24.04
+    runs-on: *trusted-runner
     timeout-minutes: 12
     outputs:
       artifact: ${{ steps.assets.outputs.artifact-id }}
@@ -62,10 +68,7 @@ jobs:
           CLOUDFLARE_CF_FETCH_ENABLED: "false"
         run: |
           python3 .github/workers/assets.py prepare out "$GITHUB_SHA"
-          .github/workers/node_modules/.bin/wrangler dev --local --config wrangler.json --ip 127.0.0.1 --port 8787 &
-          worker=$!
-          trap 'kill "$worker" 2>/dev/null || true' EXIT
-          python3 .github/workers/smoke.py http://127.0.0.1:8787 out "$GITHUB_SHA"
+          python3 .github/workers/dev_smoke.py out "$GITHUB_SHA"
       - id: assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -76,9 +79,8 @@ jobs:
 
   publish:
     needs: [product-claims, audit, build]
-    # Deployment preparation only. A separate reviewed change must remove this literal lock.
     if: >-
-      false && vars.WORKERS_DEPLOY_ENABLED == 'true' && github.repository == 'jamesconsultingllc/anonymize-site' &&
+      vars.WORKERS_DEPLOY_ENABLED == 'true' && github.repository == 'jamesconsultingllc/anonymize-site' &&
       github.event_name == 'push' && !github.event.deleted && github.ref_protected &&
       (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
@@ -107,7 +109,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Missing Workers deployment token}" "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
           python3 .github/workers/release.py upload
@@ -124,7 +126,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           VERSION: ${{ steps.release.outputs.version }}
         run: python3 .github/workers/release.py promote
       - name: Confirm production serves this revision

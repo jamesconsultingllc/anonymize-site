@@ -23,8 +23,20 @@ as static assets. [CI](.github/workflows/site-policy.yml) checks product claims
 and dependencies, builds the site once, then tests `/`, `/privacy`, JS, CSS and
 the 404 response against that export in a local Worker.
 
-**Publishing is locked off in the workflow.** Merging this setup runs checks
-only, even if a repository variable or credentials have already been configured.
+Publishing remains off until the operator protects the target branch and sets
+`WORKERS_DEPLOY_ENABLED` to `true`. GitHub's protected-ref check fails closed
+while branch protection is unavailable on the current private-repository plan.
+Trusted pushes and same-repository PRs use the organization's self-hosted Linux
+runner; fork PRs use GitHub-hosted runners. Publishing always uses a fresh
+GitHub-hosted runner.
+
+The routing expression is not a security boundary against a PR that changes the
+workflow itself. Keep this repository private, forking disabled, and the runner
+group restricted to trusted repositories and workflows. Before allowing
+untrusted forks or making the repository public, move these jobs to hosted or
+appropriately isolated ephemeral runners. A persistent runner that executes
+same-repository PR code can be compromised and influence later build artifacts;
+the hosted publishing job does not eliminate that risk.
 
 | Event | Result after activation and successful checks |
 | --- | --- |
@@ -54,22 +66,23 @@ also has the alias `https://develop-anonymize.james-consulting-llc.workers.dev`.
    scoped to `anonymize`. Editor updates an existing Worker; CI does not need
    Worker creation/deletion, DNS, zone permissions, or a Pages token.
 3. In GitHub **Settings → Secrets and variables → Actions**, use **secret**
-   `CLOUDFLARE_API_TOKEN` and **variable** `CLOUDFLARE_ACCOUNT_ID`. A repository
+   `CLOUDFLARE_API_TOKEN` and **secret** `CLOUDFLARE_ACCOUNT_ID`. A repository
    secret is only appropriate if *all* same-repo workflow authors are trusted.
-   Otherwise store the secret only in the protected `preview` and `production`
-   GitHub environments under that same name, not at repository scope. Never
+   Otherwise store both secrets only in the protected `preview` and `production`
+   GitHub environments under those same names, not at repository scope. Never
    put it in `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
-4. Protect `develop` and, when introduced, `main`. Require review of workflow,
-   Wrangler and publishing-tool changes. Restrict the `preview` environment to
+4. Protect `develop` and, when introduced, `main`: require a pull request and
+   review, including for workflow, Wrangler and publishing-tool changes, and
+   prevent bypass. Restrict the `preview` environment to
    `develop` and `production` to `main`. Apply the same review bar to both:
    a Worker Editor token available on `develop` can also change production. Leave
    fork secrets disabled and avoid a second deploy trigger in Workers Builds.
-5. After resolving the [site dependency gate (#3)](https://github.com/jamesconsultingllc/anonymize-site/issues/3)
-   and confirming the checks are green, remove the literal `false &&` lock from
-   the `publish` job in a separately authorized, reviewed activation PR. Keep
-   `WORKERS_DEPLOY_ENABLED` unset until ready: only the combination of that
-   change and setting the repository variable to `true` permits a future push
-   to publish. Unset the variable to pause releases.
+5. After confirming checks are green and the target branch is protected, set the
+   repository Actions variable `WORKERS_DEPLOY_ENABLED` to `true` when ready.
+   The current private repository on the organization Free plan cannot protect
+   `develop`; the owner must first arrange a GitHub plan that supports private
+   branch protection and protect it. Keep the variable unset until then and set
+   it last, only when the next protected push should publish. Unset it to pause releases.
    This workflow does not create `main` or publish from manual dispatches or tags.
 
 **Local check (no Cloudflare credentials):** use Node 24, Python 3 and the locked

@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from assets import prepare
+from dev_smoke import wait_for_origin
 from release import mutate, release_record, upload_args
 from smoke import smoke
 
@@ -14,6 +15,22 @@ from smoke import smoke
 SHA = "a" * 40
 VERSION = "12345678-1234-4123-a123-123456789abc"
 DOMAIN = "james-consulting-llc.workers.dev"
+
+
+class LocalWorkerTests(unittest.TestCase):
+    def test_discovers_the_actual_loopback_port(self):
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "wrangler.log"
+            log.write_text("Ready on http://127.0.0.1:49152\n")
+            self.assertEqual(wait_for_origin(log, Mock(), timeout=0.1), "http://127.0.0.1:49152")
+
+    def test_rejects_missing_or_non_loopback_listener(self):
+        for line in ["Ready on http://0.0.0.0:8787\n", "Ready on http://127.0.0.1:0\n"]:
+            with self.subTest(line=line), tempfile.TemporaryDirectory() as temp:
+                log = Path(temp) / "wrangler.log"
+                log.write_text(line)
+                with self.assertRaises(RuntimeError):
+                    wait_for_origin(log, Mock(poll=Mock(return_value=1)), timeout=0.1)
 
 
 class RoutingTests(unittest.TestCase):
