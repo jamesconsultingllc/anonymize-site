@@ -48,13 +48,25 @@ def page_assets(out, html):
     return page
 
 
+def content_security_policy(hashes):
+    scripts = " ".join(["'self'", *sorted(hashes)])
+    return (f"default-src 'self'; script-src {scripts}; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
 def prepare(out, sha, *, verify=False):
     if out.is_symlink() or not out.is_dir() or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("Missing export directory or invalid revision")
     hashes = set()
     for item in out.rglob("*"):
         rel = item.relative_to(out)
-        if item.is_symlink() or not re.fullmatch(r"[a-zA-Z0-9_~-][a-zA-Z0-9_.~-]*", item.name):
+        # Next retains the parameter name; Windows emits nested paths, Linux a flat filename.
+        manual_segment = (item.is_dir() and item.name == "$d$slug" and len(rel.parts) == 4
+                          and rel.parts[0] == "manual" and rel.parts[2] == "__next.manual")
+        manual_payload = (item.is_file() and item.name == "__next.manual.$d$slug.__PAGE__.txt"
+                          and len(rel.parts) == 3 and rel.parts[0] == "manual")
+        if item.is_symlink() or not (manual_segment or manual_payload or
+                re.fullmatch(r"[a-zA-Z0-9_~-][a-zA-Z0-9_.~-]*", item.name)):
             raise ValueError("Link, hidden file or unexpected asset path in export")
         if item.is_dir():
             if item.name in {"node_modules", "functions", "_worker.js"}:
@@ -74,15 +86,13 @@ def prepare(out, sha, *, verify=False):
     if (out / "index.html").read_bytes() == (out / "privacy.html").read_bytes():
         raise ValueError("Privacy must not fall through to the homepage")
 
-    scripts = " ".join(["'self'", *sorted(hashes)])
-    csp = (f"default-src 'self'; script-src {scripts}; style-src 'self' 'unsafe-inline'; "
-           "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-    headers = (f"/*\n  Content-Security-Policy: {csp}\n  Strict-Transport-Security: max-age=31536000\n"
+    csp = content_security_policy(hashes)
+    headers = (f"/*\n  content-security-policy: {csp}\n  Strict-Transport-Security: max-age=31536000\n"
                "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n"
                "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
                f"  X-Site-Revision: {sha}\n")
     if any(len(line) > 2000 for line in headers.splitlines()):
-        raise ValueError("Workers header line too long; split the CSP by page instead of weakening it")
+        raise ValueError("Workers header line too long; reduce exported inline scripts instead of weakening the CSP")
     host_policy = out / "_headers"
     if verify:
         if not host_policy.is_file() or host_policy.read_bytes() != headers.encode():

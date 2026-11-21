@@ -1,0 +1,26 @@
+Feature: Desktop user manual
+  Scenario: Find Desktop instructions from the marketing site
+    Given the marketing site is exported as static HTML
+    When a reader follows the Manual link in the header, hero, or footer
+    Then the manual index lists all six Desktop chapters in reading order
+    And no public page advertises or links to a private GitHub repository
+
+  Scenario: Read a chapter and continue through the manual
+    Given a reader opens a chapter directly
+    Then the page renders its Markdown and marks the current chapter
+    And the reader can return to the manual index or move to an adjacent chapter
+    And chapter links are usable with the keyboard
+
+  Scenario: Read reference tables on a narrow screen
+    Given a reader opens a chapter on a narrow screen
+    Then tables wrap or scroll within a keyboard-accessible region
+    And the page does not scroll horizontally
+
+  Scenario: Follow a cross-reference while troubleshooting
+    Given the troubleshooting chapter links to the Local AI settings
+    Then its link opens the Local AI heading of the Settings chapter
+
+  Scenario: Recognize the site in a browser tab
+    When a reader opens any public page directly
+    Then the tab uses the selected navy Anonymize shield
+    And the Apple touch icon resolves

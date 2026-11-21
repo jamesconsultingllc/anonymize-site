@@ -49,8 +49,16 @@ export const metadata: Metadata = {
       'Open-source preview for local PDF and plain-text redaction. Not yet a production release.',
   },
   icons: {
-    icon: '/icon.svg',
-    apple: '/apple-icon.png',
+    icon: {
+      url: '/anonymize-mark-dark.svg',
+      type: 'image/svg+xml',
+      sizes: 'any',
+    },
+    apple: {
+      url: '/anonymize-apple-icon.png',
+      sizes: '180x180',
+      type: 'image/png',
+    },
   },
 }
 

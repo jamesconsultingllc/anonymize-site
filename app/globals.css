@@ -39,6 +39,7 @@
   --signal-hover: #2BB873;
   --text-secondary: #4A5868;
   --warning: #F5A524;
+  --manual-accent: #15784A;
 }
 
 .dark {
@@ -65,6 +66,7 @@
   
   /* Custom brand tokens - dark */
   --text-secondary: #9AA7B7;
+  --manual-accent: var(--signal);
 }
 
 @theme inline {
@@ -128,6 +130,84 @@ html {
   html {
     scroll-behavior: smooth;
   }
+}
+
+.manual :is(a, [tabindex]):focus-visible {
+  outline: 2px solid var(--manual-accent);
+  outline-offset: 3px;
+}
+
+.manual a:hover {
+  text-decoration-color: var(--manual-accent);
+}
+
+.manual-content {
+  overflow-wrap: anywhere;
+}
+
+.manual-content > * + * {
+  @apply mt-4;
+}
+
+.manual-content h2 {
+  @apply mt-8 text-2xl font-semibold;
+}
+
+.manual-content h3 {
+  @apply mt-6 text-xl font-semibold;
+}
+
+.manual-content ul {
+  @apply list-disc ps-6;
+}
+
+.manual-content ol {
+  @apply list-decimal ps-6;
+}
+
+.manual-content li + li {
+  @apply mt-2;
+}
+
+.manual-content a {
+  @apply underline underline-offset-4;
+}
+
+.manual-content code {
+  @apply rounded bg-muted px-1 text-sm;
+}
+
+.manual-content pre {
+  @apply overflow-x-auto rounded-lg border bg-muted p-4;
+}
+
+.manual-content pre code {
+  @apply bg-transparent p-0;
+}
+
+.manual-content blockquote {
+  @apply rounded-e-lg border-s-4 bg-muted p-4;
+  border-inline-start-color: var(--manual-accent);
+}
+
+.manual-content table {
+  @apply w-full border-collapse text-start;
+}
+
+.manual-content :is(th, td) {
+  @apply border-b px-4 py-3 text-start align-top;
+}
+
+.manual-content :is(th, td):first-child {
+  overflow-wrap: normal;
+}
+
+.manual-content thead {
+  @apply bg-muted;
+}
+
+.manual-content tbody tr:last-child td {
+  @apply border-b-0;
 }
 
 /* Custom animations */

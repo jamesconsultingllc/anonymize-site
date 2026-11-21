@@ -14,6 +14,7 @@ for why.
 npm ci
 npm run dev     # local dev server
 npm run build   # static export to out/
+npm run test:manual # regression checks against that export
 ```
 
 ## Cloudflare Workers delivery
@@ -24,12 +25,25 @@ and dependencies, builds the site once, then tests `/`, `/privacy`, JS, CSS and
 the 404 response against that export in a local Worker using browser navigation
 headers for HTML pages.
 
+The export policy permits only the manual's specific Next.js dynamic-segment
+payload directories and filenames. One wildcard CSP contains the complete
+trusted build's inline-script hashes, including every manual page and the 404.
+No page-specific CSP rules overlap it. Header length remains capped at 2,000
+characters and a build exceeding that limit fails closed. The local and hosted
+smoke checks verify the manual routes and exactly one complete build CSP.
+
 Publishing is gated by the repository Actions variable
-`WORKERS_DEPLOY_ENABLED=true`. After required CI checks pass, pushes to
-`develop` update the named Preview, pushes to `main` promote a verified
-production version, and other branch pushes create isolated, branch-specific
-Workers Previews. Pull requests, tags, and pushes to other repositories do not
-publish. The owner manages Gitflow and reviews changes manually because GitHub
+`WORKERS_DEPLOY_ENABLED=true`. A lightweight event gate skips expensive checks
+on feature pushes covered by an open same-repository PR targeting `develop` or
+`main`; the PR validates its proposed merge once and publishes that same tested
+artifact. Feature pushes without such a PR still validate and publish a branch
+Preview. Retargeting a PR to `develop` or `main` triggers fresh merge validation
+and an eligible Preview; title/body-only edits skip expensive checks without
+displacing queued validation. Pushes to `develop` and `main` always validate
+their actual commits and update the shared Preview or production, respectively.
+Fork PRs, tags, manual
+dispatches, and pushes to other repositories cannot publish. The owner manages
+Gitflow and reviews changes manually because GitHub
 cannot enforce branch protection on the current private-repository plan; a
 direct push can publish.
 Checks for trusted pushes to any branch, including feature branches, and
@@ -47,18 +61,25 @@ the hosted publishing job does not eliminate that risk.
 
 | Event | Result when `WORKERS_DEPLOY_ENABLED=true` and checks pass |
 | --- | --- |
-| PR into `develop` or `main` (including forks) | Downloadable `tested-site-*` artifact for local preview. No Cloudflare credentials or hosted publish. |
+| Same-repository PR into `develop` or `main` | Validate the proposed merge and publish its exact `tested-site-*` artifact to the branch Preview. A PR whose head is `develop` or `main` uses an isolated `pr-<number>` Preview, never the shared `develop` Preview or production. |
+| Fork PR into `develop` or `main` | Validate the proposed merge and retain a downloadable artifact. No Cloudflare credentials or hosted publish. |
 | `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
 | `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
-| Other branch push | Run `wrangler preview --name <sanitized-branch>` and smoke-test that Preview's unique Deployment URL. Each branch has its own Preview settings; it does not change production traffic or the `develop` Preview. |
-| Merged same-repository PR into `develop` or `main` | Delete only the matching feature Preview after confirming the branch has not advanced and no other open PR uses it. No build, upload or promotion runs for the close event. |
+| Other branch push with a covering open PR | Skip claims, audit, build and publish; the PR run owns validation and its Preview. |
+| Other branch push without a covering open PR | Validate and publish the branch Preview, then smoke-test its unique Deployment URL. If a PR opens during the build, the push skips upload rather than overwriting the PR's tested merge. |
+| Merged same-repository PR into `develop` or `main` | Delete only its matching Preview. Feature-branch cleanup confirms the branch has not advanced and no other open PR uses it; promotion-PR cleanup targets only its isolated `pr-<number>` Preview. No build, upload or promotion runs for the close event. |
 
 The shared `develop` Preview has its own configuration; it is **not** a second
 Worker or a production Version URL. CI tests the unique deployment URL Wrangler
 returns, not the moving `develop` alias. Version URLs on `main` use the production
 version's resources. Neither path runs a site build with the deployment token.
-Immediately before each upload and production promotion, CI reads the current
-branch head from GitHub. An old re-run or failed lookup cannot publish.
+Immediately before each push upload and production promotion, CI reads the
+current branch head from GitHub. A PR upload additionally requires the PR to
+remain open and trusted, unchanged head and base revisions, and the exact
+tested merge ref to remain current. Its revision header identifies the tested
+merge commit, not the feature branch head. An old re-run or failed lookup cannot
+publish. Workflow concurrency never cancels an in-flight credentialed write;
+Preview uploads and cleanup share their branch or promotion-PR concurrency key.
 The apex and Preview custom domain are dashboard-managed. CI does not configure
 DNS, routes or redirects. With `workers.dev` previews enabled, the shared Preview
 also has the alias `https://develop-anonymize.james-consulting-llc.workers.dev`.
@@ -110,8 +131,9 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
    environments and store both secrets only in the corresponding environments,
    not at repository scope. Currently `feature-preview` has no deployment
    branch policy or protection rules. A feature-branch-only restriction would
-   block cleanup: a merged PR close uses its base branch ref, while manual
-   cleanup runs on `develop`. Account for these refs and GitHub's plan support
+   block PR publishing and cleanup: a PR build uses `refs/pull/<number>/merge`,
+   a merged PR close uses its base branch ref, and manual cleanup runs on
+   `develop`. Account for these refs and GitHub's plan support
    when configuring environment restrictions. Never put secrets in
    `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
 4. Manually follow Gitflow and review changes before pushing to `develop` or
@@ -121,9 +143,10 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
    can publish. Restrict the `preview` environment to `develop` and
    `production` to `main` if the GitHub plan supports it. Leave fork secrets
    disabled and avoid a second deploy trigger in Workers Builds. This workflow
-   publishes only on pushes to branches in this repository after required
-   checks; it does not publish from PRs, manual dispatches, tags, or forks.
-   Manual dispatch is reserved for deleting an already-merged feature Preview.
+   publishes only tested branch pushes and trusted same-repository PR merges
+   after required checks; PRs can only publish isolated Previews, never promote
+   production. It does not publish from manual dispatches, tags, or forks.
+   Manual dispatch is reserved for deleting an already-merged PR's Preview.
 5. Set the repository Actions variable `WORKERS_DEPLOY_ENABLED` to `true` to
    enable publishing; set it to `false` or remove it to pause publishing.
 
@@ -161,7 +184,24 @@ A timeout alone is not evidence to roll back.
   are in
   [`anonymize-docs/brand/exports/`](https://github.com/jamesconsultingllc/anonymize-docs/tree/develop/brand/exports).
   When those change, update the copies here.
+  The browser favicon uses the navy shield mark, `public/anonymize-mark-dark.svg`.
+  `public/anonymize-apple-icon.png` is a 180x180 raster of
+  `public/anonymize-mark-dark.svg` on the light brand background; regenerate it
+  when that mark changes.
 - **Repo boundaries.** See
   [`anonymize-docs/repos.md`](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/repos.md).
+
+## Public manual
+
+`/manual` and its six chapter routes are rendered at build time from
+`features/manual/content/`. Chapter order, titles, and summaries live in
+`features/manual/chapters.ts`. Keep the Markdown aligned with the preview's
+actual capabilities; the product-claims check includes manual content.
+Public pages link to the manual and privacy notes, not private repositories.
+Contributor links in this README are not part of the published site.
+
+After building, run `npx playwright install chromium` once, then
+`npm run test:manual:browser` for light/dark axe checks, direct loads, keyboard
+navigation, and 320px through 1440px layout checks against the local export.
 
 See [`AGENTS.md`](AGENTS.md) for the stack and conventions.
