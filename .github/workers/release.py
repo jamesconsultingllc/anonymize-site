@@ -1,6 +1,7 @@
 """Publish eligible pushes and consume Wrangler's machine-readable result."""
 
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -101,8 +102,32 @@ def run_wrangler(args):
                    check=True, env={k: v for k, v in os.environ.items() if k != "GH_TOKEN"})
 
 
+def delete_preview(args):
+    name = args[3]
+    account = quote(os.environ["CLOUDFLARE_ACCOUNT_ID"], safe="")
+    connection = http.client.HTTPSConnection("api.cloudflare.com", timeout=15)
+    try:
+        connection.request(
+            "GET", f"/client/v4/accounts/{account}/workers/workers/{WORKER}/previews/{quote(name, safe='')}",
+            headers={"Authorization": f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"},
+        )
+        response = connection.getresponse()
+        payload = json.loads(response.read(65537))
+        errors = payload.get("errors")
+        if (response.status == 404 and payload.get("success") is False
+                and isinstance(errors, list) and len(errors) == 1
+                and isinstance(errors[0], dict) and errors[0].get("code") == 10025):
+            print("Feature Preview was already absent.")
+            return
+        if response.status != 200 or payload.get("success") is not True:
+            raise RuntimeError(f"Cloudflare Preview lookup failed (HTTP {response.status})")
+    finally:
+        connection.close()
+    run_wrangler(args)
+
+
 def cleanup_preview(event, event_name, repository, read_tip=github_tip_if_present,
-                    pull_requests=github_pull_requests, write=run_wrangler):
+                    pull_requests=github_pull_requests, write=delete_preview):
     if not isinstance(event, dict):
         raise ValueError("Invalid GitHub event payload")
     if repository != REPOSITORY:
@@ -220,7 +245,7 @@ if __name__ == "__main__":
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
         cleaned = cleanup_preview(event, os.environ["GITHUB_EVENT_NAME"],
                                   os.environ["GITHUB_REPOSITORY"])
-        print("Feature Preview deleted." if cleaned else
+        print("Feature Preview deleted or already absent." if cleaned else
               "Feature Preview cleanup skipped because the branch advanced or another pull request remains open.")
     elif sys.argv[1:] == ["result"]:
         records = [json.loads(line) for line in Path(os.environ["WRANGLER_OUTPUT_FILE_PATH"]).read_text().splitlines()]

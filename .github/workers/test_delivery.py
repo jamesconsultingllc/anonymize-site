@@ -12,6 +12,7 @@ from dev_smoke import wait_for_origin
 from release import (
     cleanup_args,
     cleanup_preview,
+    delete_preview,
     github_pull_requests,
     github_tip,
     github_tip_if_present,
@@ -177,6 +178,46 @@ class RoutingTests(unittest.TestCase):
                 cleanup_preview({"action": "closed", "pull_request": pull}, "pull_request",
                                 "jamesconsultingllc/anonymize-site", read_tip, pull_requests, write)
             write.assert_not_called()
+
+    def test_preview_deletion_only_treats_the_specific_not_found_as_clean(self):
+        args = cleanup_args("refs/heads/feature/login")
+        cases = [
+            (404, {"success": False, "errors": [{"code": 10025, "message": "Preview not found"}]}, False, False),
+            (200, {"success": True, "result": {}}, True, False),
+            (404, {"success": False, "errors": [{"code": 10000}]}, False, True),
+            (403, {"success": False, "errors": [{"code": 10025}]}, False, True),
+            (500, {"success": False, "errors": []}, False, True),
+        ]
+        for status, payload, should_delete, should_raise in cases:
+            with self.subTest(status=status, payload=payload), \
+                    patch("release.http.client.HTTPSConnection") as connect, \
+                    patch("release.run_wrangler") as run, \
+                    patch.dict("release.os.environ", {
+                        "CLOUDFLARE_ACCOUNT_ID": "synthetic-account",
+                        "CLOUDFLARE_API_TOKEN": "synthetic-token",
+                    }):
+                response = connect.return_value.getresponse.return_value
+                response.status = status
+                response.read.return_value = json.dumps(payload).encode()
+                if should_raise:
+                    with self.assertRaises(RuntimeError):
+                        delete_preview(args)
+                else:
+                    delete_preview(args)
+                self.assertEqual(run.call_count, int(should_delete))
+                connect.return_value.close.assert_called_once()
+
+        with patch("release.http.client.HTTPSConnection") as connect, \
+                patch("release.run_wrangler") as run, \
+                patch.dict("release.os.environ", {
+                    "CLOUDFLARE_ACCOUNT_ID": "synthetic-account",
+                    "CLOUDFLARE_API_TOKEN": "synthetic-token",
+                }):
+            connect.return_value.request.side_effect = TimeoutError("synthetic timeout")
+            with self.assertRaises(TimeoutError):
+                delete_preview(args)
+            run.assert_not_called()
+            connect.return_value.close.assert_called_once()
 
     def test_manual_cleanup_requires_the_matching_merged_pr_and_branch(self):
         ref = "refs/heads/feature/login"

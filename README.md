@@ -32,11 +32,10 @@ Workers Previews. Pull requests, tags, and pushes to other repositories do not
 publish. The owner manages Gitflow and reviews changes manually because GitHub
 cannot enforce branch protection on the current private-repository plan; a
 direct push can publish.
-Trusted pushes to any branch and same-repository PRs targeting `develop` or
-`main` use the organization's self-hosted Linux runner; fork PRs use
-GitHub-hosted runners. Publishing always uses a fresh GitHub-hosted runner.
-This includes checks on trusted feature-branch pushes; feature-branch
-publishers and merged-Preview cleanup stay hosted.
+Checks for trusted pushes to any branch, including feature branches, and
+same-repository PRs targeting `develop` or `main` use the organization's
+self-hosted Linux runner; fork PRs use GitHub-hosted runners. Publishing and
+merged-Preview cleanup use fresh GitHub-hosted runners.
 
 The routing expression is not a security boundary against a PR that changes the
 workflow itself. Keep this repository private, forking disabled, and the runner
@@ -73,15 +72,17 @@ assets to that Preview. Preview URLs are public; Cloudflare adds `X-Robots-Tag:
 noindex` for `workers.dev` Preview URLs. The unique Deployment URL is smoke-
 tested, while the stable Preview URL continues to point to the latest branch
 deployment. Feature Preview uploads never run the production promotion step.
+An already-merged feature branch revision cannot recreate its Preview on a
+workflow rerun; a newer branch revision is needed.
 The cleanup job is serialized with publishing for that branch and uses the
 fresh GitHub-hosted runner. If the branch advances or another open PR still
 uses it, cleanup skips rather than deleting a Preview that may be in use.
 To recover a merged Preview whose close event predates this cleanup, dispatch
 the cleanup-only workflow from `develop` with its merged PR number and head
-branch, for example:
+branch, replacing the placeholders with the actual PR number and branch:
 
 ```bash
-gh workflow run site-policy.yml --ref develop -f cleanup_pr=7 -f cleanup_ref=rrjamesjr-site-publishing
+gh workflow run site-policy.yml --ref develop -f cleanup_pr='<PR_NUMBER>' -f cleanup_ref='<FEATURE_BRANCH>'
 ```
 
 The workflow revalidates the merged same-repository PR, current branch head and
@@ -104,8 +105,11 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
    secret is only appropriate if *all* same-repo workflow authors are trusted.
    Otherwise create `preview`, `production`, and `feature-preview` GitHub
    environments and store both secrets only in the corresponding environments,
-   not at repository scope. Restrict `feature-preview` to trusted feature
-   branches when the GitHub plan allows it. Never put secrets in
+   not at repository scope. Currently `feature-preview` has no deployment
+   branch policy or protection rules. A feature-branch-only restriction would
+   block cleanup: a merged PR close uses its base branch ref, while manual
+   cleanup runs on `develop`. Account for these refs and GitHub's plan support
+   when configuring environment restrictions. Never put secrets in
    `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
 4. Manually follow Gitflow and review changes before pushing to `develop` or
    `main`, including workflow, Wrangler and publishing-tool changes. Apply the
