@@ -105,12 +105,14 @@ class ExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             prepare(self.out, "b" * 40, verify=True)
 
-    def test_missing_chunk_or_page_fails_before_publication(self):
+    def test_missing_chunk_fails_before_publication(self):
         (self.out / "_next/static/app.js").unlink()
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "Missing or non-local script/stylesheet"):
             prepare(self.out, SHA)
+
+    def test_missing_required_page_fails_before_publication(self):
         (self.out / "privacy.html").unlink()
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, r"Missing exported page: privacy\.html"):
             prepare(self.out, SHA)
 
     def test_artifact_cannot_supply_host_policy_or_server_code(self):
