@@ -1,15 +1,18 @@
 import hashlib
 import json
+import runpy
 import subprocess
 import tempfile
 import unittest
 from base64 import b64encode
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from assets import content_security_policy, page_assets, prepare
 from dev_smoke import wait_for_origin
 from release import (
+    build_plan,
     cleanup_args,
     cleanup_preview,
     delete_preview,
@@ -28,6 +31,213 @@ from smoke import smoke
 SHA = "a" * 40
 VERSION = "12345678-1234-4123-a123-123456789abc"
 DOMAIN = "james-consulting-llc.workers.dev"
+REPOSITORY = "jamesconsultingllc/anonymize-site"
+HEAD_SHA = "b" * 40
+BASE_SHA = "c" * 40
+
+
+class EventRoutingTests(unittest.TestCase):
+    def setUp(self):
+        self.pull = {
+            "number": 9, "state": "open", "merged_at": None,
+            "base": {"ref": "develop", "sha": BASE_SHA, "repo": {"full_name": REPOSITORY}},
+            "head": {"ref": "feature/login", "sha": HEAD_SHA, "repo": {"full_name": REPOSITORY}},
+        }
+        self.event = {"action": "synchronize", "pull_request": self.pull,
+                      "repository": {"full_name": REPOSITORY}}
+        self.ref = "refs/heads/feature/login"
+        self.tips = {self.ref: HEAD_SHA, "refs/heads/develop": BASE_SHA,
+                     "refs/pull/9/merge": SHA}
+
+    def plan(self, event_name="pull_request", ref="refs/pull/9/merge", event=None, pulls=None):
+        return build_plan(event_name, event or self.event, REPOSITORY, ref, SHA,
+                          pulls or Mock(return_value=[]))
+
+    def publish(self, write, event=None, pull=None, read_tip=None, action="upload"):
+        return mutate(action, "pull_request", self.ref, SHA, VERSION,
+                      read_tip or self.tips.__getitem__, write,
+                      event_payload=event or self.event,
+                      read_pull=Mock(return_value=pull or self.pull))
+
+    def test_feature_push_skips_checks_only_when_an_open_same_repo_pr_covers_it(self):
+        event = {"ref": self.ref, "repository": {"full_name": REPOSITORY}}
+        variants = [
+            (self.pull, False),
+            ({**self.pull, "state": "closed"}, True),
+            ({**self.pull, "head": {**self.pull["head"], "ref": "another-branch"}}, True),
+            ({**self.pull, "head": {**self.pull["head"], "repo": {"full_name": "fork/site"}}}, True),
+            ({**self.pull, "base": {**self.pull["base"], "ref": "another-base"}}, True),
+        ]
+        for pull, expected in variants:
+            with self.subTest(pull=pull):
+                plan = self.plan("push", self.ref, event, Mock(return_value=[pull]))
+                self.assertEqual(plan["build"], expected)
+                self.assertEqual(plan["publish"], expected)
+        self.assertTrue(self.plan("push", self.ref, event)["build"])
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.plan("push", self.ref, event,
+                      Mock(side_effect=subprocess.CalledProcessError(1, "gh")))
+
+    def test_main_and_develop_pushes_always_validate_without_a_pr_lookup(self):
+        for branch in ["main", "develop"]:
+            ref = f"refs/heads/{branch}"
+            pulls = Mock(side_effect=AssertionError("Reserved push must not query PRs"))
+            plan = self.plan("push", ref, {"ref": ref, "repository": {"full_name": REPOSITORY}}, pulls)
+            self.assertTrue(plan["build"])
+            self.assertTrue(plan["publish"])
+            self.assertEqual(plan["ref"], ref)
+
+    def test_pr_validates_the_merge_and_only_same_repo_heads_can_publish(self):
+        plan = self.plan()
+        self.assertTrue(plan["build"])
+        self.assertTrue(plan["publish"])
+        self.assertEqual(plan["ref"], self.ref)
+        self.assertEqual(plan["preview_key"], "feature/login")
+        fork = deepcopy(self.event)
+        fork["pull_request"]["head"]["repo"]["full_name"] = "fork/site"
+        self.assertTrue(self.plan(event=fork)["build"])
+        self.assertFalse(self.plan(event=fork)["publish"])
+        write = Mock()
+        with self.assertRaises(ValueError):
+            self.publish(write, event=fork, pull=fork["pull_request"])
+        write.assert_not_called()
+
+    def test_promotion_pr_preview_never_uses_main_or_the_shared_develop_preview(self):
+        for branch in ["develop", "main"]:
+            event = deepcopy(self.event)
+            event["pull_request"]["head"]["ref"] = branch
+            event["pull_request"]["base"]["ref"] = "main" if branch == "develop" else "develop"
+            plan = self.plan(event=event)
+            self.assertEqual(plan["preview_key"], "pr-9")
+            ref = f"refs/heads/{branch}"
+            self.assertEqual(upload_args("pull_request", ref, 9), ["preview", "--name", "pr-9"])
+            self.assertEqual(cleanup_args(ref, 9),
+                             ["preview", "delete", "--name", "pr-9", "--skip-confirmation"])
+            url = f"https://12345678-anonymize.{DOMAIN}"
+            record = {"type": "preview", "worker_name": "anonymize", "preview_name": "pr-9",
+                      "deployment_urls": [url], "preview_urls": []}
+            self.assertEqual(release_record(ref, [record], "pull_request", 9), (url, ""))
+            with self.assertRaises(ValueError):
+                release_record(ref, [{**record, "preview_name": branch}], "pull_request", 9)
+            write = Mock()
+            self.assertTrue(cleanup_preview(
+                {**event, "action": "closed", "pull_request": {**event["pull_request"], "merged": True}},
+                "pull_request", REPOSITORY, read_tip=Mock(side_effect=AssertionError()),
+                pull_requests=Mock(side_effect=AssertionError()), write=write,
+            ))
+            write.assert_called_once_with(cleanup_args(ref, 9))
+
+    def test_promotion_pr_uploads_only_its_current_merge_to_its_isolated_preview(self):
+        event = deepcopy(self.event)
+        event["pull_request"]["head"]["ref"] = "develop"
+        event["pull_request"]["base"]["ref"] = "main"
+        tips = {"refs/heads/develop": HEAD_SHA, "refs/heads/main": BASE_SHA, "refs/pull/9/merge": SHA}
+        write = Mock()
+        mutate("upload", "pull_request", "refs/heads/develop", SHA, VERSION,
+               tips.__getitem__, write, event_payload=event,
+               read_pull=Mock(return_value=event["pull_request"]))
+        write.assert_called_once_with(["preview", "--name", "pr-9"])
+
+    def test_current_pr_publishes_its_merge_artifact_not_its_branch_head(self):
+        write = Mock()
+        self.publish(write)
+        write.assert_called_once_with(["preview", "--name", preview_name(self.ref)])
+
+    def test_pr_opened_during_a_branch_build_prevents_that_push_overwriting_its_preview(self):
+        for open_pr in [True, False]:
+            write = Mock()
+            published = mutate(
+                "upload", "push", self.ref, HEAD_SHA, None, lambda _: HEAD_SHA, write,
+                merged_pull_request=Mock(return_value=False),
+                open_pull_request=Mock(return_value=open_pr),
+            )
+            self.assertEqual(published, not open_pr)
+            self.assertEqual(write.call_count, int(not open_pr))
+
+    def test_stale_closed_or_unverifiable_pr_never_writes(self):
+        variants = [
+            {**self.pull, "state": "closed"},
+            {**self.pull, "merged_at": "2026-11-21T00:00:00Z"},
+            {**self.pull, "head": {**self.pull["head"], "sha": "d" * 40}},
+            {**self.pull, "base": {**self.pull["base"], "sha": "d" * 40}},
+            {**self.pull, "head": {**self.pull["head"], "repo": {"full_name": "fork/site"}}},
+        ]
+        for pull in variants:
+            write = Mock()
+            with self.subTest(pull=pull), self.assertRaises(ValueError):
+                self.publish(write, pull=pull)
+            write.assert_not_called()
+        for ref in self.tips:
+            write = Mock()
+            tips = {**self.tips, ref: "d" * 40}
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                self.publish(write, read_tip=tips.__getitem__)
+            write.assert_not_called()
+        write = Mock()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.publish(write, read_tip=Mock(side_effect=subprocess.TimeoutExpired("gh", 15)))
+        write.assert_not_called()
+        with self.assertRaises(subprocess.CalledProcessError):
+            mutate("upload", "pull_request", self.ref, SHA, VERSION,
+                   self.tips.__getitem__, write, event_payload=self.event,
+                   read_pull=Mock(side_effect=subprocess.CalledProcessError(1, "gh")))
+        write.assert_not_called()
+
+    def test_pr_cannot_promote_even_when_its_head_branch_is_main(self):
+        event = deepcopy(self.event)
+        event["pull_request"]["head"]["ref"] = "main"
+        write = Mock()
+        with self.assertRaises(ValueError):
+            mutate("promote", "pull_request", "refs/heads/main", SHA, VERSION,
+                   Mock(return_value=SHA), write, event_payload=event)
+        write.assert_not_called()
+
+    def test_closed_pr_and_manual_cleanup_do_not_build_or_publish(self):
+        for event_name, event in [
+            ("pull_request", {**self.event, "action": "closed"}),
+            ("workflow_dispatch", {"inputs": {"cleanup_pr": "9", "cleanup_ref": "feature/login"}}),
+        ]:
+            plan = self.plan(event_name, event=event)
+            self.assertFalse(plan["build"])
+            self.assertFalse(plan["publish"])
+
+    def test_pr_revision_and_repository_metadata_must_match_the_run(self):
+        for ref in ["refs/pull/10/merge", "refs/heads/feature/login"]:
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                self.plan(ref=ref)
+        with self.assertRaises(ValueError):
+            self.plan(event={**self.event, "repository": {"full_name": "another/site"}})
+
+    def test_cli_emits_action_outputs_for_the_pr_and_skipped_push(self):
+        script = Path(__file__).with_name("release.py")
+        cases = [
+            ("pull_request", self.event, "refs/pull/9/merge",
+             {"build": "true", "publish": "true", "ref": self.ref, "preview_key": "feature/login"}),
+            ("push", {"ref": self.ref, "repository": {"full_name": REPOSITORY}}, self.ref,
+             {"build": "false", "publish": "false", "ref": "", "preview_key": ""}),
+        ]
+        for event_name, event, ref, expected in cases:
+            with self.subTest(event_name=event_name), tempfile.TemporaryDirectory() as temp:
+                payload = Path(temp) / "event.json"
+                output = Path(temp) / "outputs"
+                payload.write_text(json.dumps(event), encoding="utf-8")
+                with patch.dict("os.environ", {
+                    "GITHUB_EVENT_PATH": str(payload), "GITHUB_EVENT_NAME": event_name,
+                    "GITHUB_REPOSITORY": REPOSITORY, "GITHUB_REF": ref, "GITHUB_SHA": SHA,
+                    "GITHUB_OUTPUT": str(output),
+                }), patch("sys.argv", [str(script), "plan"]), \
+                        patch("subprocess.check_output", return_value=json.dumps([[self.pull]])):
+                    runpy.run_path(str(script), run_name="__main__")
+                self.assertEqual(dict(line.split("=", 1) for line in output.read_text().splitlines()),
+                                 expected)
+
+    def test_push_release_ref_cannot_be_substituted_by_a_plan_output(self):
+        write = Mock()
+        with self.assertRaises(ValueError):
+            mutate("upload", "push", "refs/heads/main", SHA, None,
+                   Mock(return_value=SHA), write,
+                   event_payload={"ref": self.ref, "repository": {"full_name": REPOSITORY}})
+        write.assert_not_called()
 
 
 class LocalWorkerTests(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""Publish eligible pushes and consume Wrangler's machine-readable result."""
+"""Plan CI, publish current trusted revisions, and consume Wrangler's result."""
 
 import hashlib
 import http.client
@@ -17,12 +17,19 @@ CUSTOM_DOMAIN = "anonymizedesktop.com"
 REPOSITORY = "jamesconsultingllc/anonymize-site"
 
 
-def preview_name(ref):
+def preview_name(ref, pr_number=None):
     prefix = "refs/heads/"
     if not ref.startswith(prefix):
         raise ValueError("Only branch refs can have a Workers Preview")
     branch = ref.removeprefix(prefix)
-    if not branch or ref in ("refs/heads/develop", "refs/heads/main"):
+    if not branch or len(branch) > 255 or any(ord(char) <= 32 or ord(char) == 127 for char in branch):
+        raise ValueError("Invalid branch name for a Workers Preview")
+    if pr_number is not None and (
+            type(pr_number) is not int or not 1 <= pr_number <= 9999999999):
+        raise ValueError("Invalid pull request number for a Workers Preview")
+    if ref in ("refs/heads/develop", "refs/heads/main"):
+        if pr_number is not None:
+            return f"pr-{pr_number}"
         raise ValueError("Reserved or empty branch cannot have a feature Preview")
     slug = re.sub(r"[^a-z0-9-]+", "-", branch.lower()).strip("-")
     slug = re.sub(r"-+", "-", slug)[:32].rstrip("-") or "branch"
@@ -33,11 +40,13 @@ def preview_name(ref):
     return name
 
 
-def cleanup_args(ref):
-    return ["preview", "delete", "--name", preview_name(ref), "--skip-confirmation"]
+def cleanup_args(ref, pr_number=None):
+    return ["preview", "delete", "--name", preview_name(ref, pr_number), "--skip-confirmation"]
 
 
-def upload_args(event, ref):
+def upload_args(event, ref, pr_number=None):
+    if event == "pull_request" and pr_number is not None:
+        return ["preview", "--name", preview_name(ref, pr_number)]
     if event != "push":
         raise ValueError("No Workers release path for this event/ref")
     if ref == "refs/heads/develop":
@@ -93,6 +102,92 @@ def github_pull_requests(ref, state):
     if not isinstance(pages, list) or any(not isinstance(page, list) for page in pages):
         raise ValueError("GitHub returned an invalid pull request response")
     return [pull for page in pages for pull in page]
+
+
+def github_pull_request(number):
+    endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/pulls/{number}"
+    return json.loads(subprocess.check_output(
+        ["gh", "api", "--hostname", "github.com", endpoint],
+        text=True, timeout=15,
+        env={k: v for k, v in os.environ.items() if not k.startswith("CLOUDFLARE_")},
+    ))
+
+
+def has_open_pull_request(ref, repository=REPOSITORY, pull_requests=github_pull_requests):
+    return any(
+        pull.get("state") == "open"
+        and pull.get("head", {}).get("ref") == ref.removeprefix("refs/heads/")
+        and (pull.get("head", {}).get("repo") or {}).get("full_name") == repository
+        and pull.get("base", {}).get("ref") in ("develop", "main")
+        for pull in pull_requests(ref, "open")
+    )
+
+
+def pull_context(pull, repository):
+    if not isinstance(pull, dict):
+        raise ValueError("Invalid pull request metadata")
+    number = pull.get("number")
+    head, base = pull.get("head"), pull.get("base")
+    if not isinstance(head, dict) or not isinstance(base, dict):
+        raise ValueError("Invalid pull request branch metadata")
+    if base.get("ref") not in ("develop", "main") \
+            or (base.get("repo") or {}).get("full_name") != repository:
+        raise ValueError("Pull request does not target this repository's develop or main")
+    branch = head.get("ref")
+    if not isinstance(branch, str):
+        raise ValueError("Invalid pull request head branch")
+    ref = f"refs/heads/{branch}"
+    preview_name(ref, number)
+    if number is None:
+        raise ValueError("Missing pull request number")
+    for revision in [head.get("sha"), base.get("sha")]:
+        if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision):
+            raise ValueError("Invalid pull request revision")
+    return {"number": number, "ref": ref, "head_sha": head["sha"],
+            "base_ref": f"refs/heads/{base['ref']}", "base_sha": base["sha"],
+            "trusted": (head.get("repo") or {}).get("full_name") == repository}
+
+
+def build_plan(event_name, event, repository, ref, sha, pull_requests=github_pull_requests):
+    plan = {"build": False, "publish": False, "ref": "", "preview_key": ""}
+    if not isinstance(event, dict):
+        raise ValueError("Invalid GitHub event payload")
+    if event_name == "workflow_dispatch" or (
+            event_name == "pull_request" and event.get("action") == "closed"):
+        return plan
+    if event.get("repository", {}).get("full_name") != repository:
+        raise ValueError("Event repository does not match this run")
+    if not re.fullmatch(r"[a-f0-9]{40}", sha):
+        raise ValueError("Invalid tested revision")
+    if event_name == "pull_request":
+        if event.get("action") not in ("opened", "synchronize", "reopened"):
+            raise ValueError("Unsupported pull request build event")
+        context = pull_context(event.get("pull_request"), repository)
+        if ref != f"refs/pull/{context['number']}/merge":
+            raise ValueError("Pull request build must test its merge ref")
+        if event["pull_request"].get("state") != "open" or event["pull_request"].get("merged_at"):
+            raise ValueError("Only an open pull request can build a Preview")
+        plan.update(build=True, publish=repository == REPOSITORY and context["trusted"],
+                    ref=context["ref"],
+                    preview_key=(preview_name(context["ref"], context["number"])
+                                 if context["ref"] in ("refs/heads/develop", "refs/heads/main")
+                                 else context["ref"].removeprefix("refs/heads/")))
+    elif event_name == "push":
+        if event.get("deleted") is True:
+            return plan
+        if event.get("ref") != ref:
+            raise ValueError("Push ref does not match this run")
+        reserved = ref in ("refs/heads/develop", "refs/heads/main")
+        if not reserved:
+            preview_name(ref)
+            if has_open_pull_request(ref, repository, pull_requests):
+                print("Skipping branch checks: an open PR validates this branch's proposed merge.")
+                return plan
+        plan.update(build=True, publish=repository == REPOSITORY, ref=ref,
+                    preview_key=ref.removeprefix("refs/heads/"))
+    else:
+        raise ValueError("Unsupported site build event")
+    return plan
 
 
 def run_wrangler(args):
@@ -151,7 +246,7 @@ def cleanup_preview(event, event_name, repository, read_tip=github_tip_if_presen
                 or not isinstance(branch, str) or not 1 <= len(branch) <= 255):
             raise ValueError("Manual cleanup requires a pull request number and branch")
         ref = f"refs/heads/{branch}"
-        preview_name(ref)
+        preview_name(ref, int(number))
         candidates = pull_requests(ref, "all")
         pull = next((item for item in candidates if item.get("number") == int(number)), None)
         if pull is None or not pull.get("merged_at"):
@@ -173,10 +268,15 @@ def cleanup_preview(event, event_name, repository, read_tip=github_tip_if_presen
         raise ValueError("Preview cleanup is restricted to same-repository branches")
     branch = head.get("ref")
     ref = f"refs/heads/{branch}" if isinstance(branch, str) else ""
-    preview_name(ref)
+    number = pull.get("number")
+    preview_name(ref, number)
     head_sha = head.get("sha")
     if not isinstance(head_sha, str) or not re.fullmatch(r"[a-f0-9]{40}", head_sha):
         raise ValueError("Pull request head revision is invalid")
+    # A promotion PR owns pr-N, never the shared branch Preview.
+    if ref in ("refs/heads/develop", "refs/heads/main"):
+        write(cleanup_args(ref, number))
+        return True
     if pull_requests(ref, "open"):
         return False
     current_tip = read_tip(ref)
@@ -194,9 +294,33 @@ def has_merged_pull_request(ref, sha):
 
 
 def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wrangler,
-           merged_pull_request=has_merged_pull_request):
+           merged_pull_request=has_merged_pull_request, event_payload=None,
+           read_pull=github_pull_request, open_pull_request=has_open_pull_request):
+    if event == "pull_request":
+        if action != "upload" or not isinstance(event_payload, dict):
+            raise ValueError("Pull requests can only upload their tested Preview")
+        snapshot = pull_context(event_payload.get("pull_request"), REPOSITORY)
+        plan = build_plan(event, event_payload, REPOSITORY,
+                          f"refs/pull/{snapshot['number']}/merge", sha)
+        if not plan["publish"] or plan["ref"] != ref:
+            raise ValueError("Cannot publish: untrusted or mismatched pull request")
+        current = read_pull(snapshot["number"])
+        if not isinstance(current, dict) or current.get("state") != "open" \
+                or current.get("merged_at") or pull_context(current, REPOSITORY) != snapshot:
+            raise ValueError("Cannot publish: pull request closed or its head/base changed")
+        for target, expected in [(snapshot["ref"], snapshot["head_sha"]),
+                                 (snapshot["base_ref"], snapshot["base_sha"]),
+                                 (f"refs/pull/{snapshot['number']}/merge", sha)]:
+            if read_tip(target) != expected:
+                raise ValueError("Cannot publish: tested pull request merge is no longer current")
+        write(upload_args(event, ref, snapshot["number"]))
+        return True
+    if event_payload is not None and (
+            event_payload.get("ref") != ref
+            or event_payload.get("repository", {}).get("full_name") != REPOSITORY):
+        raise ValueError("Cannot publish: push ref or repository does not match this run")
     args = upload_args(event, ref)
-    if action == "promote" and ref == "refs/heads/main" and version:
+    if action == "promote" and event == "push" and ref == "refs/heads/main" and version:
         args = ["versions", "deploy", f"{UUID(version)}@100%", "--yes"]
     elif action != "upload":
         raise ValueError("Only main may promote a verified version")
@@ -206,31 +330,37 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
     if action == "upload" and ref not in ("refs/heads/develop", "refs/heads/main") \
             and merged_pull_request(ref, sha):
         raise ValueError("Cannot publish: this feature revision was already merged")
+    if action == "upload" and ref not in ("refs/heads/develop", "refs/heads/main") \
+            and open_pull_request(ref):
+        print("Preview upload skipped: an open PR now owns this branch's Preview.")
+        return False
     write(args)
+    return True
 
 
-def release_record(ref, records):
-    args = upload_args("push", ref)
+def release_record(ref, records, event="push", pr_number=None):
+    args = upload_args(event, ref, pr_number)
     is_preview = args[0] == "preview"
     kind = "preview" if is_preview else "version-upload"
     matches = [r for r in records if r.get("type") == kind and r.get("worker_name") == WORKER]
     if len(matches) != 1:
         raise ValueError("Missing or ambiguous Wrangler result for the expected Worker")
     record = matches[0]
-    if is_preview and ref == "refs/heads/develop" and record.get("preview_name") == "develop":
+    expected_name = args[2] if is_preview else None
+    if is_preview and expected_name == "develop" and record.get("preview_name") == expected_name:
         suffixes = "|".join(map(re.escape, [f"{WORKER}.{DOMAIN}", f"develop.{CUSTOM_DOMAIN}"]))
         for url in record.get("deployment_urls", []):
             if (re.fullmatch(rf"https://[a-z0-9-]+-(?:{suffixes})", url)
                     and url != f"https://develop-{WORKER}.{DOMAIN}"
                     and url not in record.get("preview_urls", [])):
                 return url, ""
-    elif is_preview and record.get("preview_name") == preview_name(ref):
+    elif is_preview and record.get("preview_name") == expected_name:
         suffix = re.escape(f"{WORKER}.{DOMAIN}")
         for url in record.get("deployment_urls", []):
             if (re.fullmatch(rf"https://[a-z0-9-]+-{suffix}", url)
                     and url not in record.get("preview_urls", [])):
                 return url, ""
-    elif ref == "refs/heads/main":
+    elif not is_preview and ref == "refs/heads/main":
         version = str(UUID(record["version_id"]))
         if record.get("preview_url") == f"https://{version[:8]}-{WORKER}.{DOMAIN}":
             return record["preview_url"], version
@@ -238,19 +368,30 @@ def release_record(ref, records):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["upload"], ["promote"]):
-        mutate(sys.argv[1], os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"],
-               os.environ["GITHUB_SHA"], os.environ.get("VERSION"))
+    if len(sys.argv) != 2 or sys.argv[1] not in ("plan", "upload", "promote", "cleanup", "result"):
+        sys.exit("Usage: release.py plan|upload|result|promote|cleanup")
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    if sys.argv[1:] == ["plan"]:
+        plan = build_plan(os.environ["GITHUB_EVENT_NAME"], event, os.environ["GITHUB_REPOSITORY"],
+                          os.environ["GITHUB_REF"], os.environ["GITHUB_SHA"])
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
+            for key, value in plan.items():
+                print(f"{key}={str(value).lower() if isinstance(value, bool) else value}", file=file)
+    elif sys.argv[1:] in (["upload"], ["promote"]):
+        published = mutate(sys.argv[1], os.environ["GITHUB_EVENT_NAME"],
+                           os.environ.get("RELEASE_REF", os.environ["GITHUB_REF"]),
+                           os.environ["GITHUB_SHA"], os.environ.get("VERSION"), event_payload=event)
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
+            print(f"published={str(published).lower()}", file=file)
     elif sys.argv[1:] == ["cleanup"]:
-        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
         cleaned = cleanup_preview(event, os.environ["GITHUB_EVENT_NAME"],
                                   os.environ["GITHUB_REPOSITORY"])
         print("Feature Preview deleted or already absent." if cleaned else
               "Feature Preview cleanup skipped because the branch advanced or another pull request remains open.")
     elif sys.argv[1:] == ["result"]:
         records = [json.loads(line) for line in Path(os.environ["WRANGLER_OUTPUT_FILE_PATH"]).read_text().splitlines()]
-        url, version = release_record(os.environ["GITHUB_REF"], records)
+        number = event.get("pull_request", {}).get("number")
+        url, version = release_record(os.environ.get("RELEASE_REF", os.environ["GITHUB_REF"]),
+                                      records, os.environ["GITHUB_EVENT_NAME"], number)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
             print(f"url={url}\nversion={version}", file=file)
-    else:
-        sys.exit("Usage: release.py upload|result|promote|cleanup")

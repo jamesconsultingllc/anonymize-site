@@ -9,11 +9,11 @@ on:
   workflow_dispatch:
     inputs:
       cleanup_pr:
-        description: Merged pull request number for feature Preview cleanup
+        description: Merged pull request number for Preview cleanup
         required: false
         type: string
       cleanup_ref:
-        description: Same-repository feature branch for that pull request
+        description: Same-repository head branch for that pull request
         required: false
         type: string
 
@@ -23,15 +23,16 @@ permissions:
 
 concurrency:
   group: site-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'workflow_dispatch' && inputs.cleanup_ref || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Never interrupt a credentialed upload; stale queued releases fail their freshness check.
+  cancel-in-progress: false
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
   WRANGLER_SEND_METRICS: "false"
 
 jobs:
-  product-claims:
-    name: product claims
+  plan:
+    name: Select CI and Preview route
     if: >-
       github.event_name != 'workflow_dispatch' &&
       (github.event_name != 'pull_request' || github.event.action != 'closed')
@@ -42,19 +43,36 @@ jobs:
       (github.event_name == 'push' && !github.event.deleted &&
       startsWith(github.ref, 'refs/heads/'))) &&
       '["self-hosted","Linux","X64","orbstack","ubuntu-22.04"]' || '"ubuntu-24.04"') }}
+    timeout-minutes: 2
+    outputs:
+      build: ${{ steps.route.outputs.build }}
+      publish: ${{ steps.route.outputs.publish }}
+      ref: ${{ steps.route.outputs.ref }}
+      preview_key: ${{ steps.route.outputs.preview_key }}
     steps:
       - &checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/workers/release.py plan
+
+  product-claims:
+    name: product claims
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: *trusted-runner
+    steps:
+      - *checkout
       - name: Assert the site makes no claims the engine can't back
         run: bash .github/scripts/assert-product-claims.sh
 
   audit:
     name: Dependency gate
-    if: >-
-      github.event_name != 'workflow_dispatch' &&
-      (github.event_name != 'pull_request' || github.event.action != 'closed')
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: *trusted-runner
     timeout-minutes: 5
     steps:
@@ -69,9 +87,8 @@ jobs:
 
   build:
     name: Build and test the Workers export
-    if: >-
-      github.event_name != 'workflow_dispatch' &&
-      (github.event_name != 'pull_request' || github.event.action != 'closed')
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: *trusted-runner
     timeout-minutes: 12
     outputs:
@@ -100,23 +117,29 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [product-claims, audit, build]
+    needs: [plan, product-claims, audit, build]
     if: >-
       vars.WORKERS_DEPLOY_ENABLED == 'true' &&
       github.repository == 'jamesconsultingllc/anonymize-site' &&
-      github.event_name == 'push' && !github.event.deleted &&
-      startsWith(github.ref, 'refs/heads/')
+      needs.plan.outputs.publish == 'true' &&
+      ((github.event_name == 'push' && !github.event.deleted &&
+        startsWith(github.ref, 'refs/heads/')) ||
+       (github.event_name == 'pull_request' && github.event.action != 'closed' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (github.base_ref == 'develop' || github.base_ref == 'main') &&
+        startsWith(github.ref, 'refs/pull/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
       # Match cleanup's group so Preview deletion cannot race a branch publish.
-      group: site-worker-ref-${{ github.ref_name }}
+      group: site-worker-ref-${{ needs.plan.outputs.preview_key }}
       cancel-in-progress: false
-    environment: ${{ github.ref == 'refs/heads/main' && 'production' || github.ref == 'refs/heads/develop' && 'preview' || 'feature-preview' }}
+    environment: ${{ github.event_name == 'pull_request' && 'feature-preview' || github.ref == 'refs/heads/main' && 'production' || github.ref == 'refs/heads/develop' && 'preview' || 'feature-preview' }}
     env:
       WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/deployment.jsonl
+      RELEASE_REF: ${{ needs.plan.outputs.ref }}
     steps:
-      # Fresh runner; only the push's publishing tools, never site build code.
+      # Fresh runner; only trusted publishing tools, never site build code.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
@@ -132,7 +155,8 @@ jobs:
           artifact-ids: ${{ needs.build.outputs.artifact }}
           path: out
       - run: python3 .github/workers/assets.py verify out "$GITHUB_SHA"
-      - name: Deploy the develop Preview, an isolated feature Preview, or an unpromoted production version
+      - id: upload
+        name: Upload the tested artifact to its Preview or stage a production version
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -141,15 +165,17 @@ jobs:
           : "${CLOUDFLARE_API_TOKEN:?Missing Workers deployment token}" "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}"
           python3 .github/workers/release.py upload
       - id: release
+        if: steps.upload.outputs.published == 'true'
         run: python3 .github/workers/release.py result
       - name: Smoke-test Wrangler's immutable URL
+        if: steps.upload.outputs.published == 'true'
         env:
           URL: ${{ steps.release.outputs.url }}
         run: |
           python3 .github/workers/smoke.py "$URL" out "$GITHUB_SHA"
           printf 'Verified revision `%s`: <%s>\n' "$GITHUB_SHA" "$URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Promote only the verified production version
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -157,11 +183,11 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
         run: python3 .github/workers/release.py promote
       - name: Confirm production serves this revision
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: python3 .github/workers/smoke.py https://anonymizedesktop.com out "$GITHUB_SHA"
 
   cleanup-feature-preview:
-    name: Clean merged feature Preview
+    name: Clean merged PR Preview
     if: >-
       vars.WORKERS_DEPLOY_ENABLED == 'true' &&
       github.repository == 'jamesconsultingllc/anonymize-site' &&
@@ -170,21 +196,17 @@ jobs:
          github.event.action == 'closed' &&
          github.event.pull_request.merged == true &&
          github.event.pull_request.head.repo.full_name == github.repository &&
-         github.event.pull_request.head.ref != 'develop' &&
-         github.event.pull_request.head.ref != 'main' &&
          (github.base_ref == 'develop' || github.base_ref == 'main')) ||
         (github.event_name == 'workflow_dispatch' &&
          github.ref == 'refs/heads/develop' &&
          inputs.cleanup_pr != '' &&
-         inputs.cleanup_ref != '' &&
-         inputs.cleanup_ref != 'develop' &&
-         inputs.cleanup_ref != 'main')
+         inputs.cleanup_ref != '')
       )
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: feature-preview
     concurrency:
-      group: site-worker-ref-${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || inputs.cleanup_ref }}
+      group: site-worker-ref-${{ github.event_name == 'pull_request' && ((github.event.pull_request.head.ref == 'develop' || github.event.pull_request.head.ref == 'main') && format('pr-{0}', github.event.pull_request.number) || github.event.pull_request.head.ref) || (inputs.cleanup_ref == 'develop' || inputs.cleanup_ref == 'main') && format('pr-{0}', inputs.cleanup_pr) || inputs.cleanup_ref }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -197,7 +219,7 @@ jobs:
             /wrangler.json
       - *node
       - *wrangler
-      - name: Delete only the merged feature Preview
+      - name: Delete only the merged PR's Preview
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
