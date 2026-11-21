@@ -21,14 +21,21 @@ npm run build   # static export to out/
 There is **one Worker, `anonymize`**. [Wrangler](wrangler.json) serves `out/`
 as static assets. [CI](.github/workflows/site-policy.yml) checks product claims
 and dependencies, builds the site once, then tests `/`, `/privacy`, JS, CSS and
-the 404 response against that export in a local Worker.
+the 404 response against that export in a local Worker using browser navigation
+headers for HTML pages.
 
-Publishing remains off until the operator protects the target branch and sets
-`WORKERS_DEPLOY_ENABLED` to `true`. GitHub's protected-ref check fails closed
-while branch protection is unavailable on the current private-repository plan.
+Publishing is gated by the repository Actions variable
+`WORKERS_DEPLOY_ENABLED=true`. After required CI checks pass, pushes to
+`develop` update the named Preview, pushes to `main` promote a verified
+production version, and other branch pushes create isolated, branch-specific
+Workers Previews. Pull requests, tags, and pushes to other repositories do not
+publish. The owner manages Gitflow and reviews changes manually because GitHub
+cannot enforce branch protection on the current private-repository plan; a
+direct push can publish.
 Trusted pushes and same-repository PRs use the organization's self-hosted Linux
 runner; fork PRs use GitHub-hosted runners. Publishing always uses a fresh
-GitHub-hosted runner.
+GitHub-hosted runner. Feature-branch builds and their publisher use
+GitHub-hosted runners.
 
 The routing expression is not a security boundary against a PR that changes the
 workflow itself. Keep this repository private, forking disabled, and the runner
@@ -38,11 +45,12 @@ appropriately isolated ephemeral runners. A persistent runner that executes
 same-repository PR code can be compromised and influence later build artifacts;
 the hosted publishing job does not eliminate that risk.
 
-| Event | Result after activation and successful checks |
+| Event | Result when `WORKERS_DEPLOY_ENABLED=true` and checks pass |
 | --- | --- |
 | PR into `develop` or `main` (including forks) | Downloadable `tested-site-*` artifact for local preview. No Cloudflare credentials or hosted publish. |
-| Protected `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
-| Protected `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
+| `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
+| `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
+| Other branch push | Run `wrangler preview --name <sanitized-branch>` and smoke-test that Preview's unique Deployment URL. Each branch has its own Preview settings; it does not change production traffic or the `develop` Preview. |
 
 The shared `develop` Preview has its own configuration; it is **not** a second
 Worker or a production Version URL. CI tests the unique deployment URL Wrangler
@@ -54,36 +62,47 @@ The apex and Preview custom domain are dashboard-managed. CI does not configure
 DNS, routes or redirects. With `workers.dev` previews enabled, the shared Preview
 also has the alias `https://develop-anonymize.james-consulting-llc.workers.dev`.
 
-### Enable publishing (operator)
+[Cloudflare Workers Previews](https://developers.cloudflare.com/workers/previews/)
+are isolated per branch and have their own settings and URLs. This project's
+locked Wrangler version supports them, and `wrangler.json` has an empty
+`previews` block because the Worker serves only static assets and has no
+bindings. Cloudflare keeps `assets` at the top level and uploads the branch's
+assets to that Preview. Preview URLs are public; Cloudflare adds `X-Robots-Tag:
+noindex` for `workers.dev` Preview URLs. The unique Deployment URL is smoke-
+tested, while the stable Preview URL continues to point to the latest branch
+deployment. Feature Preview uploads never run the production promotion step.
+
+### Publishing configuration
 
 1. In the correct Cloudflare account, confirm the `anonymize` Worker exists. If
    missing, have an operator create it once. Enable its `workers.dev` Version
    URLs for the pre-promotion check; the runner must be able to read smoke-test
    URLs without credentials.
-   The [Preview configuration](https://developers.cloudflare.com/workers/previews/get-started/)
-   is already in this repo. Preview content is public by default.
+   The [Workers Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/)
+   and `workers.dev` Preview URLs are already enabled in this repo. Preview
+   content is public by default.
 2. Create an account-owned [**Workers → Editor** token](https://developers.cloudflare.com/workers/authorization/)
    scoped to `anonymize`. Editor updates an existing Worker; CI does not need
    Worker creation/deletion, DNS, zone permissions, or a Pages token.
 3. In GitHub **Settings → Secrets and variables → Actions**, use **secret**
    `CLOUDFLARE_API_TOKEN` and **secret** `CLOUDFLARE_ACCOUNT_ID`. A repository
    secret is only appropriate if *all* same-repo workflow authors are trusted.
-   Otherwise store both secrets only in the protected `preview` and `production`
-   GitHub environments under those same names, not at repository scope. Never
-   put it in `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
-4. Protect `develop` and, when introduced, `main`: require a pull request and
-   review, including for workflow, Wrangler and publishing-tool changes, and
-   prevent bypass. Restrict the `preview` environment to
-   `develop` and `production` to `main`. Apply the same review bar to both:
-   a Worker Editor token available on `develop` can also change production. Leave
-   fork secrets disabled and avoid a second deploy trigger in Workers Builds.
-5. After confirming checks are green and the target branch is protected, set the
-   repository Actions variable `WORKERS_DEPLOY_ENABLED` to `true` when ready.
-   The current private repository on the organization Free plan cannot protect
-   `develop`; the owner must first arrange a GitHub plan that supports private
-   branch protection and protect it. Keep the variable unset until then and set
-   it last, only when the next protected push should publish. Unset it to pause releases.
-   This workflow does not create `main` or publish from manual dispatches or tags.
+   Otherwise create `preview`, `production`, and `feature-preview` GitHub
+   environments and store both secrets only in the corresponding environments,
+   not at repository scope. Restrict `feature-preview` to trusted feature
+   branches when the GitHub plan allows it. Never put secrets in
+   `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
+4. Manually follow Gitflow and review changes before pushing to `develop` or
+   `main`, including workflow, Wrangler and publishing-tool changes. Apply the
+   same review bar to both: a Worker Editor token available on `develop` can
+   also change production. GitHub does not enforce this policy; direct pushes
+   can publish. Restrict the `preview` environment to `develop` and
+   `production` to `main` if the GitHub plan supports it. Leave fork secrets
+   disabled and avoid a second deploy trigger in Workers Builds. This workflow
+   publishes only on pushes to branches in this repository after required
+   checks; it does not publish from PRs, manual dispatches, tags, or forks.
+5. Set the repository Actions variable `WORKERS_DEPLOY_ENABLED` to `true` to
+   enable publishing; set it to `false` or remove it to pause publishing.
 
 **Local check (no Cloudflare credentials):** use Node 24, Python 3 and the locked
 CLI. From a fresh build, run the following; stop the local server with Ctrl+C.

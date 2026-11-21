@@ -28,7 +28,10 @@ def smoke(origin, out, sha):
     for route, file, status in probes:
         client = connection(url.hostname, url.port, timeout=8)
         try:
-            client.request("GET", route, headers={"Accept": "text/html" if file.endswith(".html") else "*/*"})
+            headers = {"Accept": "text/html" if file.endswith(".html") else "*/*"}
+            if file.endswith(".html"):
+                headers["Sec-Fetch-Mode"] = "navigate"
+            client.request("GET", route, headers=headers)
             response = client.getresponse()
             expected = (out / file).read_bytes()
             if response.status != status or response.read(len(expected) + 1) != expected:

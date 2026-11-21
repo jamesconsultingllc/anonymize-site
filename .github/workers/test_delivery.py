@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 from assets import prepare
 from dev_smoke import wait_for_origin
-from release import mutate, release_record, upload_args
+from release import github_tip, mutate, preview_name, release_record, run_wrangler, upload_args
 from smoke import smoke
 
 
@@ -34,15 +34,52 @@ class LocalWorkerTests(unittest.TestCase):
 
 
 class RoutingTests(unittest.TestCase):
-    def test_develop_only_previews_and_only_main_can_stage_production(self):
+    def test_develop_and_feature_branches_preview_while_only_main_stages_production(self):
         self.assertEqual(upload_args("push", "refs/heads/develop")[:3], ["preview", "--name", "develop"])
         self.assertEqual(upload_args("push", "refs/heads/main"), ["versions", "upload"])
-        for ref in ["refs/heads/feature/main", "refs/tags/main", "refs/pull/42/merge", ""]:
+        feature_ref = "refs/heads/feature/login"
+        self.assertEqual(upload_args("push", feature_ref), ["preview", "--name", preview_name(feature_ref)])
+        for ref in ["refs/tags/main", "refs/pull/42/merge", ""]:
             with self.subTest(ref=ref), self.assertRaises(ValueError):
                 upload_args("push", ref)
         for event in ["pull_request", "workflow_dispatch", "workflow_run"]:
-            with self.assertRaises(ValueError):
-                upload_args(event, "refs/heads/main")
+            for ref in ["refs/heads/main", feature_ref]:
+                with self.subTest(event=event, ref=ref), self.assertRaises(ValueError):
+                    upload_args(event, ref)
+
+    def test_preview_name_is_safe_bounded_and_collision_resistant(self):
+        name = preview_name("refs/heads/Feature/Review_123")
+        self.assertRegex(name, r"^feature-[a-z0-9-]+-[a-f0-9]{12}$")
+        self.assertLessEqual(len(f"{name}-anonymize"), 63)
+        long_name = preview_name(f"refs/heads/{'a' * 255}")
+        self.assertLessEqual(len(f"{long_name}-anonymize"), 63)
+        self.assertNotEqual(preview_name("refs/heads/feature/foo"),
+                            preview_name("refs/heads/feature-foo"))
+        for ref in ["refs/tags/feature/foo", "refs/heads/develop", "refs/heads/main", "refs/heads/"]:
+            with self.subTest(ref=ref), self.assertRaises(ValueError):
+                preview_name(ref)
+
+    def test_feature_preview_record_returns_immutable_deployment_url(self):
+        ref = "refs/heads/feature/login"
+        preview_url = f"https://{preview_name(ref)}-anonymize.{DOMAIN}"
+        deployment_url = f"https://dcb66c36-anonymize.{DOMAIN}"
+        record = {"type": "preview", "worker_name": "anonymize",
+                  "preview_name": preview_name(ref), "preview_urls": [preview_url],
+                  "deployment_urls": [deployment_url]}
+        self.assertEqual(release_record(ref, [record]), (deployment_url, ""))
+        with self.assertRaises(ValueError):
+            release_record(ref, [{**record, "deployment_urls": [preview_url]}])
+        with self.assertRaises(ValueError):
+            release_record(ref, [{**record, "preview_name": "another-branch"}])
+        with self.assertRaises(ValueError):
+            release_record(ref, [{**record, "preview_name": "develop"}])
+
+    def test_preview_command_requests_structured_output(self):
+        with patch("release.subprocess.run") as run:
+            run_wrangler(["preview", "--name", "feature-login"])
+        command = run.call_args.args[0]
+        self.assertIn("--json", command)
+        self.assertEqual(command[1:4], ["preview", "--name", "feature-login"])
 
     def test_smoke_uses_immutable_deploy_not_the_branch_or_worker_alias(self):
         url = f"https://12345678-anonymize.{DOMAIN}"
@@ -93,7 +130,16 @@ class RoutingTests(unittest.TestCase):
         write = Mock()
         with self.assertRaises(ValueError):
             mutate("promote", "push", "refs/heads/develop", SHA, VERSION, lambda _: SHA, write)
+        with self.assertRaises(ValueError):
+            mutate("promote", "push", "refs/heads/feature/login", SHA, VERSION, lambda _: SHA, write)
         write.assert_not_called()
+
+    def test_github_tip_encodes_reserved_characters_and_preserves_ref_slashes(self):
+        with patch("release.subprocess.check_output", return_value=SHA) as check, \
+                patch.dict("release.os.environ", {"GITHUB_REPOSITORY": "jamesconsultingllc/anonymize-site"}):
+            self.assertEqual(github_tip("refs/heads/feature/#123"), SHA)
+        command = check.call_args.args[0]
+        self.assertEqual(command[4], "repos/jamesconsultingllc/anonymize-site/git/ref/heads/feature/%23123")
 
 
 class ExportTests(unittest.TestCase):
@@ -153,3 +199,48 @@ class ExportTests(unittest.TestCase):
             response.getheader.return_value = "b" * 40
             with self.assertRaisesRegex(ValueError, "revision"):
                 smoke("https://site.test", self.out, SHA)
+
+    def test_smoke_uses_navigation_requests_for_html_pages(self):
+        requests = []
+        out = self.out
+
+        class Response:
+            def __init__(self, path):
+                filename = {
+                    "/": "index.html",
+                    "/privacy": "privacy.html",
+                    "/__ci_missing_route": "404.html",
+                }.get(path, path.removeprefix("/"))
+                self.status = 404 if path == "/__ci_missing_route" else 200
+                self.body = (out / filename).read_bytes()
+
+            def read(self, size):
+                return self.body[:size]
+
+            def getheader(self, name):
+                return {
+                    "X-Site-Revision": SHA,
+                    "X-Content-Type-Options": "nosniff",
+                }.get(name)
+
+        class Connection:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def request(self, method, path, headers):
+                requests.append((path, headers))
+                self.path = path
+
+            def getresponse(self):
+                return Response(self.path)
+
+            def close(self):
+                pass
+
+        with patch("smoke.http.client.HTTPSConnection", side_effect=Connection):
+            smoke("https://site.test", self.out, SHA)
+
+        for path in ["/", "/privacy", "/__ci_missing_route"]:
+            with self.subTest(path=path):
+                headers = next(headers for requested, headers in requests if requested == path)
+                self.assertEqual(headers["Sec-Fetch-Mode"], "navigate")
