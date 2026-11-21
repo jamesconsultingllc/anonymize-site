@@ -26,11 +26,11 @@ the 404 response against that export in a local Worker.
 Publishing is gated by the repository Actions variable
 `WORKERS_DEPLOY_ENABLED=true`. After required CI checks pass, pushes to
 `develop` update the named Preview, pushes to `main` promote a verified
-production version, and other branch pushes create sanitized, branch-specific
-Version URL aliases. Pull requests, tags, and pushes to other repositories do
-not publish. The owner manages Gitflow and reviews changes manually because
-GitHub cannot enforce branch protection on the current private-repository plan;
-a direct push can publish.
+production version, and other branch pushes create isolated, branch-specific
+Workers Previews. Pull requests, tags, and pushes to other repositories do not
+publish. The owner manages Gitflow and reviews changes manually because GitHub
+cannot enforce branch protection on the current private-repository plan; a
+direct push can publish.
 Trusted pushes and same-repository PRs use the organization's self-hosted Linux
 runner; fork PRs use GitHub-hosted runners. Publishing always uses a fresh
 GitHub-hosted runner. Feature-branch builds and their publisher use
@@ -49,7 +49,7 @@ the hosted publishing job does not eliminate that risk.
 | PR into `develop` or `main` (including forks) | Downloadable `tested-site-*` artifact for local preview. No Cloudflare credentials or hosted publish. |
 | `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
 | `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
-| Other branch push | Upload a Worker version with a sanitized branch-specific `--preview-alias` and smoke-test its aliased Version URL. It does not promote or change production traffic or the `develop` Preview. |
+| Other branch push | Run `wrangler preview --name <sanitized-branch>` and smoke-test that Preview's unique Deployment URL. Each branch has its own Preview settings; it does not change production traffic or the `develop` Preview. |
 
 The shared `develop` Preview has its own configuration; it is **not** a second
 Worker or a production Version URL. CI tests the unique deployment URL Wrangler
@@ -61,16 +61,15 @@ The apex and Preview custom domain are dashboard-managed. CI does not configure
 DNS, routes or redirects. With `workers.dev` previews enabled, the shared Preview
 also has the alias `https://develop-anonymize.james-consulting-llc.workers.dev`.
 
-Feature aliases use the `feature-<sanitized-branch>-<hash>` format to satisfy
-Cloudflare's alias character and DNS-label length rules, and to avoid collisions
-between similarly named branches. Cloudflare retains up to 1000 recent aliases;
-older aliases can expire with their Worker versions.
-[Cloudflare aliased Version URLs](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/)
-run the uploaded version against the Worker's production configuration and
-resources; they are public and subject to version retention. This Worker
-currently serves only static assets and has no external bindings. If it gains
-production data bindings, use isolated Workers Previews instead of aliases.
-Feature uploads never run the production promotion step.
+[Cloudflare Workers Previews](https://developers.cloudflare.com/workers/previews/)
+are isolated per branch and have their own settings and URLs. This project's
+locked Wrangler version supports them, and `wrangler.json` has an empty
+`previews` block because the Worker serves only static assets and has no
+bindings. Cloudflare keeps `assets` at the top level and uploads the branch's
+assets to that Preview. Preview URLs are public; Cloudflare adds `X-Robots-Tag:
+noindex` for `workers.dev` Preview URLs. The unique Deployment URL is smoke-
+tested, while the stable Preview URL continues to point to the latest branch
+deployment. Feature Preview uploads never run the production promotion step.
 
 ### Publishing configuration
 
@@ -78,8 +77,9 @@ Feature uploads never run the production promotion step.
    missing, have an operator create it once. Enable its `workers.dev` Version
    URLs for the pre-promotion check; the runner must be able to read smoke-test
    URLs without credentials.
-   The [Preview configuration](https://developers.cloudflare.com/workers/previews/get-started/)
-   is already in this repo. Preview content is public by default.
+   The [Workers Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/)
+   and `workers.dev` Preview URLs are already enabled in this repo. Preview
+   content is public by default.
 2. Create an account-owned [**Workers → Editor** token](https://developers.cloudflare.com/workers/authorization/)
    scoped to `anonymize`. Editor updates an existing Worker; CI does not need
    Worker creation/deletion, DNS, zone permissions, or a Pages token.

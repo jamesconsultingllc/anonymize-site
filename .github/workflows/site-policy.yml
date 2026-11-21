@@ -106,7 +106,7 @@ jobs:
           artifact-ids: ${{ needs.build.outputs.artifact }}
           path: out
       - run: python3 .github/workers/assets.py verify out "$GITHUB_SHA"
-      - name: Upload the develop Preview, a feature alias, or an unpromoted production version
+      - name: Deploy the develop Preview, an isolated feature Preview, or an unpromoted production version
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
