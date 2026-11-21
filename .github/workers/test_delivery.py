@@ -190,3 +190,48 @@ class ExportTests(unittest.TestCase):
             response.getheader.return_value = "b" * 40
             with self.assertRaisesRegex(ValueError, "revision"):
                 smoke("https://site.test", self.out, SHA)
+
+    def test_smoke_uses_navigation_requests_for_html_pages(self):
+        requests = []
+        out = self.out
+
+        class Response:
+            def __init__(self, path):
+                filename = {
+                    "/": "index.html",
+                    "/privacy": "privacy.html",
+                    "/__ci_missing_route": "404.html",
+                }.get(path, path.removeprefix("/"))
+                self.status = 404 if path == "/__ci_missing_route" else 200
+                self.body = (out / filename).read_bytes()
+
+            def read(self, size):
+                return self.body[:size]
+
+            def getheader(self, name):
+                return {
+                    "X-Site-Revision": SHA,
+                    "X-Content-Type-Options": "nosniff",
+                }.get(name)
+
+        class Connection:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def request(self, method, path, headers):
+                requests.append((path, headers))
+                self.path = path
+
+            def getresponse(self):
+                return Response(self.path)
+
+            def close(self):
+                pass
+
+        with patch("smoke.http.client.HTTPSConnection", side_effect=Connection):
+            smoke("https://site.test", self.out, SHA)
+
+        for path in ["/", "/privacy", "/__ci_missing_route"]:
+            with self.subTest(path=path):
+                headers = next(headers for requested, headers in requests if requested == path)
+                self.assertEqual(headers["Sec-Fetch-Mode"], "navigate")

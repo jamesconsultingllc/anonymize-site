@@ -21,7 +21,8 @@ npm run build   # static export to out/
 There is **one Worker, `anonymize`**. [Wrangler](wrangler.json) serves `out/`
 as static assets. [CI](.github/workflows/site-policy.yml) checks product claims
 and dependencies, builds the site once, then tests `/`, `/privacy`, JS, CSS and
-the 404 response against that export in a local Worker.
+the 404 response against that export in a local Worker using browser navigation
+headers for HTML pages.
 
 Publishing is gated by the repository Actions variable
 `WORKERS_DEPLOY_ENABLED=true`. After required CI checks pass, pushes to
