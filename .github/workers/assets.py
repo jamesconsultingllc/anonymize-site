@@ -87,7 +87,7 @@ def prepare(out, sha, *, verify=False):
         raise ValueError("Privacy must not fall through to the homepage")
 
     csp = content_security_policy(pages["404.html"])
-    headers = (f"/*\n  Content-Security-Policy: {csp}\n  Strict-Transport-Security: max-age=31536000\n"
+    headers = (f"/*\n  content-security-policy: {csp}\n  Strict-Transport-Security: max-age=31536000\n"
                "  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n"
                "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
                f"  X-Site-Revision: {sha}\n")
@@ -101,8 +101,8 @@ def prepare(out, sha, *, verify=False):
         ]
         for alias in aliases:
             # Detach first: Workers otherwise comma-joins matching CSP headers.
-            headers += (f"\n{alias}\n  ! Content-Security-Policy\n"
-                        f"  Content-Security-Policy: {content_security_policy(hashes)}\n")
+            headers += (f"\n{alias}\n  ! content-security-policy\n"
+                        f"  content-security-policy: {content_security_policy(hashes)}\n")
             rules += 1
     if rules > 100:
         raise ValueError("Workers header rule limit exceeded")

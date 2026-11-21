@@ -414,7 +414,7 @@ class ExportTests(unittest.TestCase):
         policy = headers.split("\n/manual/chapter-0\n")[1].split("\n\n")[0]
         digest = b64encode(hashlib.sha256(b"void 1").digest()).decode()
         other = b64encode(hashlib.sha256(b"void 5").digest()).decode()
-        self.assertIn("! Content-Security-Policy", policy)
+        self.assertIn("! content-security-policy", policy)
         self.assertIn(f"'sha256-{digest}'", policy)
         self.assertNotIn(f"'sha256-{other}'", policy)
         self.assertNotIn(f"'sha256-{digest}'", headers.split("\n\n")[0])
