@@ -225,8 +225,12 @@ class EventRoutingTests(unittest.TestCase):
                     "GITHUB_EVENT_PATH": str(payload), "GITHUB_EVENT_NAME": event_name,
                     "GITHUB_REPOSITORY": REPOSITORY, "GITHUB_REF": ref, "GITHUB_SHA": SHA,
                     "GITHUB_OUTPUT": str(output),
+                    "GH_TOKEN": "synthetic-token",
                 }), patch("sys.argv", [str(script), "plan"]), \
-                        patch("subprocess.check_output", return_value=json.dumps([[self.pull]])):
+                        patch("http.client.HTTPSConnection") as connect:
+                    response = connect.return_value.getresponse.return_value
+                    response.status = 200
+                    response.read.return_value = json.dumps([self.pull]).encode()
                     runpy.run_path(str(script), run_name="__main__")
                 self.assertEqual(dict(line.split("=", 1) for line in output.read_text().splitlines()),
                                  expected)
@@ -565,11 +569,42 @@ class RoutingTests(unittest.TestCase):
             "repos/jamesconsultingllc/anonymize-site/git/matching-refs/heads/feature/%23123",
         )
 
-        with patch("release.subprocess.check_output", return_value=json.dumps([[{"number": 7}]])) as check, \
-                patch.dict("release.os.environ", {"GITHUB_REPOSITORY": "jamesconsultingllc/anonymize-site"}):
+        with patch("release.http.client.HTTPSConnection") as connect, \
+                patch.dict("release.os.environ", {"GITHUB_REPOSITORY": REPOSITORY,
+                                                  "GH_TOKEN": "synthetic-token"}):
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.read.return_value = json.dumps([{"number": 7}]).encode()
             self.assertEqual(github_pull_requests(ref, "all"), [{"number": 7}])
-        endpoint = check.call_args.args[0][-1]
+        endpoint = connect.return_value.request.call_args.args[1]
         self.assertIn("head=jamesconsultingllc%3Afeature%2F%23123", endpoint)
+
+    def test_pull_request_lookup_paginates_without_requiring_gh(self):
+        pages = [[{"number": index} for index in range(100)], [{"number": 100}]]
+        with patch("release.http.client.HTTPSConnection") as connect, \
+                patch.dict("release.os.environ", {"GITHUB_REPOSITORY": REPOSITORY,
+                                                  "GH_TOKEN": "synthetic-token"}):
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.read.side_effect = [json.dumps(page).encode() for page in pages]
+            self.assertEqual(len(github_pull_requests("refs/heads/feature/login", "open")), 101)
+            requests = connect.return_value.request.call_args_list
+            self.assertIn("page=1", requests[0].args[1])
+            self.assertIn("page=2", requests[1].args[1])
+            self.assertEqual(connect.return_value.close.call_count, 2)
+
+    def test_pull_request_lookup_rejects_http_errors_and_invalid_pages(self):
+        for status, payload in [(403, {}), (302, []), (200, {}), (200, [None])]:
+            with self.subTest(status=status, payload=payload), \
+                    patch("release.http.client.HTTPSConnection") as connect, \
+                    patch.dict("release.os.environ", {"GITHUB_REPOSITORY": REPOSITORY,
+                                                      "GH_TOKEN": "synthetic-token"}):
+                response = connect.return_value.getresponse.return_value
+                response.status = status
+                response.read.return_value = json.dumps(payload).encode()
+                with self.assertRaises((RuntimeError, ValueError)):
+                    github_pull_requests("refs/heads/feature/login", "open")
+                connect.return_value.close.assert_called_once()
 
 
 class ExportTests(unittest.TestCase):

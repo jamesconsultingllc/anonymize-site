@@ -92,16 +92,32 @@ def github_pull_requests(ref, state):
     owner, separator, _ = repository.partition("/")
     if not separator:
         raise ValueError("Cannot identify the repository owner")
-    query = urlencode({"state": state, "head": f"{owner}:{ref.removeprefix(prefix)}", "per_page": 100})
-    endpoint = f"repos/{repository}/pulls?{query}"
-    pages = json.loads(subprocess.check_output(
-        ["gh", "api", "--hostname", "github.com", "--paginate", "--slurp", endpoint],
-        text=True, timeout=15,
-        env={k: v for k, v in os.environ.items() if not k.startswith("CLOUDFLARE_")},
-    ))
-    if not isinstance(pages, list) or any(not isinstance(page, list) for page in pages):
-        raise ValueError("GitHub returned an invalid pull request response")
-    return [pull for page in pages for pull in page]
+    pulls = []
+    page = 1
+    while True:
+        query = urlencode({"state": state, "head": f"{owner}:{ref.removeprefix(prefix)}",
+                           "per_page": 100, "page": page})
+        connection = http.client.HTTPSConnection("api.github.com", timeout=15)
+        try:
+            connection.request("GET", f"/repos/{repository}/pulls?{query}", headers={
+                "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "anonymize-site-policy",
+            })
+            response = connection.getresponse()
+            if response.status != 200:
+                raise RuntimeError(f"GitHub pull request lookup failed (HTTP {response.status})")
+            items = json.loads(response.read())
+        finally:
+            connection.close()
+        if not isinstance(items, list) or len(items) > 100 \
+                or any(not isinstance(pull, dict) for pull in items):
+            raise ValueError("GitHub returned an invalid pull request response")
+        pulls.extend(items)
+        if len(items) < 100:
+            return pulls
+        page += 1
 
 
 def github_pull_request(number):
