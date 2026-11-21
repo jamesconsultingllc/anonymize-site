@@ -1,5 +1,7 @@
 import hashlib
 import json
+import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -28,6 +30,39 @@ from smoke import smoke
 SHA = "a" * 40
 VERSION = "12345678-1234-4123-a123-123456789abc"
 DOMAIN = "james-consulting-llc.workers.dev"
+
+
+class RunnerIsolationTests(unittest.TestCase):
+    def setUp(self):
+        workflow = (Path(__file__).parent.parent / "workflows" / "site-policy.yml").read_text()
+        parts = re.split(r"(?m)^  ([a-z][a-z-]+):\s*$", workflow)
+        self.jobs = dict(zip(parts[1::2], parts[2::2]))
+
+    def test_every_secret_bearing_job_requires_verified_preflight(self):
+        protected = {name: job for name, job in self.jobs.items()
+                     if "${{ secrets.CLOUDFLARE_API_TOKEN }}" in job}
+        self.assertEqual(set(protected), {"publish", "cleanup-feature-preview"})
+        for name, job in protected.items():
+            with self.subTest(job=name):
+                condition = job.split("    if: >-", 1)[1].split("    runs-on:", 1)[0]
+                self.assertIn("vars.SELF_HOSTED_DEPLOY_VERIFIED == 'true' &&", condition)
+                self.assertIn("needs.runner-isolation-opt-in.outputs.verified == 'true' &&", condition)
+                self.assertRegex(job, r"(?m)^    needs: \[[^\]]*runner-isolation-opt-in[^\]]*\]")
+
+    def test_runner_preflight_accepts_only_exact_true(self):
+        job = self.jobs["runner-isolation-opt-in"]
+        script = job.split("        run: |\n", 1)[1].split("\n\n", 1)[0]
+        script = "\n".join(line.removeprefix("          ") for line in script.splitlines())
+        for value in ["", "false", "TRUE", "True", "1", " true", "true"]:
+            with self.subTest(value=value):
+                result = subprocess.run(
+                    ["bash", "-c", script],
+                    env={**os.environ, "RUNNER_OPT_IN": value, "GITHUB_OUTPUT": "/dev/null"},
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode == 0, value == "true")
+                if value != "true":
+                    self.assertIn("runner isolation has not been verified", result.stdout)
 
 
 class LocalWorkerTests(unittest.TestCase):

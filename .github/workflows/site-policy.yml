@@ -32,6 +32,37 @@ env:
   WRANGLER_LOG_SANITIZE: "true"
 
 jobs:
+  runner-isolation-opt-in:
+    name: Check runner isolation opt-in
+    if: >-
+      vars.WORKERS_DEPLOY_ENABLED == 'true' &&
+      github.repository == 'jamesconsultingllc/anonymize-site' &&
+      (
+        (github.event_name == 'push' && !github.event.deleted && startsWith(github.ref, 'refs/heads/')) ||
+        (github.event_name == 'pull_request' && github.event.action == 'closed' &&
+         github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.head.ref != 'develop' && github.event.pull_request.head.ref != 'main' &&
+         (github.base_ref == 'develop' || github.base_ref == 'main')) ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' &&
+         inputs.cleanup_pr != '' && inputs.cleanup_ref != '' &&
+         inputs.cleanup_ref != 'develop' && inputs.cleanup_ref != 'main')
+      )
+    runs-on: [self-hosted, Linux, X64, orbstack, ubuntu-22.04]
+    outputs:
+      verified: ${{ steps.check.outputs.verified }}
+    steps:
+      - id: check
+        env:
+          RUNNER_OPT_IN: ${{ vars.SELF_HOSTED_DEPLOY_VERIFIED }}
+        # GitHub expression string comparisons are case-insensitive.
+        run: |
+          if [ "$RUNNER_OPT_IN" = "true" ]; then
+            echo "verified=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Self-hosted deployment is blocked: runner isolation has not been verified."
+            exit 1
+          fi
+
   product-claims:
     name: product claims
     if: >-
@@ -101,9 +132,11 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [product-claims, audit, build]
+    needs: [product-claims, audit, build, runner-isolation-opt-in]
     if: >-
       vars.WORKERS_DEPLOY_ENABLED == 'true' &&
+      vars.SELF_HOSTED_DEPLOY_VERIFIED == 'true' &&
+      needs.runner-isolation-opt-in.outputs.verified == 'true' &&
       github.repository == 'jamesconsultingllc/anonymize-site' &&
       github.event_name == 'push' && !github.event.deleted &&
       startsWith(github.ref, 'refs/heads/')
@@ -163,8 +196,11 @@ jobs:
 
   cleanup-feature-preview:
     name: Clean merged feature Preview
+    needs: [runner-isolation-opt-in]
     if: >-
       vars.WORKERS_DEPLOY_ENABLED == 'true' &&
+      vars.SELF_HOSTED_DEPLOY_VERIFIED == 'true' &&
+      needs.runner-isolation-opt-in.outputs.verified == 'true' &&
       github.repository == 'jamesconsultingllc/anonymize-site' &&
       (
         (github.event_name == 'pull_request' &&

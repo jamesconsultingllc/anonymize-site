@@ -24,8 +24,11 @@ and dependencies, builds the site once, then tests `/`, `/privacy`, JS, CSS and
 the 404 response against that export in a local Worker using browser navigation
 headers for HTML pages.
 
-Publishing is gated by the repository Actions variable
-`WORKERS_DEPLOY_ENABLED=true`. After required CI checks pass, pushes to
+Publishing and cleanup require the repository Actions variables
+`WORKERS_DEPLOY_ENABLED=true` and `SELF_HOSTED_DEPLOY_VERIFIED=true`. The latter
+is unset by default. When publishing is enabled but runner verification is not,
+the credential-free preflight fails explicitly and the credential-bearing job
+is skipped. After required CI checks pass, pushes to
 `develop` update the named Preview, pushes to `main` promote a verified
 production version, and other branch pushes create isolated, branch-specific
 Workers Previews. Pull requests, tags, and pushes to other repositories do not
@@ -49,7 +52,7 @@ to trusted maintainers and maintain the runner host as sensitive infrastructure.
 Wrangler disk logging is disabled and log sanitization enabled, but these
 settings cannot guarantee a compromised runner will not persist secrets.
 
-| Event | Result when `WORKERS_DEPLOY_ENABLED=true` and checks pass |
+| Event | Result when both variables are `true` and checks pass |
 | --- | --- |
 | PR into `develop` or `main` (including forks) | Downloadable `tested-site-*` artifact for local preview. No Cloudflare credentials or publishing. |
 | `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
@@ -84,6 +87,8 @@ cleanup skips rather than deleting a Preview that may be in use.
 Older workflow reruns retain their original publishing code and may lack these
 guards. Do not rerun an older feature publisher during or after cleanup: it can
 race cleanup or recreate the Preview if the branch head is unchanged.
+In particular, the `ad91bda` workflow has no runner-verification guard: do not
+rerun it, because it could expose deployment credentials on an unverified runner.
 To recover a merged Preview whose close event predates this cleanup, dispatch
 the cleanup-only workflow from `develop` with its merged PR number and head
 branch, replacing the placeholders with the actual PR number and branch:
@@ -128,8 +133,16 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
    publishes only on pushes to branches in this repository after required
    checks; it does not publish from PRs, manual dispatches, tags, or forks.
    Manual dispatch is reserved for deleting an already-merged feature Preview.
-5. Set the repository Actions variable `WORKERS_DEPLOY_ENABLED` to `true` to
-   enable publishing; set it to `false` or remove it to pause publishing.
+5. Before enabling self-hosted publishing, an organization administrator must
+   verify that the `ubuntu-build` runner group is restricted to trusted
+   repositories and workflows, that only trusted refs can reach it, and that
+   the host isolates jobs and protects credentials from other jobs and users.
+   The runner-group settings require organization administrator or runner-group
+   access to inspect. Once verified, set the repository Actions variable
+   `SELF_HOSTED_DEPLOY_VERIFIED` to exactly `true`. Remove it or set another
+   value to block credential-bearing jobs until verification is complete again.
+   Set `WORKERS_DEPLOY_ENABLED` to `true` to enable publishing; set it to
+   `false` or remove it to pause publishing and cleanup.
 
 **Local check (no Cloudflare credentials):** use Node 24, Python 3 and the locked
 CLI. From a fresh build, run the following; stop the local server with Ctrl+C.
