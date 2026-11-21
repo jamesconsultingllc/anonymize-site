@@ -102,6 +102,36 @@ class EventRoutingTests(unittest.TestCase):
             self.publish(write, event=fork, pull=fork["pull_request"])
         write.assert_not_called()
 
+    def test_base_change_edit_validates_and_publishes_the_new_merge(self):
+        for base in ["develop", "main"]:
+            event = deepcopy(self.event)
+            event["action"] = "edited"
+            event["changes"] = {"base": {"ref": {"from": "main" if base == "develop" else "develop"}}}
+            event["pull_request"]["base"]["ref"] = base
+            with self.subTest(base=base):
+                plan = self.plan(event=event)
+                self.assertTrue(plan["build"])
+                self.assertTrue(plan["publish"])
+                tips = {self.ref: HEAD_SHA, f"refs/heads/{base}": BASE_SHA, "refs/pull/9/merge": SHA}
+                write = Mock()
+                self.publish(write, event=event, pull=event["pull_request"], read_tip=tips.__getitem__)
+                write.assert_called_once_with(["preview", "--name", preview_name(self.ref)])
+                event["pull_request"]["head"]["repo"]["full_name"] = "fork/site"
+                self.assertTrue(self.plan(event=event)["build"])
+                self.assertFalse(self.plan(event=event)["publish"])
+
+    def test_metadata_only_edit_does_not_build_or_publish(self):
+        for changes in [{}, {"title": {"from": "Old title"}}, {"body": {"from": "Old body"}}]:
+            event = {**self.event, "action": "edited", "changes": changes}
+            with self.subTest(changes=changes):
+                plan = self.plan(event=event)
+                self.assertFalse(plan["build"])
+                self.assertFalse(plan["publish"])
+                write = Mock()
+                with self.assertRaises(ValueError):
+                    self.publish(write, event=event)
+                write.assert_not_called()
+
     def test_promotion_pr_preview_never_uses_main_or_the_shared_develop_preview(self):
         for branch in ["develop", "main"]:
             event = deepcopy(self.event)

@@ -37,8 +37,11 @@ Publishing is gated by the repository Actions variable
 on feature pushes covered by an open same-repository PR targeting `develop` or
 `main`; the PR validates its proposed merge once and publishes that same tested
 artifact. Feature pushes without such a PR still validate and publish a branch
-Preview. Pushes to `develop` and `main` always validate their actual commits and
-update the shared Preview or production, respectively. Fork PRs, tags, manual
+Preview. Retargeting a PR to `develop` or `main` triggers fresh merge validation
+and an eligible Preview; title/body-only edits skip expensive checks without
+displacing queued validation. Pushes to `develop` and `main` always validate
+their actual commits and update the shared Preview or production, respectively.
+Fork PRs, tags, manual
 dispatches, and pushes to other repositories cannot publish. The owner manages
 Gitflow and reviews changes manually because GitHub
 cannot enforce branch protection on the current private-repository plan; a

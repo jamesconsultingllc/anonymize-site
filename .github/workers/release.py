@@ -176,8 +176,17 @@ def build_plan(event_name, event, repository, ref, sha, pull_requests=github_pul
     if not re.fullmatch(r"[a-f0-9]{40}", sha):
         raise ValueError("Invalid tested revision")
     if event_name == "pull_request":
-        if event.get("action") not in ("opened", "synchronize", "reopened"):
+        if event.get("action") not in ("opened", "synchronize", "reopened", "edited"):
             raise ValueError("Unsupported pull request build event")
+        if event.get("action") == "edited":
+            changes = event.get("changes", {})
+            if not isinstance(changes, dict):
+                raise ValueError("Invalid pull request edit metadata")
+            if "base" not in changes:
+                print("Skipping PR checks: the edit did not change the base.")
+                return plan
+            if not isinstance(changes["base"], dict):
+                raise ValueError("Invalid pull request base-change metadata")
         context = pull_context(event.get("pull_request"), repository)
         if ref != f"refs/pull/{context['number']}/merge":
             raise ValueError("Pull request build must test its merge ref")
