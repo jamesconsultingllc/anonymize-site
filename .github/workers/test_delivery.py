@@ -71,6 +71,8 @@ class RoutingTests(unittest.TestCase):
             release_record(ref, [{**record, "deployment_urls": [preview_url]}])
         with self.assertRaises(ValueError):
             release_record(ref, [{**record, "preview_name": "another-branch"}])
+        with self.assertRaises(ValueError):
+            release_record(ref, [{**record, "preview_name": "develop"}])
 
     def test_preview_command_requests_structured_output(self):
         with patch("release.subprocess.run") as run:

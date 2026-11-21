@@ -78,7 +78,7 @@ def release_record(ref, records):
     if len(matches) != 1:
         raise ValueError("Missing or ambiguous Wrangler result for the expected Worker")
     record = matches[0]
-    if is_preview and record.get("preview_name") == "develop":
+    if is_preview and ref == "refs/heads/develop" and record.get("preview_name") == "develop":
         suffixes = "|".join(map(re.escape, [f"{WORKER}.{DOMAIN}", f"develop.{CUSTOM_DOMAIN}"]))
         for url in record.get("deployment_urls", []):
             if (re.fullmatch(rf"https://[a-z0-9-]+-(?:{suffixes})", url)
