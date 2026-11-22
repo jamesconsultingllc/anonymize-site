@@ -127,7 +127,7 @@ packet.close()`}
               </p>
 
               <a
-                href="https://github.com/jamesconsultingllc/anonymize/tree/develop"
+                href="/manual"
                 className="cta-btn"
               >
                 {t('hero.cta')}

@@ -9,6 +9,8 @@ export function LocalizedMetadata() {
   const { t, i18n } = useTranslation()
 
   useEffect(() => {
+    if (pathname.startsWith('/manual')) return
+
     const page = pathname === '/privacy' ? 'privacy' : 'home'
     const title = t(`metadata.${page}.title`)
     const description = t(`metadata.${page}.description`)

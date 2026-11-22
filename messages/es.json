@@ -3,10 +3,10 @@
   "header": {
     "home": "Inicio de Anonymize",
     "toggleTheme": "Cambiar tema",
-    "github": "Ver en GitHub",
     "language": "Idioma",
     "english": "English",
-    "spanish": "Español"
+    "spanish": "Español",
+    "manual": "Manual"
   },
   "hero": {
     "titleLine1": "Redacción que",
@@ -14,8 +14,8 @@
     "description": "Elimina de archivos PDF y de texto plano los nombres, números de Seguro Social, direcciones y números de cuenta que se hayan detectado correctamente. El OCR local opcional puede procesar documentos escaneados, pero podría pasar por alto contenido. Todo se ejecuta en tu equipo.",
     "aiDescription": "La IA local opcional mediante",
     "aiDescriptionRest": "puede sugerir posibles datos personales que dependen del contexto, como nombres de clientes, títulos de casos e identificadores personalizados. Los modelos pueden pasar por alto o clasificar mal contenido, por lo que las reglas deterministas y la revisión del resultado siguen siendo necesarias. El modelo se ejecuta en tu equipo.",
-    "cta": "Explorar la versión preliminar",
-    "caption": "Código abierto. Aún no es una versión de producción.",
+    "cta": "Leer el manual de usuario",
+    "caption": "Versión preliminar de escritorio. Aún no es una versión de producción.",
     "mockup": {
       "name": "Nombre:",
       "ssn": "N.º SS:",
@@ -67,8 +67,7 @@
     }
   },
   "trustStrip": {
-    "description": "El motor es de código abierto con licencia Apache-2.0. Puedes auditar su implementación y las limitaciones documentadas.",
-    "github": "Ver en GitHub",
+    "description": "El motor tiene licencia Apache-2.0. La detección no está garantizada; revisa cada archivo procesado antes de compartirlo.",
     "license": "Con licencia Apache-2.0"
   },
   "faq": {
@@ -115,7 +114,7 @@
     "links": {
       "howItWorks": "Cómo funciona",
       "faq": "Preguntas frecuentes",
-      "github": "GitHub",
+      "manual": "Manual de usuario",
       "privacy": "Privacidad",
       "security": "Seguridad",
       "license": "Licencia"

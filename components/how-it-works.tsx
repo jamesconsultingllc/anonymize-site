@@ -1,6 +1,6 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Upload, Settings2, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,15 +12,16 @@ const steps = [
 
 export function HowItWorks() {
   const { t } = useTranslation()
+  const reduceMotion = useReducedMotion()
 
   return (
     <section id="how-it-works" className="py-20 sm:py-28 bg-muted/40 border-y border-border">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.3 }}
+          transition={{ duration: reduceMotion ? 0 : 0.3 }}
           className="text-center mb-12"
         >
           <h2 className="font-[family-name:var(--font-inter-tight)] text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -32,10 +33,10 @@ export function HowItWorks() {
           {steps.map((step, index) => (
             <motion.div
               key={step.key}
-              initial={{ opacity: 0, y: 20 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: index * 0.1 }}
+              transition={{ duration: reduceMotion ? 0 : 0.3, delay: reduceMotion ? 0 : index * 0.1 }}
               className="relative flex flex-col items-center text-center"
             >
               {/* Connector line */}

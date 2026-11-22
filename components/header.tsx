@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useTheme } from 'next-themes'
 import { Moon, Sun } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { HorizontalLockup } from '@/components/logos/HorizontalLockup'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +14,7 @@ export function Header() {
   const [mounted, setMounted] = useState(false)
   const { resolvedTheme, setTheme } = useTheme()
   const { t, i18n } = useTranslation()
+  const reduceMotion = useReducedMotion()
 
   const changeLanguage = (language: string) => {
     void i18n.changeLanguage(language).then(() => {
@@ -31,10 +33,10 @@ export function Header() {
 
   return (
     <motion.header
-      initial={{ y: -20, opacity: 0 }}
+      initial={reduceMotion ? false : { y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.3 }}
-      className={`fixed top-0 left-0 right-0 z-50 h-24 transition-all duration-300 overflow-hidden ${
+      transition={{ duration: reduceMotion ? 0 : 0.3 }}
+      className={`fixed top-0 left-0 right-0 z-50 h-24 overflow-hidden transition-colors duration-300 motion-reduce:transition-none ${
         scrolled && !isDark
           ? 'bg-white/90 backdrop-blur-md border-b border-slate-200'
           : 'bg-ink/90 backdrop-blur-md border-b border-white/10'
@@ -60,15 +62,15 @@ export function Header() {
         </div>
       )}
 
-      <div className="relative mx-auto flex h-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
-        <a href="/" aria-label={t('header.home')} className="flex items-center">
+      <div className="relative mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link href="/" aria-label={t('header.home')} className="flex min-h-11 min-w-11 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
           {/* Light logo over the dark/navy header; default (dark) logo only on the scrolled-light header */}
           <HorizontalLockup
             variant={scrolled && !isDark ? 'default' : 'light'}
-            shieldClassName="h-12 w-12 sm:h-14 sm:w-14"
-            wordmarkClassName="hidden sm:block"
+            shieldClassName="h-9 w-9 sm:h-14 sm:w-14"
+            wordmarkClassName="hidden min-[400px]:block"
           />
-        </a>
+        </Link>
 
         <div className="flex items-center gap-1 sm:gap-3">
           <label htmlFor="language-select" className="sr-only">
@@ -84,8 +86,8 @@ export function Header() {
                 : 'border-white/20 text-white'
             }`}
           >
-            <option value="en" className="text-ink">{t('header.english')}</option>
-            <option value="es" className="text-ink">{t('header.spanish')}</option>
+            <option value="en" className="bg-background text-foreground">{t('header.english')}</option>
+            <option value="es" className="bg-background text-foreground">{t('header.spanish')}</option>
           </select>
           {mounted && (
             <Button
@@ -93,7 +95,7 @@ export function Header() {
               size="icon"
               onClick={() => setTheme(isDark ? 'light' : 'dark')}
               aria-label={t('header.toggleTheme')}
-              className={`h-11 w-11 ${
+              className={`size-11 ${
                 scrolled && !isDark
                   ? 'text-ink/70 hover:text-ink hover:bg-ink/5'
                   : 'text-white/70 hover:text-white hover:bg-white/10'
@@ -104,9 +106,9 @@ export function Header() {
           )}
           <Button
             asChild
-            className="rounded-full bg-signal text-ink hover:bg-signal-hover font-semibold text-xs sm:text-sm px-2 sm:px-6 h-11"
+            className="rounded-full bg-signal text-ink hover:bg-signal-hover font-semibold text-sm px-3 sm:px-6 h-11"
           >
-            <a href="https://github.com/jamesconsultingllc/anonymize/tree/develop">{t('header.github')}</a>
+            <Link href="/manual">{t('header.manual')}</Link>
           </Button>
         </div>
       </div>
