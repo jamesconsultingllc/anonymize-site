@@ -17,6 +17,7 @@ from release import (
     cleanup_preview,
     delete_preview,
     github_pull_requests,
+    github_merge_parents,
     github_tip,
     github_tip_if_present,
     mutate,
@@ -53,11 +54,13 @@ class EventRoutingTests(unittest.TestCase):
         return build_plan(event_name, event or self.event, REPOSITORY, ref, SHA,
                           pulls or Mock(return_value=[]))
 
-    def publish(self, write, event=None, pull=None, read_tip=None, action="upload"):
+    def publish(self, write, event=None, pull=None, read_tip=None, action="upload",
+                read_merge_parents=None):
         return mutate(action, "pull_request", self.ref, SHA, VERSION,
                       read_tip or self.tips.__getitem__, write,
                       event_payload=event or self.event,
-                      read_pull=Mock(return_value=pull or self.pull))
+                      read_pull=Mock(return_value=pull or self.pull),
+                      read_merge_parents=read_merge_parents or Mock(return_value=[BASE_SHA, HEAD_SHA]))
 
     def test_feature_push_skips_checks_only_when_an_open_same_repo_pr_covers_it(self):
         event = {"ref": self.ref, "repository": {"full_name": REPOSITORY}}
@@ -165,13 +168,49 @@ class EventRoutingTests(unittest.TestCase):
         write = Mock()
         mutate("upload", "pull_request", "refs/heads/develop", SHA, VERSION,
                tips.__getitem__, write, event_payload=event,
-               read_pull=Mock(return_value=event["pull_request"]))
+               read_pull=Mock(return_value=event["pull_request"]),
+               read_merge_parents=Mock(return_value=[BASE_SHA, HEAD_SHA]))
         write.assert_called_once_with(["preview", "--name", "pr-9"])
 
     def test_current_pr_publishes_its_merge_artifact_not_its_branch_head(self):
         write = Mock()
         self.publish(write)
         write.assert_called_once_with(["preview", "--name", preview_name(self.ref)])
+
+    def test_stale_pr_base_metadata_uses_current_tested_merge_parent(self):
+        event = deepcopy(self.event)
+        event["pull_request"]["base"]["sha"] = "d" * 40
+        current = deepcopy(event["pull_request"])
+        current["base"]["sha"] = "e" * 40
+        write = Mock()
+        self.publish(write, event=event, pull=current)
+        write.assert_called_once_with(["preview", "--name", preview_name(self.ref)])
+
+    def test_merge_parent_lookup_must_match_tested_head_and_current_base(self):
+        for parents in [[BASE_SHA, "d" * 40], ["d" * 40, HEAD_SHA]]:
+            write = Mock()
+            with self.subTest(parents=parents), self.assertRaises(ValueError):
+                self.publish(write, read_merge_parents=Mock(return_value=parents))
+            write.assert_not_called()
+        write = Mock()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.publish(write, read_merge_parents=Mock(side_effect=subprocess.TimeoutExpired("gh", 15)))
+        write.assert_not_called()
+
+    def test_merge_parent_api_rejects_malformed_response(self):
+        commit = {"sha": SHA, "parents": [{"sha": BASE_SHA}, {"sha": HEAD_SHA}]}
+        with patch.dict("os.environ", {"GITHUB_REPOSITORY": REPOSITORY}), \
+                patch("release.subprocess.check_output") as request:
+            request.return_value = json.dumps(commit)
+            self.assertEqual(github_merge_parents(SHA), [BASE_SHA, HEAD_SHA])
+            for invalid in [
+                {**commit, "sha": HEAD_SHA},
+                {**commit, "parents": []},
+                {**commit, "parents": [{"sha": BASE_SHA}, {"sha": "invalid"}]},
+            ]:
+                request.return_value = json.dumps(invalid)
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    github_merge_parents(SHA)
 
     def test_pr_opened_during_a_branch_build_prevents_that_push_overwriting_its_preview(self):
         for open_pr in [True, False]:
@@ -189,7 +228,7 @@ class EventRoutingTests(unittest.TestCase):
             {**self.pull, "state": "closed"},
             {**self.pull, "merged_at": "2026-11-21T00:00:00Z"},
             {**self.pull, "head": {**self.pull["head"], "sha": "d" * 40}},
-            {**self.pull, "base": {**self.pull["base"], "sha": "d" * 40}},
+            {**self.pull, "base": {**self.pull["base"], "ref": "main"}},
             {**self.pull, "head": {**self.pull["head"], "repo": {"full_name": "fork/site"}}},
         ]
         for pull in variants:
