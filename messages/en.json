@@ -12,8 +12,7 @@
     "titleLine1": "Redaction that",
     "titleLine2": "stays local",
     "description": "Remove successfully matched names, SSNs, addresses, and account numbers from PDFs and plain text. Optional local OCR can process scans but may miss content. Runs entirely on your machine.",
-    "aiDescription": "Optional local AI via",
-    "aiDescriptionRest": "can suggest context-dependent PII candidates such as client names, case captions, and custom identifiers. Models can miss or misclassify content, so deterministic rules and output review remain required. The model runs on your hardware.",
+    "aiDescription": "Optional local AI via <strong>Ollama</strong> can suggest context-dependent PII candidates such as client names, case captions, and custom identifiers. Models can miss or misclassify content, so deterministic rules and output review remain required. The model runs on your hardware.",
     "cta": "Read the user manual",
     "caption": "Desktop preview. Not yet a production release.",
     "mockup": {

@@ -116,6 +116,8 @@ test('public exports support accessible direct loads, responsive tables, and key
 
     await page.goto(base)
     await page.getByRole('button', { name: 'Toggle theme' }).waitFor()
+    assert.match(await page.locator('.hero-subtitle-secondary').innerText(), /^Optional local AI via Ollama can suggest/)
+    assert.equal(await page.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
     await page.keyboard.press('Tab')
     assert.equal(await page.locator(':focus').getAttribute('href'), '#main-content')
     await page.keyboard.press('Tab')
@@ -203,6 +205,10 @@ test('public exports support accessible direct loads, responsive tables, and key
 
     const spanishContext = await browser.newContext({ locale: 'es-ES' })
     const spanishPage = await spanishContext.newPage()
+    await spanishPage.goto(base)
+    await spanishPage.waitForFunction(() => document.documentElement.lang === 'es')
+    assert.match(await spanishPage.locator('.hero-subtitle-secondary').innerText(), /^La IA local opcional mediante Ollama puede sugerir/)
+    assert.equal(await spanishPage.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
     await spanishPage.goto(`${base}/manual/profiles`)
     await spanishPage.getByRole('heading', { level: 1, name: 'Perfiles', exact: true }).waitFor()
     assert.equal(await spanishPage.locator('html').getAttribute('lang'), 'es')

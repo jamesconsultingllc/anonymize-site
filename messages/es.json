@@ -12,8 +12,7 @@
     "titleLine1": "Redacción que",
     "titleLine2": "se procesa localmente",
     "description": "Elimina de archivos PDF y de texto plano los nombres, números de Seguro Social, direcciones y números de cuenta que se hayan detectado correctamente. El OCR local opcional puede procesar documentos escaneados, pero podría pasar por alto contenido. Todo se ejecuta en tu equipo.",
-    "aiDescription": "La IA local opcional mediante",
-    "aiDescriptionRest": "puede sugerir posibles datos personales que dependen del contexto, como nombres de clientes, títulos de casos e identificadores personalizados. Los modelos pueden pasar por alto o clasificar mal contenido, por lo que las reglas deterministas y la revisión del resultado siguen siendo necesarias. El modelo se ejecuta en tu equipo.",
+    "aiDescription": "La IA local opcional mediante <strong>Ollama</strong> puede sugerir posibles datos personales que dependen del contexto, como nombres de clientes, títulos de casos e identificadores personalizados. Los modelos pueden pasar por alto o clasificar mal contenido, por lo que las reglas deterministas y la revisión del resultado siguen siendo necesarias. El modelo se ejecuta en tu equipo.",
     "cta": "Leer el manual de usuario",
     "caption": "Versión preliminar de escritorio. Aún no es una versión de producción.",
     "mockup": {

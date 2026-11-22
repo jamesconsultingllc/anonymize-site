@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 export function Hero() {
   const rawId = useId()
@@ -122,8 +122,7 @@ packet.close()`}
               </p>
 
               <p className="hero-subtitle hero-subtitle-secondary">
-                {t('hero.aiDescription')} <strong>Ollama</strong>{' '}
-                {t('hero.aiDescriptionRest')}
+                <Trans i18nKey="hero.aiDescription" components={{ strong: <strong /> }} />
               </p>
 
               <a
