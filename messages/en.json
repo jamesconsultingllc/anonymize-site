@@ -132,6 +132,30 @@
     "closing": "This preview is not a production release or a published desktop product.",
     "questions": "Questions:"
   },
+  "manual": {
+    "title": "Desktop User Manual | Anonymize",
+    "description": "Learn how to use the Anonymize Desktop preview.",
+    "chapterTitle": "{{chapter}} | Anonymize Desktop User Manual",
+    "badge": "Anonymize Desktop",
+    "heading": "User manual",
+    "introduction": "Learn how to set up a profile, run a job, and review your output in the current Desktop preview.",
+    "contents": "Table of contents",
+    "home": "Manual home",
+    "table": "Reference table",
+    "adjacentNavigation": "Adjacent chapters",
+    "previous": "Previous chapter",
+    "next": "Next chapter",
+    "chapterNavigation": "Manual chapters",
+    "chaptersHeading": "Chapters",
+    "chapters": {
+      "getting-started": { "title": "Getting started", "summary": "Get oriented in Anonymize Desktop and prepare for your first run." },
+      "profiles": { "title": "Profiles", "summary": "Create and save a profile with the original details to replace." },
+      "settings": { "title": "Settings", "summary": "Find the app preferences and learn what they control." },
+      "anonymizing-files": { "title": "Anonymizing files", "summary": "Select files and run an anonymization job." },
+      "results-and-history": { "title": "Results and history", "summary": "Review output files and find past runs." },
+      "troubleshooting": { "title": "Troubleshooting", "summary": "Understand common problems and find help." }
+    }
+  },
   "metadata": {
     "keywords": "redaction, PDF redaction, document privacy, remove personal information, GDPR, data privacy, secure documents",
     "home": {

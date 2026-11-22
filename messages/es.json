@@ -132,6 +132,30 @@
     "closing": "Esta versión preliminar no es una versión de producción ni un producto de escritorio publicado.",
     "questions": "¿Tienes preguntas?"
   },
+  "manual": {
+    "title": "Manual de usuario de escritorio | Anonymize",
+    "description": "Aprende a usar la versión preliminar de Anonymize Desktop.",
+    "chapterTitle": "{{chapter}} | Manual de usuario de Anonymize Desktop",
+    "badge": "Anonymize Desktop",
+    "heading": "Manual de usuario",
+    "introduction": "Aprende a configurar un perfil, ejecutar un trabajo y revisar los resultados en la versión preliminar actual de escritorio.",
+    "contents": "Índice",
+    "home": "Inicio del manual",
+    "table": "Tabla de referencia",
+    "adjacentNavigation": "Capítulos adyacentes",
+    "previous": "Capítulo anterior",
+    "next": "Capítulo siguiente",
+    "chapterNavigation": "Capítulos del manual",
+    "chaptersHeading": "Capítulos",
+    "chapters": {
+      "getting-started": { "title": "Primeros pasos", "summary": "Conoce Anonymize Desktop y prepárate para tu primera ejecución." },
+      "profiles": { "title": "Perfiles", "summary": "Crea y guarda un perfil con los datos originales que se van a reemplazar." },
+      "settings": { "title": "Configuración", "summary": "Busca las preferencias de la aplicación y aprende qué controlan." },
+      "anonymizing-files": { "title": "Anonimizar archivos", "summary": "Selecciona archivos y ejecuta un trabajo de anonimización." },
+      "results-and-history": { "title": "Resultados e historial", "summary": "Revisa los archivos de salida y busca trabajos anteriores." },
+      "troubleshooting": { "title": "Solución de problemas", "summary": "Entiende los problemas habituales y busca ayuda." }
+    }
+  },
   "metadata": {
     "keywords": "redacción de documentos, redacción de PDF, privacidad de documentos, eliminar información personal, RGPD, privacidad de datos",
     "home": {

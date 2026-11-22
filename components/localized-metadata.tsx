@@ -3,20 +3,25 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
+import { chapters } from '@/features/manual/chapters'
 
 export function LocalizedMetadata() {
   const pathname = usePathname()
   const { t, i18n } = useTranslation()
 
   useEffect(() => {
-    if (pathname.startsWith('/manual')) return
-
     const page = pathname === '/privacy' ? 'privacy' : 'home'
-    const title = t(`metadata.${page}.title`)
-    const description = t(`metadata.${page}.description`)
+    const manual = pathname === '/manual' || pathname === '/manual/'
+    const chapter = chapters.find(({ slug }) => pathname === `/manual/${slug}` || pathname === `/manual/${slug}/`)
+    const title = chapter
+      ? t('manual.chapterTitle', { chapter: t(`manual.chapters.${chapter.slug}.title`) })
+      : manual ? t('manual.title') : t(`metadata.${page}.title`)
+    const description = chapter
+      ? t(`manual.chapters.${chapter.slug}.summary`)
+      : manual ? t('manual.description') : t(`metadata.${page}.description`)
     const keywords = t('metadata.keywords')
     const socialDescription =
-      page === 'privacy' ? description : t('metadata.home.openGraphDescription')
+      page === 'privacy' || manual || chapter ? description : t('metadata.home.openGraphDescription')
     const locale = i18n.resolvedLanguage === 'es' ? 'es_ES' : 'en_US'
 
     document.title = title
