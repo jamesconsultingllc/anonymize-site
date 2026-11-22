@@ -210,7 +210,20 @@ test('public exports support accessible direct loads, responsive tables, and key
     assert.equal(missingResponse.status(), 404)
     await spanishPage.getByRole('heading', { name: '404', exact: true }).waitFor()
     await spanishPage.waitForFunction(() => document.documentElement.lang === 'es')
+    assert.equal(
+      await spanishPage.getByText('This page could not be found.', { exact: true })
+        .evaluate((element) => element.closest('[lang]')?.getAttribute('lang')),
+      'en',
+    )
     assert.equal(await spanishPage.title(), '404: This page could not be found.')
+    for (const theme of ['light', 'dark']) {
+      await spanishPage.emulateMedia({ colorScheme: theme })
+      await spanishPage.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+      const results = await new AxeBuilder({ page: spanishPage })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze()
+      assert.deepEqual(results.violations.map(({ id }) => id), [], `${theme} 404 accessibility`)
+    }
     await spanishPage.locator('#language-select').selectOption('en')
     await spanishPage.waitForFunction(() => document.documentElement.lang === 'en')
     assert.equal(await spanishPage.title(), '404: This page could not be found.')
