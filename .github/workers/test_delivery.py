@@ -143,8 +143,8 @@ class EventRoutingTests(unittest.TestCase):
             self.assertEqual(upload_args("pull_request", ref, 9), ["preview", "--name", "pr-9"])
             self.assertEqual(cleanup_args(ref, 9),
                              ["preview", "delete", "--name", "pr-9", "--skip-confirmation"])
-            url = f"https://12345678-anonymize.{DOMAIN}"
-            record = {"type": "preview", "worker_name": "anonymize", "preview_name": "pr-9",
+            url = f"https://12345678-anonymize-dev.{DOMAIN}"
+            record = {"type": "preview", "worker_name": "anonymize-dev", "preview_name": "pr-9",
                       "deployment_urls": [url], "preview_urls": []}
             self.assertEqual(release_record(ref, [record], "pull_request", 9), (url, ""))
             with self.assertRaises(ValueError):
@@ -291,8 +291,9 @@ class LocalWorkerTests(unittest.TestCase):
 
 
 class RoutingTests(unittest.TestCase):
-    def test_develop_and_feature_branches_preview_while_only_main_stages_production(self):
-        self.assertEqual(upload_args("push", "refs/heads/develop")[:3], ["preview", "--name", "develop"])
+    def test_develop_and_main_stage_separate_workers_while_features_preview(self):
+        self.assertEqual(upload_args("push", "refs/heads/develop"),
+                         ["versions", "upload", "--name", "anonymize-dev"])
         self.assertEqual(upload_args("push", "refs/heads/main"), ["versions", "upload"])
         feature_ref = "refs/heads/feature/login"
         self.assertEqual(upload_args("push", feature_ref), ["preview", "--name", preview_name(feature_ref)])
@@ -307,9 +308,9 @@ class RoutingTests(unittest.TestCase):
     def test_preview_name_is_safe_bounded_and_collision_resistant(self):
         name = preview_name("refs/heads/Feature/Review_123")
         self.assertRegex(name, r"^feature-[a-z0-9-]+-[a-f0-9]{12}$")
-        self.assertLessEqual(len(f"{name}-anonymize"), 63)
+        self.assertLessEqual(len(f"{name}-anonymize-dev"), 63)
         long_name = preview_name(f"refs/heads/{'a' * 255}")
-        self.assertLessEqual(len(f"{long_name}-anonymize"), 63)
+        self.assertLessEqual(len(f"{long_name}-anonymize-dev"), 63)
         self.assertNotEqual(preview_name("refs/heads/feature/foo"),
                             preview_name("refs/heads/feature-foo"))
         for ref in ["refs/tags/feature/foo", "refs/heads/develop", "refs/heads/main", "refs/heads/"]:
@@ -449,6 +450,8 @@ class RoutingTests(unittest.TestCase):
                 else:
                     delete_preview(args)
                 self.assertEqual(run.call_count, int(should_delete))
+                self.assertIn("/workers/anonymize-dev/previews/",
+                              connect.return_value.request.call_args.args[1])
                 connect.return_value.close.assert_called_once()
 
         with patch("release.http.client.HTTPSConnection") as connect, \
@@ -503,9 +506,9 @@ class RoutingTests(unittest.TestCase):
 
     def test_feature_preview_record_returns_immutable_deployment_url(self):
         ref = "refs/heads/feature/login"
-        preview_url = f"https://{preview_name(ref)}-anonymize.{DOMAIN}"
-        deployment_url = f"https://dcb66c36-anonymize.{DOMAIN}"
-        record = {"type": "preview", "worker_name": "anonymize",
+        preview_url = f"https://{preview_name(ref)}-anonymize-dev.{DOMAIN}"
+        deployment_url = f"https://dcb66c36-anonymize-dev.{DOMAIN}"
+        record = {"type": "preview", "worker_name": "anonymize-dev",
                   "preview_name": preview_name(ref), "preview_urls": [preview_url],
                   "deployment_urls": [deployment_url]}
         self.assertEqual(release_record(ref, [record]), (deployment_url, ""))
@@ -515,6 +518,8 @@ class RoutingTests(unittest.TestCase):
             release_record(ref, [{**record, "preview_name": "another-branch"}])
         with self.assertRaises(ValueError):
             release_record(ref, [{**record, "preview_name": "develop"}])
+        with self.assertRaises(ValueError):
+            release_record(ref, [{**record, "worker_name": "anonymize"}])
 
     def test_preview_command_requests_structured_output(self):
         with patch("release.subprocess.run") as run:
@@ -522,38 +527,48 @@ class RoutingTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertIn("--json", command)
         self.assertEqual(command[1:4], ["preview", "--name", "feature-login"])
+        self.assertEqual(command[4:6], ["--worker-name", "anonymize-dev"])
 
     def test_preview_delete_does_not_request_upload_json_output(self):
         with patch("release.subprocess.run") as run:
             run_wrangler(["preview", "delete", "--name", "feature-login", "--skip-confirmation"])
-        self.assertNotIn("--json", run.call_args.args[0])
+        command = run.call_args.args[0]
+        self.assertNotIn("--json", command)
+        self.assertEqual(command[6:8], ["--worker-name", "anonymize-dev"])
+
+    def test_production_command_uses_the_production_config(self):
+        with patch("release.subprocess.run") as run:
+            run_wrangler(["versions", "upload"])
+        self.assertNotIn("--worker-name", run.call_args.args[0])
+
+    def test_develop_version_command_targets_only_the_dev_worker(self):
+        for action in [
+            ["versions", "upload", "--name", "anonymize-dev"],
+            ["versions", "deploy", f"{VERSION}@100%", "--yes", "--name", "anonymize-dev"],
+        ]:
+            with self.subTest(action=action), patch("release.subprocess.run") as run:
+                run_wrangler(action)
+                self.assertEqual(run.call_args.args[0][1:-2], action)
 
     def test_smoke_uses_immutable_deploy_not_the_branch_or_worker_alias(self):
         url = f"https://12345678-anonymize.{DOMAIN}"
         prod = {"type": "version-upload", "worker_name": "anonymize", "version_id": VERSION, "preview_url": url}
         self.assertEqual(release_record("refs/heads/main", [prod]), (url, VERSION))
-        alias = f"https://develop-anonymize.{DOMAIN}"
-        preview = {"type": "preview", "preview_name": "develop", "worker_name": "anonymize",
-                   "deployment_urls": [url], "preview_urls": [alias]}
-        self.assertEqual(release_record("refs/heads/develop", [preview]), (url, ""))
-        for patch in [{"deployment_urls": []}, {"deployment_urls": [alias]}, {"worker_name": "other"},
-                      {"deployment_urls": ["https://example.invalid"]}]:
+        dev_url = f"https://12345678-anonymize-dev.{DOMAIN}"
+        dev = {"type": "version-upload", "worker_name": "anonymize-dev",
+               "version_id": VERSION, "preview_url": dev_url}
+        self.assertEqual(release_record("refs/heads/develop", [dev]), (dev_url, VERSION))
+        for patch in [{"preview_url": f"https://develop.anonymizedesktop.com"},
+                      {"worker_name": "anonymize"},
+                      {"preview_url": "https://example.invalid"}]:
             with self.assertRaises(ValueError):
-                release_record("refs/heads/develop", [{**preview, **patch}])
+                release_record("refs/heads/develop", [{**dev, **patch}])
         with self.assertRaises(ValueError):
-            release_record("refs/heads/main", [preview])
-
-    def test_dashboard_managed_custom_domain_uses_returned_deployment_not_alias(self):
-        url = "https://4f16cc59-develop.anonymizedesktop.com"
-        alias = "https://develop.anonymizedesktop.com"
-        preview = {"type": "preview", "preview_name": "develop", "worker_name": "anonymize",
-                   "deployment_urls": [url], "preview_urls": [alias]}
-        self.assertEqual(release_record("refs/heads/develop", [preview]), (url, ""))
-        with self.assertRaises(ValueError):
-            release_record("refs/heads/develop", [{**preview, "deployment_urls": [alias]}])
+            release_record("refs/heads/main", [dev])
 
     def test_stale_or_unverifiable_tip_never_calls_wrangler(self):
-        for action, ref in [("upload", "refs/heads/develop"), ("upload", "refs/heads/main"),
+        for action, ref in [("upload", "refs/heads/develop"), ("promote", "refs/heads/develop"),
+                            ("upload", "refs/heads/main"),
                             ("promote", "refs/heads/main")]:
             for tip in ["b" * 40, "", "null", subprocess.TimeoutExpired("gh", 15)]:
                 read = Mock(side_effect=[tip])
@@ -573,10 +588,20 @@ class RoutingTests(unittest.TestCase):
         mutate("promote", "push", "refs/heads/main", SHA, VERSION, lambda _: SHA, write)
         self.assertIn(f"{VERSION}@100%", write.call_args.args[0])
 
-    def test_matching_tip_does_not_authorize_preview_promotion(self):
+    def test_develop_promotes_only_a_current_verified_dev_version(self):
+        read = Mock(side_effect=[SHA, "b" * 40])
         write = Mock()
+        mutate("upload", "push", "refs/heads/develop", SHA, None, read, write)
         with self.assertRaises(ValueError):
-            mutate("promote", "push", "refs/heads/develop", SHA, VERSION, lambda _: SHA, write)
+            mutate("promote", "push", "refs/heads/develop", SHA, VERSION, read, write)
+        write.assert_called_once_with(["versions", "upload", "--name", "anonymize-dev"])
+        mutate("promote", "push", "refs/heads/develop", SHA, VERSION, lambda _: SHA, write)
+        self.assertEqual(write.call_args.args[0],
+                         ["versions", "deploy", f"{VERSION}@100%", "--yes",
+                          "--name", "anonymize-dev"])
+
+    def test_matching_tip_does_not_authorize_feature_preview_promotion(self):
+        write = Mock()
         with self.assertRaises(ValueError):
             mutate("promote", "push", "refs/heads/feature/login", SHA, VERSION, lambda _: SHA, write)
         write.assert_not_called()

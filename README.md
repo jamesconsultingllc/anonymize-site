@@ -26,8 +26,11 @@ selection in the browser.
 
 ## Cloudflare Workers delivery
 
-There is **one Worker, `anonymize`**. [Wrangler](wrangler.json) serves `out/`
-as static assets. [CI](.github/workflows/site-policy.yml) checks product claims
+There are two Workers: `anonymize` for production and `anonymize-dev` for
+develop and feature previews. [Wrangler](wrangler.json) serves `out/` as static
+assets; the release script explicitly targets `anonymize-dev` for develop
+version deployments and every preview upload and cleanup.
+[CI](.github/workflows/site-policy.yml) checks product claims
 and dependencies, builds the site once, then tests `/`, `/privacy`, JS, CSS and
 the 404 response against that export in a local Worker using browser navigation
 headers for HTML pages.
@@ -47,7 +50,7 @@ artifact. Feature pushes without such a PR still validate and publish a branch
 Preview. Retargeting a PR to `develop` or `main` triggers fresh merge validation
 and an eligible Preview; title/body-only edits skip expensive checks without
 displacing queued validation. Pushes to `develop` and `main` always validate
-their actual commits and update the shared Preview or production, respectively.
+their actual commits and update the dev Worker or production, respectively.
 Fork PRs, tags, manual
 dispatches, and pushes to other repositories cannot publish. The owner manages
 Gitflow and reviews changes manually because GitHub
@@ -68,28 +71,31 @@ the hosted publishing job does not eliminate that risk.
 
 | Event | Result when `WORKERS_DEPLOY_ENABLED=true` and checks pass |
 | --- | --- |
-| Same-repository PR into `develop` or `main` | Validate the proposed merge and publish its exact `tested-site-*` artifact to the branch Preview. A PR whose head is `develop` or `main` uses an isolated `pr-<number>` Preview, never the shared `develop` Preview or production. |
+| Same-repository PR into `develop` or `main` | Validate the proposed merge and publish its exact `tested-site-*` artifact to the branch Preview. A PR whose head is `develop` or `main` uses an isolated `pr-<number>` Preview, never the shared dev deployment or production. |
 | Fork PR into `develop` or `main` | Validate the proposed merge and retain a downloadable artifact. No Cloudflare credentials or hosted publish. |
-| `develop` push | `wrangler preview --name develop` creates or updates the **named Worker Preview** at `https://develop.anonymizedesktop.com` after first success. No production traffic moves. |
+| `develop` push | Upload a version to `anonymize-dev`, smoke-test its immutable Version URL, deploy that exact version to 100%, then check `https://develop.anonymizedesktop.com`. The production Worker is untouched. |
 | `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
 | Other branch push with a covering open PR | Skip claims, audit, build and publish; the PR run owns validation and its Preview. |
 | Other branch push without a covering open PR | Validate and publish the branch Preview, then smoke-test its unique Deployment URL. If a PR opens during the build, the push skips upload rather than overwriting the PR's tested merge. |
 | Merged same-repository PR into `develop` or `main` | Delete only its matching Preview. Feature-branch cleanup confirms the branch has not advanced and no other open PR uses it; promotion-PR cleanup targets only its isolated `pr-<number>` Preview. No build, upload or promotion runs for the close event. |
 
-The shared `develop` Preview has its own configuration; it is **not** a second
-Worker or a production Version URL. CI tests the unique deployment URL Wrangler
-returns, not the moving `develop` alias. Version URLs on `main` use the production
-version's resources. Neither path runs a site build with the deployment token.
-Immediately before each push upload and production promotion, CI reads the
+The shared `develop` site is the production deployment of `anonymize-dev`,
+not a named Preview and not the production Worker. CI tests the immutable
+Version URL before promoting either Worker version. Neither path runs a site
+build with the deployment token. Immediately before each push upload and
+version promotion, CI reads the
 current branch head from GitHub. A PR upload additionally requires the PR to
 remain open and trusted, unchanged head and base revisions, and the exact
 tested merge ref to remain current. Its revision header identifies the tested
 merge commit, not the feature branch head. An old re-run or failed lookup cannot
 publish. Workflow concurrency never cancels an in-flight credentialed write;
 Preview uploads and cleanup share their branch or promotion-PR concurrency key.
-The apex and Preview custom domain are dashboard-managed. CI does not configure
-DNS, routes or redirects. With `workers.dev` previews enabled, the shared Preview
-also has the alias `https://develop-anonymize.james-consulting-llc.workers.dev`.
+The apex and develop custom domains are dashboard-managed. CI does not configure
+DNS, routes or redirects. Configure `develop.anonymizedesktop.com` as a
+production custom domain on `anonymize-dev`; it serves that Worker's deployed
+version. The apex `anonymizedesktop.com` remains on `anonymize`. A Preview-only
+custom domain adds a preview-name prefix and does not serve the shared develop
+deployment at the original address.
 
 [Cloudflare Workers Previews](https://developers.cloudflare.com/workers/previews/)
 are isolated per branch and have their own settings and URLs. This project's
@@ -121,22 +127,23 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
 
 ### Publishing configuration
 
-1. In the correct Cloudflare account, confirm the `anonymize` Worker exists. If
-   missing, have an operator create it once. Enable its `workers.dev` Version
-   URLs for the pre-promotion check; the runner must be able to read smoke-test
-   URLs without credentials.
-   The [Workers Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/)
-   and `workers.dev` Preview URLs are already enabled in this repo. Preview
-   content is public by default.
-2. Create an account-owned [**Workers → Editor** token](https://developers.cloudflare.com/workers/authorization/)
-   scoped to `anonymize`. Editor updates an existing Worker; CI does not need
-   Worker creation/deletion, DNS, zone permissions, or a Pages token.
-3. In GitHub **Settings → Secrets and variables → Actions**, use **secret**
-   `CLOUDFLARE_API_TOKEN` and **secret** `CLOUDFLARE_ACCOUNT_ID`. A repository
-   secret is only appropriate if *all* same-repo workflow authors are trusted.
-   Otherwise create `preview`, `production`, and `feature-preview` GitHub
-   environments and store both secrets only in the corresponding environments,
-   not at repository scope. Currently `feature-preview` has no deployment
+1. In the correct Cloudflare account, confirm both `anonymize` and `anonymize-dev`
+   exist. Enable `workers.dev` Version URLs on both Workers and Preview URLs on
+   `anonymize-dev`; the runner must be able to read smoke-test URLs without
+   credentials. Preview content is public by default.
+2. Create separate account-owned [**Workers → Editor** tokens](https://developers.cloudflare.com/workers/authorization/):
+   a production token scoped only to `anonymize` and a preview token scoped only
+   to `anonymize-dev`. CI does not need Worker creation/deletion, DNS, zone
+   permissions, or a Pages token. Verify the preview token cannot modify the
+   production Worker.
+3. In GitHub **Settings → Environments**, use **secret** `CLOUDFLARE_API_TOKEN`
+   and **secret** `CLOUDFLARE_ACCOUNT_ID` in each environment: the production
+   token in `production`, and the preview token in both `preview` and
+   `feature-preview`. Remove any production-capable token from repository or
+   organization secret scope once the environment secrets and workflow are
+   ready; an environment secret does not prevent a branch workflow from
+   accessing a same-named repository or organization secret without that
+   environment. Currently `feature-preview` has no deployment
    branch policy or protection rules. A feature-branch-only restriction would
    block PR publishing and cleanup: a PR build uses `refs/pull/<number>/merge`,
    a merged PR close uses its base branch ref, and manual cleanup runs on
@@ -144,9 +151,8 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
    when configuring environment restrictions. Never put secrets in
    `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
 4. Manually follow Gitflow and review changes before pushing to `develop` or
-   `main`, including workflow, Wrangler and publishing-tool changes. Apply the
-   same review bar to both: a Worker Editor token available on `develop` can
-   also change production. GitHub does not enforce this policy; direct pushes
+   `main`, including workflow, Wrangler and publishing-tool changes. GitHub
+   does not enforce this policy; direct pushes
    can publish. Restrict the `preview` environment to `develop` and
    `production` to `main` if the GitHub plan supports it. Leave fork secrets
    disabled and avoid a second deploy trigger in Workers Builds. This workflow
