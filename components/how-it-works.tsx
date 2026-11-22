@@ -2,32 +2,18 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import { Upload, Settings2, Download } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 const steps = [
-  {
-    number: '1',
-    icon: Upload,
-    title: 'Drop a file.',
-    description: 'Drag a PDF or supported plain-text file into Anonymize.',
-  },
-  {
-    number: '2',
-    icon: Settings2,
-    title: 'Choose what to scrub.',
-    description:
-      'Names, addresses, account numbers, and entity categories — choose exact values or load a saved profile.',
-  },
-  {
-    number: '3',
-    icon: Download,
-    title: 'Save the clean copy.',
-    description:
-      'The original stays untouched. The new file rewrites successfully matched sensitive text; inspect it before sharing.',
-  },
+  { key: 'file', icon: Upload },
+  { key: 'options', icon: Settings2 },
+  { key: 'save', icon: Download },
 ]
 
 export function HowItWorks() {
+  const { t } = useTranslation()
   const reduceMotion = useReducedMotion()
+
   return (
     <section id="how-it-works" className="py-20 sm:py-28 bg-muted/40 border-y border-border">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -39,14 +25,14 @@ export function HowItWorks() {
           className="text-center mb-12"
         >
           <h2 className="font-[family-name:var(--font-inter-tight)] text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            How it works
+            {t('howItWorks.heading')}
           </h2>
         </motion.div>
 
         <div className="grid gap-8 md:grid-cols-3 md:gap-12">
           {steps.map((step, index) => (
             <motion.div
-              key={step.number}
+              key={step.key}
               initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -64,15 +50,15 @@ export function HowItWorks() {
                   <step.icon className="h-8 w-8 text-foreground" />
                 </div>
                 <div className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-signal text-ink text-sm font-bold">
-                  {step.number}
+                  {index + 1}
                 </div>
               </div>
 
               <h3 className="text-lg font-semibold text-foreground mb-2">
-                {step.title}
+                {t(`howItWorks.steps.${step.key}.title`)}
               </h3>
               <p className="text-sm leading-relaxed text-muted-foreground max-w-xs">
-                {step.description}
+                {t(`howItWorks.steps.${step.key}.description`)}
               </p>
             </motion.div>
           ))}

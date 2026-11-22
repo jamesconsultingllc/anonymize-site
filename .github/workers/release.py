@@ -130,6 +130,23 @@ def github_pull_request(number):
     ))
 
 
+def github_merge_parents(sha):
+    endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/git/commits/{sha}"
+    commit = json.loads(subprocess.check_output(
+        ["gh", "api", "--hostname", "github.com", endpoint],
+        text=True, timeout=15,
+        env={k: v for k, v in os.environ.items() if not k.startswith("CLOUDFLARE_")},
+    ))
+    parents = commit.get("parents")
+    if commit.get("sha") != sha or not isinstance(parents, list) or len(parents) != 2:
+        raise ValueError("Invalid tested pull request merge commit")
+    revisions = [parent.get("sha") if isinstance(parent, dict) else None for parent in parents]
+    if any(not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision)
+           for revision in revisions):
+        raise ValueError("Invalid tested pull request merge parents")
+    return revisions
+
+
 def has_open_pull_request(ref, repository=REPOSITORY, pull_requests=github_pull_requests):
     return any(
         pull.get("state") == "open"
@@ -161,7 +178,7 @@ def pull_context(pull, repository):
         if not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{40}", revision):
             raise ValueError("Invalid pull request revision")
     return {"number": number, "ref": ref, "head_sha": head["sha"],
-            "base_ref": f"refs/heads/{base['ref']}", "base_sha": base["sha"],
+            "base_ref": f"refs/heads/{base['ref']}",
             "trusted": (head.get("repo") or {}).get("full_name") == repository}
 
 
@@ -323,7 +340,8 @@ def has_merged_pull_request(ref, sha):
 
 def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wrangler,
            merged_pull_request=has_merged_pull_request, event_payload=None,
-           read_pull=github_pull_request, open_pull_request=has_open_pull_request):
+           read_pull=github_pull_request, open_pull_request=has_open_pull_request,
+           read_merge_parents=github_merge_parents):
     if event == "pull_request":
         if action != "upload" or not isinstance(event_payload, dict):
             raise ValueError("Pull requests can only upload their tested Preview")
@@ -336,8 +354,12 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
         if not isinstance(current, dict) or current.get("state") != "open" \
                 or current.get("merged_at") or pull_context(current, REPOSITORY) != snapshot:
             raise ValueError("Cannot publish: pull request closed or its head/base changed")
+        # GitHub's PR base.sha can be stale; the tested merge records the actual base.
+        base_sha, head_sha = read_merge_parents(sha)
+        if head_sha != snapshot["head_sha"]:
+            raise ValueError("Cannot publish: tested merge has a different pull request head")
         for target, expected in [(snapshot["ref"], snapshot["head_sha"]),
-                                 (snapshot["base_ref"], snapshot["base_sha"]),
+                                 (snapshot["base_ref"], base_sha),
                                  (f"refs/pull/{snapshot['number']}/merge", sha)]:
             if read_tip(target) != expected:
                 raise ValueError("Cannot publish: tested pull request merge is no longer current")

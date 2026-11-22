@@ -1,0 +1,49 @@
+Selecciona **Settings** para abrir **Engine & defaults**. Las opciones siguientes
+se guardan al cambiarlas; no hay un botón independiente para guardar Settings.
+Resuelve cualquier error mostrado en la página antes de confiar en un cambio.
+
+## Carpeta de salida
+
+En **Defaults**, busca **OUTPUT FOLDER** y selecciona **Choose folder...**
+(aparece con puntos suspensivos en la aplicación). Elige una carpeta accesible
+en la que puedas crear archivos.
+
+La opción predeterminada es una carpeta **Anonymize** dentro de la carpeta
+Documentos del sistema. Vuelve a **Workspace** y comprueba la ruta **OUTPUT**
+antes de ejecutar. Si una carpeta elegida anteriormente ya no existe, la
+aplicación vuelve a la ubicación predeterminada de Documentos.
+
+## Modo OCR
+
+OCR significa reconocimiento de texto en páginas escaneadas o con muchas imágenes.
+En **OCR MODE**, selecciona el modo que se solicitará para las siguientes ejecuciones:
+
+| Control | Comportamiento solicitado |
+|---|---|
+| **OFF** | Omite el OCR. Puede pasar por alto texto que solo esté en documentos escaneados. |
+| **AUTO** | Usa OCR en páginas con poco o ningún texto integrado. Es la opción predeterminada. |
+| **ALWAYS** | Solicita OCR en todas las páginas, lo que puede tardar más. |
+
+La aplicación de escritorio transmite esta selección al motor instalado. La
+disponibilidad y los resultados del OCR dependen del motor y del documento. Ningún
+modo garantiza la detección de todos los datos sensibles. Las opciones de OCR no
+permiten añadir archivos de imagen independientes a la cola de Workspace.
+
+## IA local opcional
+
+**LOCAL AI** está desactivada de forma predeterminada. Déjala desactivada para el
+proceso básico. Si ya tienes un servicio y un modelo de Ollama adecuados, actívala
+y selecciona o escribe la etiqueta del modelo en **OLLAMA MODEL**. La aplicación
+transmite el modelo y el host configurados al motor.
+
+La lista incluye sugerencias incluso cuando no se puede conectar con Ollama; ver
+un modelo en la lista no demuestra que esté instalado o listo. Seleccionar una
+etiqueta no confirma que se haya descargado el modelo. La fila `ollama` **OK** que
+se muestra es contenido de ejemplo, no una comprobación de estado en tiempo real.
+La pantalla actual no permite editar el host.
+
+La versión preliminar del motor limita la detección opcional mediante IA a un punto
+de conexión literal de retorno local. El host predeterminado es
+`http://localhost:11434`, que apunta a este equipo. Un modelo puede pasar por alto
+o clasificar mal contenido; siguen siendo necesarias las reglas deterministas y la
+revisión de resultados. Activa esta opción solo con una configuración de confianza.

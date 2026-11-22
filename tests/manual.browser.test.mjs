@@ -47,7 +47,13 @@ test('public exports support accessible direct loads, responsive tables, and key
       }).end(body)
     } catch (error) {
       if (error.code === 'ENOENT') {
-        response.writeHead(404).end('Not found')
+        try {
+          const body = await readFile(resolve(root, '404.html'))
+          response.writeHead(404, { 'Content-Type': 'text/html' }).end(body)
+        } catch (fallbackError) {
+          console.error('Static test server could not load 404 page:', fallbackError)
+          response.writeHead(500).end('Static test server failed')
+        }
       } else {
         console.error('Static test server failed:', error)
         response.writeHead(500).end('Static test server failed')
@@ -110,10 +116,16 @@ test('public exports support accessible direct loads, responsive tables, and key
 
     await page.goto(base)
     await page.getByRole('button', { name: 'Toggle theme' }).waitFor()
+    assert.match(await page.locator('.hero-subtitle-secondary').innerText(), /^Optional local AI via Ollama can suggest/)
+    assert.equal(await page.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
     await page.keyboard.press('Tab')
     assert.equal(await page.locator(':focus').getAttribute('href'), '#main-content')
     await page.keyboard.press('Tab')
+    assert.equal(await page.locator(':focus').getAttribute('href'), '/')
     await page.keyboard.press('Tab')
+    assert.equal(await page.locator(':focus').getAttribute('id'), 'language-select')
+    await page.keyboard.press('Tab')
+    assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'Toggle theme')
     await page.keyboard.press('Tab')
     assert.equal(await page.locator(':focus').getAttribute('href'), '/manual')
     await page.keyboard.press('Enter')
@@ -137,6 +149,91 @@ test('public exports support accessible direct loads, responsive tables, and key
       await page.waitForURL(`${base}${next}`)
       await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor()
     }
+
+    await page.locator('#language-select').selectOption('es')
+    await page.getByRole('heading', { level: 1, name: 'Manual de usuario', exact: true }).waitFor()
+    assert.equal(await page.locator('html').getAttribute('lang'), 'es')
+    await page.waitForFunction(() => document.title === 'Manual de usuario de escritorio | Anonymize')
+    await page.getByRole('link', { name: /Configuración/ }).click()
+    await page.waitForURL(`${base}/manual/settings`)
+    await page.getByRole('heading', { level: 1, name: 'Configuración', exact: true }).waitFor()
+    await page.waitForFunction(() => document.title === 'Configuración | Manual de usuario de Anonymize Desktop')
+    assert.equal(
+      await page.locator('meta[name="description"]').getAttribute('content'),
+      'Busca las preferencias de la aplicación y aprende qué controlan.',
+    )
+    assert.equal(
+      await page.locator('meta[property="og:title"]').getAttribute('content'),
+      'Configuración | Manual de usuario de Anonymize Desktop',
+    )
+    assert.equal(await page.locator('#chapter-optional-local-ai').textContent(), 'IA local opcional')
+    assert.equal(await page.getByRole('region', { name: 'Tabla de referencia' }).count(), 1)
+    await page.reload()
+    await page.getByRole('heading', { level: 1, name: 'Configuración', exact: true }).waitFor()
+    await page.locator('#language-select').selectOption('en')
+    await page.getByRole('heading', { level: 1, name: 'Settings', exact: true }).waitFor()
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+    await page.waitForFunction(() => document.title === 'Settings | Anonymize Desktop User Manual')
+
+    await page.locator('#language-select').selectOption('es')
+    const spanishTitles = [
+      'Manual de usuario', 'Primeros pasos', 'Perfiles', 'Configuración',
+      'Anonimizar archivos', 'Resultados e historial', 'Solución de problemas',
+    ]
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme })
+      for (const [index, route] of ['/manual', ...chapters.map((slug) => `/manual/${slug}`)].entries()) {
+        await page.goto(`${base}${route}`)
+        await page.getByRole('heading', { level: 1, name: spanishTitles[index], exact: true }).waitFor()
+        await page.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze()
+        assert.deepEqual(results.violations.map(({ id }) => id), [], `${theme} Spanish ${route} accessibility`)
+        for (const width of [320, 375, 768, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 900 })
+          assert.ok(await page.evaluate(() =>
+            document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+          ), `${theme} Spanish ${route} should not overflow at ${width}px`)
+        }
+      }
+    }
+    await page.locator('a[href="/manual/settings#chapter-optional-local-ai"]').click()
+    await page.waitForURL(`${base}/manual/settings#chapter-optional-local-ai`)
+    await page.getByRole('heading', { level: 2, name: 'IA local opcional' }).waitFor()
+    assert.equal(await page.locator('#chapter-optional-local-ai').textContent(), 'IA local opcional')
+
+    const spanishContext = await browser.newContext({ locale: 'es-ES' })
+    const spanishPage = await spanishContext.newPage()
+    await spanishPage.goto(base)
+    await spanishPage.waitForFunction(() => document.documentElement.lang === 'es')
+    assert.match(await spanishPage.locator('.hero-subtitle-secondary').innerText(), /^La IA local opcional mediante Ollama puede sugerir/)
+    assert.equal(await spanishPage.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
+    await spanishPage.goto(`${base}/manual/profiles`)
+    await spanishPage.getByRole('heading', { level: 1, name: 'Perfiles', exact: true }).waitFor()
+    assert.equal(await spanishPage.locator('html').getAttribute('lang'), 'es')
+    const missingResponse = await spanishPage.goto(`${base}/__ci_missing_route`)
+    assert.equal(missingResponse.status(), 404)
+    await spanishPage.getByRole('heading', { name: '404', exact: true }).waitFor()
+    await spanishPage.waitForFunction(() => document.documentElement.lang === 'es')
+    assert.equal(
+      await spanishPage.getByText('This page could not be found.', { exact: true })
+        .evaluate((element) => element.closest('[lang]')?.getAttribute('lang')),
+      'en',
+    )
+    assert.equal(await spanishPage.title(), '404: This page could not be found.')
+    for (const theme of ['light', 'dark']) {
+      await spanishPage.emulateMedia({ colorScheme: theme })
+      await spanishPage.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+      const results = await new AxeBuilder({ page: spanishPage })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze()
+      assert.deepEqual(results.violations.map(({ id }) => id), [], `${theme} 404 accessibility`)
+    }
+    await spanishPage.locator('#language-select').selectOption('en')
+    await spanishPage.waitForFunction(() => document.documentElement.lang === 'en')
+    assert.equal(await spanishPage.title(), '404: This page could not be found.')
+    await spanishContext.close()
     assert.deepEqual(errors, [], 'Pages should not raise JavaScript errors')
   } finally {
     await browser?.close()

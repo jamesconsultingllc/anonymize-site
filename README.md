@@ -17,6 +17,13 @@ npm run build   # static export to out/
 npm run test:manual # regression checks against that export
 ```
 
+## Languages
+
+The site supports English and Spanish on the same pages. On a visitor's first
+visit, it follows the browser language when Spanish is preferred; otherwise it
+uses English. The language selector overrides that choice and remembers the
+selection in the browser.
+
 ## Cloudflare Workers delivery
 
 There are two Workers: `anonymize` for production and `anonymize-dev` for

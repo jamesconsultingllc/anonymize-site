@@ -2,14 +2,10 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import { Badge } from '@/components/ui/badge'
-
-const copy = {
-  description:
-    'The engine is licensed under Apache-2.0. Detection is not guaranteed; review every processed file before sharing it.',
-  license: 'Apache-2.0 licensed',
-}
+import { useTranslation } from 'react-i18next'
 
 export function TrustStrip() {
+  const { t } = useTranslation()
   const reduceMotion = useReducedMotion()
   return (
     <section className="bg-ink py-12 sm:py-16">
@@ -23,7 +19,7 @@ export function TrustStrip() {
         >
           <div className="flex-1">
             <p className="text-base leading-relaxed text-white max-w-xl">
-              {copy.description}
+              {t('trustStrip.description')}
             </p>
           </div>
 
@@ -32,7 +28,7 @@ export function TrustStrip() {
               variant="outline"
               className="border-white/20 text-white/80 font-normal"
             >
-              {copy.license}
+              {t('trustStrip.license')}
             </Badge>
           </div>
         </motion.div>

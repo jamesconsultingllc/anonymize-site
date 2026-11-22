@@ -1,0 +1,170 @@
+{
+  "skipLink": "Skip to main content",
+  "header": {
+    "home": "Anonymize home",
+    "toggleTheme": "Toggle theme",
+    "language": "Language",
+    "english": "English",
+    "spanish": "Español",
+    "manual": "Manual"
+  },
+  "hero": {
+    "titleLine1": "Redaction that",
+    "titleLine2": "stays local",
+    "description": "Remove successfully matched names, SSNs, addresses, and account numbers from PDFs and plain text. Optional local OCR can process scans but may miss content. Runs entirely on your machine.",
+    "aiDescription": "Optional local AI via <strong>Ollama</strong> can suggest context-dependent PII candidates such as client names, case captions, and custom identifiers. Models can miss or misclassify content, so deterministic rules and output review remain required. The model runs on your hardware.",
+    "cta": "Read the user manual",
+    "caption": "Desktop preview. Not yet a production release.",
+    "mockup": {
+      "name": "Name:",
+      "ssn": "SSN:",
+      "addressShort": "Addr:",
+      "dear": "Dear",
+      "account": ", concerning your account #",
+      "and": "and",
+      "addressTo": "Address to",
+      "ssnExample": "SSN: XXX-XX-XXXX",
+      "or": "or",
+      "address": "Address:",
+      "sincerely": "Sincerely,",
+      "street": "1234 Main Street",
+      "city": "Anytown, XX XXXXX"
+    }
+  },
+  "features": {
+    "heading": "Why Anonymize?",
+    "items": {
+      "rewrites": {
+        "title": "Rewrites matched text.",
+        "description": "Matched PDF glyphs are removed and replacement text is written into a new file. Verify and inspect every result."
+      },
+      "local": {
+        "title": "Stays on your computer.",
+        "description": "Document processing stays local. We can't see your files because we never get them."
+      },
+      "formats": {
+        "title": "PDF & plain text.",
+        "description": "Process text PDFs and plain-text exports. Optional local OCR can analyze scanned pages but may miss content."
+      }
+    }
+  },
+  "howItWorks": {
+    "heading": "How it works",
+    "steps": {
+      "file": {
+        "title": "Drop a file.",
+        "description": "Drag a PDF or supported plain-text file into Anonymize."
+      },
+      "options": {
+        "title": "Choose what to scrub.",
+        "description": "Names, addresses, account numbers, and entity categories — choose exact values or load a saved profile."
+      },
+      "save": {
+        "title": "Save the clean copy.",
+        "description": "The original stays untouched. The new file rewrites successfully matched sensitive text; inspect it before sharing."
+      }
+    }
+  },
+  "trustStrip": {
+    "description": "The engine is licensed under Apache-2.0. Detection is not guaranteed; review every processed file before sharing it.",
+    "license": "Apache-2.0 licensed"
+  },
+  "faq": {
+    "heading": "Frequently asked questions",
+    "items": {
+      "files": {
+        "question": "Will my files leave my computer?",
+        "answer": "The engine processes document content locally. Optional AI detection is restricted to the loopback Ollama endpoint you configure; the current CLI does not send document content to a hosted service."
+      },
+      "redaction": {
+        "question": "How does PDF redaction work?",
+        "answer": "For text the engine successfully matches, it removes the original glyphs and writes replacement text into a new PDF instead of drawing an overlay. Detection is not guaranteed: unmatched text and raster images can remain, so run verification, inspect warnings, and review every output before sharing it."
+      },
+      "runtime": {
+        "question": "Do I need to install a separate runtime?",
+        "answer": "No. The desktop app and official CLI artifacts bundle the self-contained .NET engine, PDF dependencies, and Tesseract OCR data."
+      },
+      "comparison": {
+        "question": "What's the difference between this and Adobe Acrobat's redaction?",
+        "answer": "Adobe's \"Mark for Redaction\" tool can remove content when used correctly, while drawing rectangles or highlight annotations alone can leave underlying text recoverable. Anonymize rewrites successfully matched text instead of relying on a visual overlay; detection and output review remain separate responsibilities."
+      },
+      "scans": {
+        "question": "What about scanned PDFs (images of text)?",
+        "answer": "Official runtime packages bundle Tesseract and English language data for optional local OCR. OCR is probabilistic and can miss or misread content; inspect OCR warnings and review the rendered output before sharing it."
+      },
+      "production": {
+        "question": "Is Anonymize ready for production use?",
+        "answer": "Not yet. The current CLI, SDK, and runtime packages are development previews. Evaluate them with synthetic or non-sensitive data and verify every output before relying on it."
+      },
+      "try": {
+        "question": "How can I try the preview?",
+        "answer": "Build the .NET CLI from source or use matching development-preview client and runtime packages from the authenticated GitHub Packages feed. The repository README has the current commands and limitations."
+      },
+      "desktop": {
+        "question": "Is the desktop application available?",
+        "answer": "No public desktop release is available for purchase yet. The supported public preview in this repository is the .NET CLI, protocol, and SDK source."
+      }
+    }
+  },
+  "footer": {
+    "description": "Anonymize rewrites successfully matched personal information in PDFs and supported plain-text files. Document processing runs on your machine, but detection is not guaranteed and every output requires review. The open-source engine is currently a development preview under Apache-2.0, not a production release.",
+    "productHeading": "Product",
+    "companyHeading": "Company",
+    "links": {
+      "howItWorks": "How it works",
+      "faq": "FAQ",
+      "manual": "Manual",
+      "privacy": "Privacy",
+      "security": "Security",
+      "license": "License"
+    },
+    "copyright": "© 2026 James Consulting LLC. Engine licensed under Apache-2.0.",
+    "email": "Email hello@anonymize.app"
+  },
+  "privacy": {
+    "title": "Preview Privacy Notes",
+    "engine": "The open-source Anonymize engine performs redaction, OCR, and rule evaluation on your machine. The CLI does not include a hosted document-processing service. Optional AI detection is restricted to a literal loopback Ollama endpoint.",
+    "distributionHeading": "Preview distribution",
+    "distribution": "Development packages are hosted on GitHub Packages. Normal package-registry requests go to GitHub, but document names, contents, redaction results, and reverse maps are not sent as part of package restore.",
+    "telemetryHeading": "Telemetry",
+    "telemetry": "The current CLI has no product analytics or automatic crash-report upload. Application hosts that embed the SDK control their own logging and telemetry; review the host’s policy before processing sensitive data.",
+    "closing": "This preview is not a production release or a published desktop product.",
+    "questions": "Questions:"
+  },
+  "manual": {
+    "title": "Desktop User Manual | Anonymize",
+    "description": "Learn how to use the Anonymize Desktop preview.",
+    "chapterTitle": "{{chapter}} | Anonymize Desktop User Manual",
+    "badge": "Anonymize Desktop",
+    "heading": "User manual",
+    "introduction": "Learn how to set up a profile, run a job, and review your output in the current Desktop preview.",
+    "contents": "Table of contents",
+    "home": "Manual home",
+    "table": "Reference table",
+    "adjacentNavigation": "Adjacent chapters",
+    "previous": "Previous chapter",
+    "next": "Next chapter",
+    "chapterNavigation": "Manual chapters",
+    "chaptersHeading": "Chapters",
+    "chapters": {
+      "getting-started": { "title": "Getting started", "summary": "Get oriented in Anonymize Desktop and prepare for your first run." },
+      "profiles": { "title": "Profiles", "summary": "Create and save a profile with the original details to replace." },
+      "settings": { "title": "Settings", "summary": "Find the app preferences and learn what they control." },
+      "anonymizing-files": { "title": "Anonymizing files", "summary": "Select files and run an anonymization job." },
+      "results-and-history": { "title": "Results and history", "summary": "Review output files and find past runs." },
+      "troubleshooting": { "title": "Troubleshooting", "summary": "Understand common problems and find help." }
+    }
+  },
+  "metadata": {
+    "keywords": "redaction, PDF redaction, document privacy, remove personal information, GDPR, data privacy, secure documents",
+    "home": {
+      "title": "Anonymize Preview — Local document redaction",
+      "description": "Open-source preview for locally rewriting successfully matched personal information in PDFs and plain-text files. Not yet a production release.",
+      "openGraphDescription": "Open-source preview for local PDF and plain-text redaction. Not yet a production release."
+    },
+    "privacy": {
+      "title": "Preview Privacy Notes — Anonymize",
+      "description": "Privacy notes for the open-source Anonymize CLI and SDK preview."
+    }
+  }
+}

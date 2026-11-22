@@ -7,18 +7,20 @@ import { motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { HorizontalLockup } from '@/components/logos/HorizontalLockup'
-
-const copy = {
-  home: 'Anonymize home',
-  theme: 'Toggle theme',
-  manual: 'Manual',
-}
+import { useTranslation } from 'react-i18next'
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false)
   const [mounted, setMounted] = useState(false)
   const { resolvedTheme, setTheme } = useTheme()
+  const { t, i18n } = useTranslation()
   const reduceMotion = useReducedMotion()
+
+  const changeLanguage = (language: string) => {
+    void i18n.changeLanguage(language).then(() => {
+      i18n.services.languageDetector?.cacheUserLanguage(language, ['localStorage'])
+    })
+  }
 
   useEffect(() => {
     setMounted(true)
@@ -61,7 +63,7 @@ export function Header() {
       )}
 
       <div className="relative mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" aria-label={copy.home} className="flex min-h-11 min-w-11 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
+        <Link href="/" aria-label={t('header.home')} className="flex min-h-11 min-w-11 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
           {/* Light logo over the dark/navy header; default (dark) logo only on the scrolled-light header */}
           <HorizontalLockup
             variant={scrolled && !isDark ? 'default' : 'light'}
@@ -71,17 +73,33 @@ export function Header() {
         </Link>
 
         <div className="flex items-center gap-1 sm:gap-3">
+          <label htmlFor="language-select" className="sr-only">
+            {t('header.language')}
+          </label>
+          <select
+            id="language-select"
+            value={i18n.resolvedLanguage?.split('-')[0] ?? 'en'}
+            onChange={(event) => changeLanguage(event.target.value)}
+            className={`h-11 rounded-md border bg-transparent px-2 text-sm ${
+              scrolled && !isDark
+                ? 'border-ink/20 text-ink'
+                : 'border-white/20 text-white'
+            }`}
+          >
+            <option value="en" className="bg-background text-foreground">{t('header.english')}</option>
+            <option value="es" className="bg-background text-foreground">{t('header.spanish')}</option>
+          </select>
           {mounted && (
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setTheme(isDark ? 'light' : 'dark')}
-              aria-label={copy.theme}
-              className={
+              aria-label={t('header.toggleTheme')}
+              className={`size-11 ${
                 scrolled && !isDark
-                  ? 'size-11 text-ink/70 hover:text-ink hover:bg-ink/5'
-                  : 'size-11 text-white/70 hover:text-white hover:bg-white/10'
-              }
+                  ? 'text-ink/70 hover:text-ink hover:bg-ink/5'
+                  : 'text-white/70 hover:text-white hover:bg-white/10'
+              }`}
             >
               {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
@@ -90,7 +108,7 @@ export function Header() {
             asChild
             className="rounded-full bg-signal text-ink hover:bg-signal-hover font-semibold text-sm px-3 sm:px-6 h-11"
           >
-            <Link href="/manual">{copy.manual}</Link>
+            <Link href="/manual">{t('header.manual')}</Link>
           </Button>
         </div>
       </div>
