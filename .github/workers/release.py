@@ -11,9 +11,9 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 from uuid import UUID
 
-WORKER = "anonymize"
+PRODUCTION_WORKER = "anonymize"
+PREVIEW_WORKER = "anonymize-dev"
 DOMAIN = "james-consulting-llc.workers.dev"
-CUSTOM_DOMAIN = "anonymizedesktop.com"
 REPOSITORY = "jamesconsultingllc/anonymize-site"
 
 
@@ -31,11 +31,12 @@ def preview_name(ref, pr_number=None):
         if pr_number is not None:
             return f"pr-{pr_number}"
         raise ValueError("Reserved or empty branch cannot have a feature Preview")
-    slug = re.sub(r"[^a-z0-9-]+", "-", branch.lower()).strip("-")
-    slug = re.sub(r"-+", "-", slug)[:32].rstrip("-") or "branch"
     suffix = hashlib.sha256(branch.encode("utf-8")).hexdigest()[:12]
+    max_slug = 63 - len(f"feature--{suffix}-{PREVIEW_WORKER}")
+    slug = re.sub(r"[^a-z0-9-]+", "-", branch.lower()).strip("-")
+    slug = re.sub(r"-+", "-", slug)[:max_slug].rstrip("-") or "branch"
     name = f"feature-{slug}-{suffix}"
-    if len(f"{name}-{WORKER}") > 63:
+    if len(f"{name}-{PREVIEW_WORKER}") > 63:
         raise ValueError("Workers Preview name exceeds the DNS label limit")
     return name
 
@@ -50,7 +51,7 @@ def upload_args(event, ref, pr_number=None):
     if event != "push":
         raise ValueError("No Workers release path for this event/ref")
     if ref == "refs/heads/develop":
-        return ["preview", "--name", "develop", "--ignore-base-config"]
+        return ["versions", "upload", "--name", PREVIEW_WORKER]
     if ref == "refs/heads/main":
         return ["versions", "upload"]
     if ref.startswith("refs/heads/"):
@@ -216,8 +217,10 @@ def build_plan(event_name, event, repository, ref, sha, pull_requests=github_pul
 
 
 def run_wrangler(args):
-    if args[0] == "preview" and args[1:2] != ["delete"]:
-        args = [*args, "--json"]
+    if args[0] == "preview":
+        args = [*args, "--worker-name", PREVIEW_WORKER]
+        if args[1:2] != ["delete"]:
+            args = [*args, "--json"]
     subprocess.run([".github/workers/node_modules/.bin/wrangler", *args, "--config", "wrangler.json"],
                    check=True, env={k: v for k, v in os.environ.items() if k != "GH_TOKEN"})
 
@@ -228,7 +231,7 @@ def delete_preview(args):
     connection = http.client.HTTPSConnection("api.cloudflare.com", timeout=15)
     try:
         connection.request(
-            "GET", f"/client/v4/accounts/{account}/workers/workers/{WORKER}/previews/{quote(name, safe='')}",
+            "GET", f"/client/v4/accounts/{account}/workers/workers/{PREVIEW_WORKER}/previews/{quote(name, safe='')}",
             headers={"Authorization": f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"},
         )
         response = connection.getresponse()
@@ -345,10 +348,13 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
             or event_payload.get("repository", {}).get("full_name") != REPOSITORY):
         raise ValueError("Cannot publish: push ref or repository does not match this run")
     args = upload_args(event, ref)
-    if action == "promote" and event == "push" and ref == "refs/heads/main" and version:
+    if action == "promote" and event == "push" \
+            and ref in ("refs/heads/develop", "refs/heads/main") and version:
         args = ["versions", "deploy", f"{UUID(version)}@100%", "--yes"]
+        if ref == "refs/heads/develop":
+            args.extend(["--name", PREVIEW_WORKER])
     elif action != "upload":
-        raise ValueError("Only main may promote a verified version")
+        raise ValueError("Only develop or main may promote a verified version")
     # A GitHub re-run retains its original GITHUB_SHA. Look up the tip anew for each write.
     if not re.fullmatch(r"[a-f0-9]{40}", sha) or read_tip(ref) != sha:
         raise ValueError("Cannot publish: run revision is not the current trusted branch head")
@@ -367,27 +373,21 @@ def release_record(ref, records, event="push", pr_number=None):
     args = upload_args(event, ref, pr_number)
     is_preview = args[0] == "preview"
     kind = "preview" if is_preview else "version-upload"
-    matches = [r for r in records if r.get("type") == kind and r.get("worker_name") == WORKER]
+    worker = PREVIEW_WORKER if is_preview or ref == "refs/heads/develop" else PRODUCTION_WORKER
+    matches = [r for r in records if r.get("type") == kind and r.get("worker_name") == worker]
     if len(matches) != 1:
         raise ValueError("Missing or ambiguous Wrangler result for the expected Worker")
     record = matches[0]
     expected_name = args[2] if is_preview else None
-    if is_preview and expected_name == "develop" and record.get("preview_name") == expected_name:
-        suffixes = "|".join(map(re.escape, [f"{WORKER}.{DOMAIN}", f"develop.{CUSTOM_DOMAIN}"]))
-        for url in record.get("deployment_urls", []):
-            if (re.fullmatch(rf"https://[a-z0-9-]+-(?:{suffixes})", url)
-                    and url != f"https://develop-{WORKER}.{DOMAIN}"
-                    and url not in record.get("preview_urls", [])):
-                return url, ""
-    elif is_preview and record.get("preview_name") == expected_name:
-        suffix = re.escape(f"{WORKER}.{DOMAIN}")
+    if is_preview and record.get("preview_name") == expected_name:
+        suffix = re.escape(f"{worker}.{DOMAIN}")
         for url in record.get("deployment_urls", []):
             if (re.fullmatch(rf"https://[a-z0-9-]+-{suffix}", url)
                     and url not in record.get("preview_urls", [])):
                 return url, ""
-    elif not is_preview and ref == "refs/heads/main":
+    elif not is_preview and ref in ("refs/heads/develop", "refs/heads/main"):
         version = str(UUID(record["version_id"]))
-        if record.get("preview_url") == f"https://{version[:8]}-{WORKER}.{DOMAIN}":
+        if record.get("preview_url") == f"https://{version[:8]}-{worker}.{DOMAIN}":
             return record["preview_url"], version
     raise ValueError("Wrangler did not return an immutable deployment URL for the release")
 
