@@ -47,7 +47,13 @@ test('public exports support accessible direct loads, responsive tables, and key
       }).end(body)
     } catch (error) {
       if (error.code === 'ENOENT') {
-        response.writeHead(404).end('Not found')
+        try {
+          const body = await readFile(resolve(root, '404.html'))
+          response.writeHead(404, { 'Content-Type': 'text/html' }).end(body)
+        } catch (fallbackError) {
+          console.error('Static test server could not load 404 page:', fallbackError)
+          response.writeHead(500).end('Static test server failed')
+        }
       } else {
         console.error('Static test server failed:', error)
         response.writeHead(500).end('Static test server failed')
@@ -192,6 +198,7 @@ test('public exports support accessible direct loads, responsive tables, and key
     }
     await page.locator('a[href="/manual/settings#chapter-optional-local-ai"]').click()
     await page.waitForURL(`${base}/manual/settings#chapter-optional-local-ai`)
+    await page.getByRole('heading', { level: 2, name: 'IA local opcional' }).waitFor()
     assert.equal(await page.locator('#chapter-optional-local-ai').textContent(), 'IA local opcional')
 
     const spanishContext = await browser.newContext({ locale: 'es-ES' })
@@ -199,6 +206,14 @@ test('public exports support accessible direct loads, responsive tables, and key
     await spanishPage.goto(`${base}/manual/profiles`)
     await spanishPage.getByRole('heading', { level: 1, name: 'Perfiles', exact: true }).waitFor()
     assert.equal(await spanishPage.locator('html').getAttribute('lang'), 'es')
+    const missingResponse = await spanishPage.goto(`${base}/__ci_missing_route`)
+    assert.equal(missingResponse.status(), 404)
+    await spanishPage.getByRole('heading', { name: '404', exact: true }).waitFor()
+    await spanishPage.waitForFunction(() => document.documentElement.lang === 'es')
+    assert.equal(await spanishPage.title(), '404: This page could not be found.')
+    await spanishPage.locator('#language-select').selectOption('en')
+    await spanishPage.waitForFunction(() => document.documentElement.lang === 'en')
+    assert.equal(await spanishPage.title(), '404: This page could not be found.')
     await spanishContext.close()
     assert.deepEqual(errors, [], 'Pages should not raise JavaScript errors')
   } finally {

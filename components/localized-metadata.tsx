@@ -10,9 +10,15 @@ export function LocalizedMetadata() {
   const { t, i18n } = useTranslation()
 
   useEffect(() => {
-    const page = pathname === '/privacy' ? 'privacy' : 'home'
-    const manual = pathname === '/manual' || pathname === '/manual/'
-    const chapter = chapters.find(({ slug }) => pathname === `/manual/${slug}` || pathname === `/manual/${slug}/`)
+    // Static 404 exports can hydrate with the app router's root pathname.
+    const currentPath = window.location.pathname
+    const home = currentPath === '/'
+    const privacy = currentPath === '/privacy' || currentPath === '/privacy/'
+    const manual = currentPath === '/manual' || currentPath === '/manual/'
+    const chapter = chapters.find(({ slug }) => currentPath === `/manual/${slug}` || currentPath === `/manual/${slug}/`)
+    if (!home && !privacy && !manual && !chapter) return
+
+    const page = privacy ? 'privacy' : 'home'
     const title = chapter
       ? t('manual.chapterTitle', { chapter: t(`manual.chapters.${chapter.slug}.title`) })
       : manual ? t('manual.title') : t(`metadata.${page}.title`)

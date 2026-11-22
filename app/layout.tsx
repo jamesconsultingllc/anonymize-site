@@ -23,7 +23,6 @@ const interTight = Inter_Tight({
 })
 
 export const metadata: Metadata = {
-  title: en.metadata.home.title,
   description: en.metadata.home.description,
   generator: 'Next.js',
   keywords: en.metadata.keywords.split(', '),
