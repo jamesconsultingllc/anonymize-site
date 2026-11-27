@@ -5,6 +5,7 @@
 > read [`repos.md`](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/repos.md) and [`writing/product-claims.md`](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/writing/product-claims.md) before changing copy.
 > If you cloned the repos side by side, the same files are at `../anonymize-docs/`.
 > General engineering rules (vertical slices, security, observability) follow the engine repo's [root `AGENTS.md`](https://github.com/jamesconsultingllc/anonymize/blob/develop/AGENTS.md).
+> Before implementing a feature, identify which parts of Anonymize it affects and follow the [shared feature workflow](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/AGENTS.md#feature-workflow).
 
 > **Scope note (pre-launch).** This site is a small static-export landing page. Its `package.json` is intentionally minimal: framework + brand assets only. The package lists below describe the **target stack for future client projects in this org** (and for when this site grows beyond the landing page). Treat them as guidance, not as a checklist of things that must already be installed — add them when the corresponding capability is needed (forms → `react-hook-form` + `zod`; tests → `vitest`; etc.).
 
