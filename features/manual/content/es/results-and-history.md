@@ -39,8 +39,35 @@ reintento normalmente crea resultados adicionales numerados.
 El historial se muestra del más reciente al más antiguo, con 25 trabajos por
 página. Usa **Prev** y **Next** para buscar entradas anteriores.
 
+Para ver los trabajos de un solo perfil, elígelo en **Show jobs for**. La lista
+ofrece **All profiles** (la opción predeterminada), cada perfil que todavía
+existe, **Profiles that no longer exist** para los trabajos cuyo archivo de
+perfil se eliminó o se movió, y **No profile**. La paginación, el número de
+trabajos y **Delete jobs older than** siguen esa selección.
+
 Selecciona **Delete** en una fila, o **7d**, **30d** o **90d** junto a **Delete
-jobs older than**, y confirma con **Delete** o elige **Cancel**. Estas acciones
+jobs older than**, y confirma con **Delete** o elige **Cancel**. Para eliminar
+varios trabajos a la vez, marca la casilla al principio de cada fila, o
+selecciona **Select all** para seleccionar todos los trabajos que muestra el
+filtro, en todas las páginas; después selecciona **Delete selected** y confirma.
+**Clear selection** desmarca todos. Los trabajos en ejecución o en cola no se
+pueden seleccionar, y los botones por antigüedad no los eliminan. Estas acciones
 eliminan permanentemente registros del historial, **no archivos originales,
 archivos procesados ni perfiles**. Eliminar el historial no es un borrado seguro
 de los datos de los documentos.
+
+### Eliminar trabajos antiguos automáticamente
+
+En **Settings**, dentro de **JOB HISTORY**, **Delete jobs automatically after**
+puede ser **Never** (la opción predeterminada), **7 days**, **30 days**,
+**90 days** o **Custom**. Un valor predefinido se guarda al elegirlo. Con
+**Custom**, escribe un número entero de días entre 1 y 3650 y selecciona
+**Save**; no se guarda nada mientras escribes.
+
+Cuando está activada, los registros de trabajos más antiguos se eliminan al
+iniciar la aplicación y después cada hora mientras está abierta, y **RECENT
+JOBS** indica cuánto tiempo se conservan los trabajos. Los trabajos en ejecución
+o en cola nunca se eliminan automáticamente. Como con la eliminación manual,
+solo se eliminan registros del historial: los archivos originales, los archivos
+procesados y los perfiles se conservan. Si la opción no se puede leer, no se
+elimina nada automáticamente.
