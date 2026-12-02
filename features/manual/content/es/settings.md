@@ -29,6 +29,14 @@ disponibilidad y los resultados del OCR dependen del motor y del documento. Ning
 modo garantiza la detección de todos los datos sensibles. Las opciones de OCR no
 permiten añadir archivos de imagen independientes a la cola de Workspace.
 
+Si no se puede leer el modo de OCR guardado, no hay ningún modo seleccionado, las
+opciones no están disponibles y un mensaje debajo de ellas lo indica; vuelve a
+abrir Settings para intentarlo de nuevo. Si el modo guardado no es uno que la
+aplicación reconozca, la aplicación no supone **AUTO**: no hay ningún modo
+seleccionado y las ejecuciones se detienen antes de procesar hasta que elijas
+**OFF**, **AUTO** o **ALWAYS**. Una ejecución que no puede leer un modo de OCR
+válido se detiene antes de iniciar el motor y no escribe ningún resultado.
+
 ## IA local opcional
 
 **LOCAL AI** está desactivada de forma predeterminada. Déjala desactivada para el
