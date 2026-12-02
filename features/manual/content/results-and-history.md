@@ -38,7 +38,30 @@ numbered outputs when previous outputs remain in the destination.
 History is shown newest first, with 25 jobs per page. Use **Prev** and **Next**
 to find older entries.
 
+To see one profile's jobs, choose it in **Show jobs for**. The list offers
+**All profiles** (the default), each profile that still exists, **Profiles that
+no longer exist** for jobs whose profile file was deleted or moved, and **No
+profile**. Paging, the job count, and **Delete jobs older than** follow that
+choice.
+
 Select a row's **Delete**, or a **7d**, **30d**, or **90d** button beside
 **Delete jobs older than**, then confirm **Delete** or choose **Cancel**.
+To delete several jobs at once, check the box at the start of each row, or
+select **Select all** to select every job the filter shows, on every page, then
+select **Delete selected** and confirm. **Clear selection** unchecks them all.
+Running and queued jobs can't be selected, and the age buttons leave them alone.
 These actions permanently remove history records, **not source files, processed
 files, or profiles**. History deletion is not secure erasure of document data.
+
+### Delete old jobs automatically
+
+In **Settings**, under **JOB HISTORY**, **Delete jobs automatically after** can
+be **Never** (the default), **7 days**, **30 days**, **90 days**, or **Custom**.
+A preset is saved when you choose it. For **Custom**, enter a whole number of
+days from 1 to 3650 and select **Save**; nothing is saved while you type.
+
+When it's on, older job records are deleted when the app starts and then every
+hour while it's open, and **RECENT JOBS** says how long jobs are kept. Running
+and queued jobs are never deleted automatically. As with a manual delete, only
+history records are removed: source files, processed files, and profiles stay
+on disk. If the setting can't be read, nothing is deleted automatically.
