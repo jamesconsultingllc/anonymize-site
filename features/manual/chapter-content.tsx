@@ -15,6 +15,7 @@ const spanishHeadingIds: Record<string, string> = {
   'chapter-carpeta-de-salida': 'chapter-output-folder',
   'chapter-modo-ocr': 'chapter-ocr-mode',
   'chapter-ia-local-opcional': 'chapter-optional-local-ai',
+  'chapter-exportar-diagnósticos': 'chapter-export-diagnostics',
   'chapter-reintentar-un-trabajo-u-ordenar-el-historial': 'chapter-retry-a-job-or-tidy-history',
   'chapter-privacidad-y-limitaciones-actuales': 'chapter-privacy-and-current-limitations',
 }

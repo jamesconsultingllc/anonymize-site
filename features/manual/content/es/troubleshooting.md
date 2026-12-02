@@ -19,7 +19,10 @@ registrados como completos. No consideres que los resultados parciales están
 revisados o son seguros.
 
 Al pedir ayuda, proporciona las versiones de la aplicación y del motor y una
-descripción del problema cuando estén disponibles. Revisa las capturas y los
+descripción del problema cuando estén disponibles. **Export diagnostics...** en
+Settings guarda ambas versiones y el registro de eventos de la aplicación en un zip
+sin tus archivos, valores ni rutas de carpetas; consulta
+[Settings](/manual/settings#chapter-export-diagnostics). Revisa las capturas y los
 mensajes de error para detectar nombres de archivo o rutas confidenciales antes
 de compartirlos. No envíes documentos o perfiles sensibles salvo que lo permita
 un acuerdo de soporte aprobado.

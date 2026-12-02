@@ -18,7 +18,9 @@ buttons are absent: an interrupted operation may leave files that were not
 recorded as complete. Do not treat partial output as reviewed or safe.
 
 When asking for help, provide the app/engine versions and a description of the
-problem where available. Review screenshots and error messages for confidential
+problem where available. **Export diagnostics...** in Settings saves both versions
+and the app's event log as a zip without your files, values or folder paths; see
+[Settings](/manual/settings#chapter-export-diagnostics). Review screenshots and error messages for confidential
 filenames or paths before sharing them. Do not send sensitive documents or
 profiles unless an approved support arrangement permits it.
 
