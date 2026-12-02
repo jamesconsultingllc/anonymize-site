@@ -65,7 +65,8 @@ suspensivos). Elige dónde guardar el zip; el nombre sugerido es
   que la aplicación no escriba, y cada línea que se conserva se reconstruye a
   partir de su código de evento, nivel y hora.
 - `about.json`: las versiones de la aplicación, el motor, el sistema operativo y
-  .NET, cuándo exportaste y cuántas líneas se omitieron. No contiene rutas de
+  .NET, cuándo exportaste, cuántas líneas se omitieron y cuántos archivos eran
+  demasiado grandes para leerlos enteros. No contiene rutas de
   carpetas, nombre de usuario ni nombre del equipo.
 
 No se envía nada a ningún sitio; tú eliges quién recibe el zip. Si cancelas, no se

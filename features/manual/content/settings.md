@@ -63,7 +63,8 @@ app). Choose where to save the zip; the suggested name is
   before it's saved: a line the app doesn't write is left out, and every line
   kept is rebuilt from its event code, level and time.
 - `about.json`: the app, engine, operating system and .NET versions, when you
-  exported, and how many lines were left out. It holds no folder paths, user
+  exported, how many lines were left out and how many files were too large to
+  read in full. It holds no folder paths, user
   name or computer name.
 
 Nothing is sent anywhere; you choose who gets the zip. If you cancel, nothing is
