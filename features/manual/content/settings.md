@@ -29,6 +29,13 @@ results depend on that engine and the document. No mode guarantees detection of
 every sensitive item. OCR settings do not make standalone image files eligible
 for the Workspace queue.
 
+If the saved OCR mode can't be read, no mode is selected, the options are
+unavailable and a message under them says so; reopen Settings to try again. If
+the saved mode isn't one the app recognizes, the app doesn't assume **AUTO**: no
+mode is selected and runs stop before processing until you choose **OFF**,
+**AUTO** or **ALWAYS**. A run that can't read a valid OCR mode stops before the
+engine starts and writes no output.
+
 ## Optional Local AI
 
 **LOCAL AI** is disabled by default. Leave it disabled for the basic workflow.
