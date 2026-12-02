@@ -47,3 +47,27 @@ de conexión literal de retorno local. El host predeterminado es
 `http://localhost:11434`, que apunta a este equipo. Un modelo puede pasar por alto
 o clasificar mal contenido; siguen siendo necesarias las reglas deterministas y la
 revisión de resultados. Activa esta opción solo con una configuración de confianza.
+
+## Exportar diagnósticos
+
+La aplicación guarda en este equipo un registro breve de lo que ha pasado, como
+un perfil omitido o un inicio de sesión en GitHub Copilot. Contiene códigos de
+evento y horas, nunca tus archivos, valores, nombres ni carpetas. Guarda hasta
+cinco archivos de 1 MiB y borra el más antiguo cuando necesita espacio.
+
+Si el soporte te lo pide, abre **Settings**, ve a **DIAGNOSTICS** al final de la
+página y selecciona **Export diagnostics...** (en la aplicación aparece con puntos
+suspensivos). Elige dónde guardar el zip; el nombre sugerido es
+`anonymize-diagnostics-<fecha>.zip`. El zip contiene:
+
+- `desktop.log`: todos los eventos registrados, del más antiguo al más reciente.
+  Cada línea se vuelve a comprobar antes de guardarla: se omite cualquier línea
+  que la aplicación no escriba, y cada línea que se conserva se reconstruye a
+  partir de su código de evento, nivel y hora.
+- `about.json`: las versiones de la aplicación, el motor, el sistema operativo y
+  .NET, cuándo exportaste y cuántas líneas se omitieron. No contiene rutas de
+  carpetas, nombre de usuario ni nombre del equipo.
+
+No se envía nada a ningún sitio; tú eliges quién recibe el zip. Si cancelas, no se
+escribe nada. Si el zip no se puede guardar en esa ubicación, la tarjeta lo indica
+y no deja ningún archivo a medias; elige otra carpeta y vuelve a intentarlo.

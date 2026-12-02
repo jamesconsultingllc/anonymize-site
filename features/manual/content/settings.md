@@ -46,3 +46,26 @@ The engine preview restricts optional AI detection to a literal loopback endpoin
 The default host is `http://localhost:11434`, which points to this computer.
 A model can miss or misclassify content; deterministic rules and output review
 remain required. Only enable this option with a configuration you trust.
+
+## Export diagnostics
+
+The app keeps a short log on this computer of what happened, such as a skipped
+profile or a GitHub Copilot sign-in. It holds event codes and times, never your
+files, values, names or folders. It keeps up to five files of 1 MiB each and
+deletes the oldest when it needs room.
+
+If support asks for it, open **Settings**, go to **DIAGNOSTICS** at the bottom of
+the page and select **Export diagnostics...** (shown with an ellipsis in the
+app). Choose where to save the zip; the suggested name is
+`anonymize-diagnostics-<date>.zip`. The zip holds:
+
+- `desktop.log`: every logged event, oldest first. Each line is checked again
+  before it's saved: a line the app doesn't write is left out, and every line
+  kept is rebuilt from its event code, level and time.
+- `about.json`: the app, engine, operating system and .NET versions, when you
+  exported, and how many lines were left out. It holds no folder paths, user
+  name or computer name.
+
+Nothing is sent anywhere; you choose who gets the zip. If you cancel, nothing is
+written. If the zip can't be saved there, the card says so and leaves no partial
+file; choose another folder and try again.
