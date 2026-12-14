@@ -59,20 +59,27 @@ direct push can publish.
 Checks for trusted pushes to any branch, including feature branches, and
 same-repository PRs targeting `develop` or `main` use the organization's
 self-hosted Linux runner; fork PRs use GitHub-hosted runners. Publishing and
-merged-Preview cleanup use fresh GitHub-hosted runners.
+merged-Preview cleanup use the same self-hosted Linux runner (AB#1106): their
+job conditions admit only this repository's own pushes, PRs and `develop`
+dispatches, so no fork or other repository reaches them.
 
 The routing expression is not a security boundary against a PR that changes the
 workflow itself. Keep this repository private, forking disabled, and the runner
 group restricted to trusted repositories and workflows. Before allowing
 untrusted forks or making the repository public, move these jobs to hosted or
 appropriately isolated ephemeral runners. A persistent runner that executes
-same-repository PR code can be compromised and influence later build artifacts;
-the hosted publishing job does not eliminate that risk.
+same-repository PR code can be compromised and influence later build artifacts.
+Because publishing now runs on that persistent runner too, such a compromise
+could also read the Cloudflare token while a publish job runs. Keep
+`CLOUDFLARE_API_TOKEN` scoped to Workers deployment on this account only, and
+rotate it if the runner is suspected of compromise. The publish job still
+runs no site build code: it uses a clean sparse checkout of the trusted
+publishing tools and the tested artifact.
 
 | Event | Result when `WORKERS_DEPLOY_ENABLED=true` and checks pass |
 | --- | --- |
 | Same-repository PR into `develop` or `main` | Validate the proposed merge and publish its exact `tested-site-*` artifact to the branch Preview. A PR whose head is `develop` or `main` uses an isolated `pr-<number>` Preview, never the shared dev deployment or production. |
-| Fork PR into `develop` or `main` | Validate the proposed merge and retain a downloadable artifact. No Cloudflare credentials or hosted publish. |
+| Fork PR into `develop` or `main` | Validate the proposed merge and retain a downloadable artifact. No Cloudflare credentials or publish. |
 | `develop` push | Upload a version to `anonymize-dev`, smoke-test its immutable Version URL, deploy that exact version to 100%, then check `https://develop.anonymizedesktop.com`. The production Worker is untouched. |
 | `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
 | Other branch push with a covering open PR | Skip claims, audit, build and publish; the PR run owns validation and its Preview. |
@@ -108,8 +115,8 @@ tested, while the stable Preview URL continues to point to the latest branch
 deployment. Feature Preview uploads never run the production promotion step.
 With this workflow version, an already-merged feature branch revision cannot
 recreate its Preview on a rerun; a newer branch revision is needed. Its cleanup
-job is serialized with its publishing job for that branch and uses a fresh
-GitHub-hosted runner. If the branch advances or another open PR still uses it,
+job is serialized with its publishing job for that branch and uses the
+self-hosted Linux runner. If the branch advances or another open PR still uses it,
 cleanup skips rather than deleting a Preview that may be in use.
 Older workflow reruns retain their original publishing code and may lack these
 guards. Do not rerun an older feature publisher during or after cleanup: it can

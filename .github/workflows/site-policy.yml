@@ -129,7 +129,9 @@ jobs:
         github.event.pull_request.head.repo.full_name == github.repository &&
         (github.base_ref == 'develop' || github.base_ref == 'main') &&
         startsWith(github.ref, 'refs/pull/')))
-    runs-on: ubuntu-24.04
+    # The job condition admits only this repository's own pushes and PRs, so it uses the
+    # organization's self-hosted Linux runner rather than a GitHub-hosted one (AB#1106).
+    runs-on: [self-hosted, Linux, X64, orbstack, ubuntu-22.04]
     timeout-minutes: 10
     concurrency:
       # Match cleanup's group so Preview deletion cannot race a branch publish.
@@ -140,7 +142,7 @@ jobs:
       WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/deployment.jsonl
       RELEASE_REF: ${{ needs.plan.outputs.ref }}
     steps:
-      # Fresh runner; only trusted publishing tools, never site build code.
+      # Clean sparse checkout; only trusted publishing tools, never site build code.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
@@ -206,7 +208,8 @@ jobs:
          inputs.cleanup_pr != '' &&
          inputs.cleanup_ref != '')
       )
-    runs-on: ubuntu-24.04
+    # Same-repository merges and develop dispatches only, so the self-hosted Linux runner (AB#1106).
+    runs-on: [self-hosted, Linux, X64, orbstack, ubuntu-22.04]
     timeout-minutes: 10
     environment: feature-preview
     concurrency:
