@@ -18,11 +18,26 @@ Documents location.
 OCR means recognizing text in scanned or image-heavy pages. Under **OCR MODE**,
 select the mode to request for subsequent runs:
 
+The selector behavior described here is in the Desktop preview and is not yet
+part of a released version.
+
 | Control | Requested behavior |
 |---|---|
 | **OFF** | Skip OCR. Text present only in scans may be missed. |
 | **AUTO** | Use OCR on pages with sparse or missing embedded text. This is the default. |
 | **ALWAYS** | Request OCR on every page, which can take longer. |
+
+Press **Tab** to enter the selector with the selected mode focused. Use the
+arrow keys to move keyboard focus between options, then press **Space** to
+select the focused mode. The filled radio indicator shows the selected mode;
+the separate outline shows keyboard focus. Screen readers expose the options
+as radio buttons with their selected state.
+
+Your choice is saved automatically and restored when you reopen Settings or
+restart the app. It applies to the next run you start, including a run started
+while the choice is still saving; earlier outputs do not change. If saving
+fails, the selector returns to the last saved mode and shows an error. Check
+that the app can write its settings, then try selecting the mode again.
 
 The desktop forwards this choice to the installed engine. OCR availability and
 results depend on that engine and the document. No mode guarantees detection of
@@ -35,6 +50,8 @@ the saved mode isn't one the app recognizes, the app doesn't assume **AUTO**: no
 mode is selected and runs stop before processing until you choose **OFF**,
 **AUTO** or **ALWAYS**. A run that can't read a valid OCR mode stops before the
 engine starts and writes no output.
+If the app can't read the saved mode, check that it can read its settings and
+reopen Settings to try again.
 
 ## Optional Local AI
 

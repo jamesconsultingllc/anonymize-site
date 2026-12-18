@@ -18,11 +18,28 @@ aplicación vuelve a la ubicación predeterminada de Documentos.
 OCR significa reconocimiento de texto en páginas escaneadas o con muchas imágenes.
 En **OCR MODE**, selecciona el modo que se solicitará para las siguientes ejecuciones:
 
+El comportamiento del selector que se describe aquí está en la versión
+preliminar de Desktop y aún no forma parte de una versión publicada.
+
 | Control | Comportamiento solicitado |
 |---|---|
 | **OFF** | Omite el OCR. Puede pasar por alto texto que solo esté en documentos escaneados. |
 | **AUTO** | Usa OCR en páginas con poco o ningún texto integrado. Es la opción predeterminada. |
 | **ALWAYS** | Solicita OCR en todas las páginas, lo que puede tardar más. |
+
+Pulsa **Tab** para entrar en el selector con el modo seleccionado enfocado. Usa
+las flechas para mover el foco del teclado entre las opciones y pulsa
+**Espacio** para seleccionar el modo enfocado. El indicador de radio relleno
+muestra el modo seleccionado; el contorno independiente muestra el foco del
+teclado. Los lectores de pantalla exponen las opciones como botones de opción
+con su estado de selección.
+
+La selección se guarda automáticamente y se restaura al volver a abrir Settings
+o reiniciar la aplicación. Se aplica a la siguiente ejecución que inicies,
+incluso si la inicias mientras se guarda la selección; no cambia resultados
+anteriores. Si no se puede guardar, el selector vuelve al último modo guardado
+y muestra un error. Comprueba que la aplicación pueda escribir sus opciones y
+vuelve a seleccionar el modo.
 
 La aplicación de escritorio transmite esta selección al motor instalado. La
 disponibilidad y los resultados del OCR dependen del motor y del documento. Ningún
@@ -36,6 +53,8 @@ aplicación reconozca, la aplicación no supone **AUTO**: no hay ningún modo
 seleccionado y las ejecuciones se detienen antes de procesar hasta que elijas
 **OFF**, **AUTO** o **ALWAYS**. Una ejecución que no puede leer un modo de OCR
 válido se detiene antes de iniciar el motor y no escribe ningún resultado.
+Si la aplicación no puede leer el modo guardado, comprueba que pueda leer sus
+opciones y vuelve a abrir Settings para intentarlo de nuevo.
 
 ## IA local opcional
 
