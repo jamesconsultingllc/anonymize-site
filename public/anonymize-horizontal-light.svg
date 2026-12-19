@@ -1,37 +1,9 @@
-<svg width="300" height="80" viewBox="0 0 300 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Shield -->
-  <path d="M40 10L15 22V38C15 54 27.5 67.5 40 72.5C52.5 67.5 65 54 65 38V22L40 10Z" fill="#E8ECF1"/>
-  <!-- Shield highlight -->
-  <path d="M40 10L17 21V38C17 52.5 28.5 65 40 70V10Z" fill="url(#highlight1)" opacity="0.15"/>
-
-  <!-- Document -->
-  <rect x="28" y="24" width="24" height="32" rx="1.5" fill="#1B2735"/>
-  <!-- Document fold -->
-  <path d="M48 24L52 28V24H48Z" fill="#1B2735" opacity="0.7"/>
-  <path d="M48 24L52 28L48 28V24Z" fill="#2A3744" opacity="0.5"/>
-
-  <!-- Text lines above redaction -->
-  <line x1="32" y1="30" x2="44" y2="30" stroke="#2A3744" stroke-width="1.5" stroke-linecap="round"/>
-  <line x1="32" y1="34" x2="46" y2="34" stroke="#2A3744" stroke-width="1.5" stroke-linecap="round"/>
-
-  <!-- Redaction bar -->
-  <rect x="28" y="39" width="24" height="8" rx="4" fill="#3DD68C"/>
-
-  <!-- Redacted text marks -->
-  <line x1="32" y1="43" x2="38" y2="43" stroke="#0B1B2B" stroke-width="2" stroke-linecap="round"/>
-  <line x1="42" y1="43" x2="48" y2="43" stroke="#0B1B2B" stroke-width="2" stroke-linecap="round"/>
-
-  <!-- Text lines below redaction -->
-  <line x1="32" y1="50" x2="48" y2="50" stroke="#2A3744" stroke-width="1.5" stroke-linecap="round"/>
-  <line x1="32" y1="54" x2="42" y2="54" stroke="#2A3744" stroke-width="1.5" stroke-linecap="round"/>
-
-  <!-- Wordmark -->
-  <text x="80" y="48" font-family="'Inter Tight', sans-serif" font-size="28" font-weight="700" letter-spacing="-0.5" fill="#E8ECF1">Anonymize</text>
-
-  <defs>
-    <linearGradient id="highlight1" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="white"/>
-      <stop offset="100%" stop-color="white" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
+<svg width="152" height="40" viewBox="0 0 152 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Anonymize</title>
+  <!-- Redacted A stands in for the first letter; its height is 0.72 x the type size -->
+  <g transform="translate(0.775 9.840) scale(0.38769)">
+    <path d="M21 0h14l21 52H43.5L28 13.5 12.5 52H0z" fill="#E8ECF1"/>
+    <rect x="-2" y="29" width="60" height="10" rx="2.5" fill="#3DD68C"/>
+  </g>
+  <text x="23.76" y="30" font-family="'Inter Tight', sans-serif" font-size="28" font-weight="700" letter-spacing="-0.28" fill="#E8ECF1">nonymize</text>
 </svg>

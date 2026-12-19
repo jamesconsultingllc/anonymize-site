@@ -14,10 +14,10 @@ const routes = ['index', 'privacy', 'manual', ...chapters.map((slug) => `manual/
 const page = (route) => readFile(new URL(`../out/${route}.html`, import.meta.url), 'utf8')
 const chapterLink = (slug) => `href="/manual/${slug}"`
 
-test('every public page uses the selected shield and a branded Apple touch icon', async () => {
-  const shield = await readFile(new URL('../public/anonymize-mark-dark.svg', import.meta.url))
-  const exportedShield = await readFile(new URL('../out/anonymize-mark-dark.svg', import.meta.url))
-  assert.deepEqual(exportedShield, shield)
+test('every public page uses the redacted A mark and a branded Apple touch icon', async () => {
+  const mark = await readFile(new URL('../public/anonymize-mark-dark.svg', import.meta.url))
+  const exportedMark = await readFile(new URL('../out/anonymize-mark-dark.svg', import.meta.url))
+  assert.deepEqual(exportedMark, mark)
   const apple = await readFile(new URL('../out/anonymize-apple-icon.png', import.meta.url))
   assert.equal(apple.readUInt32BE(16), 180)
   assert.equal(apple.readUInt32BE(20), 180)
