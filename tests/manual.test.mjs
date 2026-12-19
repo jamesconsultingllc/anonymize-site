@@ -79,3 +79,16 @@ test('reference tables are keyboard-accessible and the Local AI cross-reference 
   assert.match(troubleshooting, /href="\/manual\/settings#chapter-optional-local-ai"/)
   assert.match(settings, /<h2 id="chapter-optional-local-ai">Optional Local AI<\/h2>/)
 })
+
+test('exported lockup SVGs outline their lettering so they render without Inter Tight', async () => {
+  for (const theme of ['dark', 'light']) {
+    const name = `anonymize-horizontal-${theme}.svg`
+    for (const dir of ['public', 'out']) {
+      const svg = await readFile(new URL(`../${dir}/${name}`, import.meta.url), 'utf8')
+      assert.doesNotMatch(svg, /<text\b/, `${dir}/${name} must not use live text`)
+      assert.doesNotMatch(svg, /font-family/, `${dir}/${name} must not depend on a font`)
+      assert.match(svg, /<title>Anonymize<\/title>/)
+      assert.match(svg, /role="img"/)
+    }
+  }
+})
