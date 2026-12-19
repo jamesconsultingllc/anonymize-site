@@ -14,16 +14,18 @@ const routes = ['index', 'privacy', 'manual', ...chapters.map((slug) => `manual/
 const page = (route) => readFile(new URL(`../out/${route}.html`, import.meta.url), 'utf8')
 const chapterLink = (slug) => `href="/manual/${slug}"`
 
-test('every public page uses the redacted A mark and a branded Apple touch icon', async () => {
-  const mark = await readFile(new URL('../public/anonymize-mark-dark.svg', import.meta.url))
-  const exportedMark = await readFile(new URL('../out/anonymize-mark-dark.svg', import.meta.url))
-  assert.deepEqual(exportedMark, mark)
+test('every public page uses the theme-aware redacted A favicon and a branded Apple touch icon', async () => {
+  const favicon = await readFile(new URL('../public/anonymize-favicon.svg', import.meta.url), 'utf8')
+  const exportedFavicon = await readFile(new URL('../out/anonymize-favicon.svg', import.meta.url), 'utf8')
+  assert.equal(exportedFavicon, favicon)
+  // The A must switch color on dark browser themes, or it disappears on a dark tab.
+  assert.match(favicon, /@media \(prefers-color-scheme: dark\)/)
   const apple = await readFile(new URL('../out/anonymize-apple-icon.png', import.meta.url))
   assert.equal(apple.readUInt32BE(16), 180)
   assert.equal(apple.readUInt32BE(20), 180)
   for (const route of routes) {
     const html = await page(route)
-    assert.match(html, /<link\b[^>]*rel="icon"[^>]*href="\/anonymize-mark-dark\.svg"/)
+    assert.match(html, /<link\b[^>]*rel="icon"[^>]*href="\/anonymize-favicon\.svg"/)
     assert.match(html, /<link\b[^>]*rel="apple-touch-icon"[^>]*href="\/anonymize-apple-icon\.png"/)
   }
 })

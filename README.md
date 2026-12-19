@@ -204,7 +204,9 @@ A timeout alone is not evidence to roll back.
   are in
   [`anonymize-docs/brand/exports/`](https://github.com/jamesconsultingllc/anonymize-docs/tree/develop/brand/exports).
   When those change, update the copies here.
-  The browser favicon uses the redacted A mark, `public/anonymize-mark-dark.svg`.
+  The browser favicon is `public/anonymize-favicon.svg`, the redacted A with an
+  ink A on light browser themes and a light A on dark ones, so it stays visible
+  on both.
   `public/anonymize-apple-icon.png` is a 180x180 raster of
   `public/anonymize-mark-dark.svg` on the light brand background; regenerate it
   when that mark changes.
