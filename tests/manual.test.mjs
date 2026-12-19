@@ -92,3 +92,28 @@ test('exported lockup SVGs outline their lettering so they render without Inter 
     }
   }
 })
+
+test('the header and footer wordmark is outlined artwork with an accessible name and no live lettering', async () => {
+  const html = await page('index')
+  const marks = [...html.matchAll(/<svg\b[^>]*aria-label="Anonymize"[^>]*role="img"[^>]*>[\s\S]*?<\/svg>|<svg\b[^>]*role="img"[^>]*aria-label="Anonymize"[^>]*>[\s\S]*?<\/svg>/g)]
+    .map((match) => match[0])
+    .filter((svg) => svg.includes('viewBox="0 0 152 40"'))
+  // One lockup in the header and one in the footer.
+  assert.ok(marks.length >= 2, `expected the header and footer wordmarks, found ${marks.length}`)
+  for (const svg of marks) {
+    assert.doesNotMatch(svg, /<text\b/)
+    assert.doesNotMatch(svg.replace(/aria-label="Anonymize"/, ''), /nonymize/i)
+    assert.doesNotMatch(svg, /font-family|fontFamily/i)
+    assert.match(svg, /<path\b[^>]*\bd="M[^"]{500,}"/)
+    assert.match(svg, /fill="#1F8A57"/)
+    assert.match(svg, /width:\s*5\.4286em/)
+  }
+})
+
+test('the logo green is one colour in every logo asset', async () => {
+  for (const name of ['favicon', 'horizontal-dark', 'horizontal-light', 'mark-dark', 'mark-light']) {
+    const svg = await readFile(new URL(`../public/anonymize-${name}.svg`, import.meta.url), 'utf8')
+    assert.match(svg, /<rect[^>]*fill="#1F8A57"/)
+    assert.doesNotMatch(svg, /3DD68C/i)
+  }
+})

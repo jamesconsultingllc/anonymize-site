@@ -10,7 +10,7 @@ interface RedactedAMarkProps {
 }
 
 const letterFill = { default: '#0B1B2B', light: '#E8ECF1', mono: '#0B1B2B' } as const
-const barFill = { default: '#3DD68C', light: '#3DD68C', mono: '#0B1B2B' } as const
+const barFill = { default: '#1F8A57', light: '#1F8A57', mono: '#0B1B2B' } as const
 
 /** The redacted A: a capital A with a green redaction bar across it. */
 export function RedactedAMark({

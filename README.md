@@ -212,9 +212,10 @@ A timeout alone is not evidence to roll back.
   graphic under 1.4.11):
   - Ink A `#0B1B2B` on a white tab: 17.4:1.
   - Light A `#E8ECF1` on a dark tab `#202124`: 13.6:1.
-  - Green bar `#3DD68C` on a dark tab: 8.6:1.
-  - Green bar on a white tab: 1.9:1. This is below 3:1. The A carries the
-    shape on light tabs, and the bar is an accent.
+  - Green bar `#1F8A57` on a white tab: 4.35:1.
+  - Green bar on a dark tab `#202124`: 3.70:1.
+  - Green bar on the ink A `#0B1B2B`: 4.01:1, and on the light A `#E8ECF1`: 3.66:1.
+    The bar is one green in both themes.
   - Ink A on a dark tab would be 1.1:1. The theme switch means this case
     does not occur.
   `public/anonymize-apple-icon.png` is a 180x180 raster of

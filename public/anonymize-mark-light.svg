@@ -2,5 +2,5 @@
   <title>Anonymize</title>
   <!-- Redacted A: the letter A with a green redaction bar across it -->
   <path d="M21 0h14l21 52H43.5L28 13.5 12.5 52H0z" fill="#E8ECF1"/>
-  <rect x="-2" y="29" width="60" height="10" rx="2.5" fill="#3DD68C"/>
+  <rect x="-2" y="29" width="60" height="10" rx="2.5" fill="#1F8A57"/>
 </svg>
