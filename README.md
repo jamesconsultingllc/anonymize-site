@@ -207,6 +207,16 @@ A timeout alone is not evidence to roll back.
   The browser favicon is `public/anonymize-favicon.svg`, the redacted A with an
   ink A on light browser themes and a light A on dark ones, so it stays visible
   on both.
+  The SVG switches the A's fill with `@media (prefers-color-scheme: dark)`.
+  Contrast, measured with the WCAG 2.x formula (3:1 is the minimum for a
+  graphic under 1.4.11):
+  - Ink A `#0B1B2B` on a white tab: 17.4:1.
+  - Light A `#E8ECF1` on a dark tab `#202124`: 13.6:1.
+  - Green bar `#3DD68C` on a dark tab: 8.6:1.
+  - Green bar on a white tab: 1.9:1. This is below 3:1. The A carries the
+    shape on light tabs, and the bar is an accent.
+  - Ink A on a dark tab would be 1.1:1. The theme switch means this case
+    does not occur.
   `public/anonymize-apple-icon.png` is a 180x180 raster of
   `public/anonymize-mark-dark.svg` on the light brand background; regenerate it
   when that mark changes.
