@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { HorizontalLockup } from '@/components/logos/HorizontalLockup'
+import { RedactedAMark } from '@/components/logos/RedactedAMark'
 import { useTranslation } from 'react-i18next'
 
 export function Header() {
@@ -65,10 +66,13 @@ export function Header() {
       <div className="relative mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label={t('header.home')} className="flex min-h-11 min-w-11 items-center rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
           {/* Light logo over the dark/navy header; default (dark) logo only on the scrolled-light header */}
+          <RedactedAMark
+            variant={scrolled && !isDark ? 'default' : 'light'}
+            className="h-9 w-9 min-[400px]:hidden"
+          />
           <HorizontalLockup
             variant={scrolled && !isDark ? 'default' : 'light'}
-            shieldClassName="h-9 w-9 sm:h-14 sm:w-14"
-            wordmarkClassName="hidden min-[400px]:block"
+            className="hidden min-[400px]:block [--wordmark-size:1.5rem] sm:[--wordmark-size:1.75rem]"
           />
         </Link>
 

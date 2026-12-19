@@ -63,7 +63,7 @@ test('public exports support accessible direct loads, responsive tables, and key
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   let browser
   try {
-    browser = await chromium.launch()
+    browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : undefined)
     const base = `http://127.0.0.1:${server.address().port}`
     const context = await browser.newContext({ reducedMotion: 'reduce' })
     const page = await context.newPage()
@@ -77,6 +77,24 @@ test('public exports support accessible direct loads, responsive tables, and key
     await page.addInitScript(() => {
       localStorage.setItem('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     })
+
+    // WCAG 1.4.10 reflow: the header logo (mark or lockup) never overlaps the language picker from 320 px up.
+    for (const width of [320, 375, 399, 400, 600, 640, 1280]) {
+      await page.setViewportSize({ width, height: 700 })
+      await page.goto(`${base}/`)
+      const { logo, picker, scrollWidth } = await page.evaluate(() => {
+        const header = document.querySelector('header')
+        const visible = [...header.querySelectorAll('a svg')].find((svg) => svg.getBoundingClientRect().width > 0)
+        return {
+          logo: visible.getBoundingClientRect().right,
+          picker: header.querySelector('#language-select').getBoundingClientRect().left,
+          scrollWidth: document.documentElement.scrollWidth,
+        }
+      })
+      assert.ok(logo <= picker - 8, `header logo ends at ${logo} but the language picker starts at ${picker} (${width}px)`)
+      assert.ok(scrollWidth <= width, `page scrolls sideways at ${width}px`)
+    }
+    await page.setViewportSize({ width: 1280, height: 720 })
 
     for (const theme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme })

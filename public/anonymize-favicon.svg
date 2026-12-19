@@ -1,0 +1,10 @@
+<svg width="64" height="64" viewBox="-4 -6 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Anonymize</title>
+  <!-- Favicon: the redacted A, which follows the browser theme so it stays visible on light and dark tabs -->
+  <style>
+    .anon-favicon-a { fill: #0B1B2B; }
+    @media (prefers-color-scheme: dark) { .anon-favicon-a { fill: #E8ECF1; } }
+  </style>
+  <path class="anon-favicon-a" d="M21 0h14l21 52H43.5L28 13.5 12.5 52H0z"/>
+  <rect x="-2" y="29" width="60" height="10" rx="2.5" fill="#1F8A57"/>
+</svg>

@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: {
-      url: '/anonymize-mark-dark.svg',
+      url: '/anonymize-favicon.svg',
       type: 'image/svg+xml',
       sizes: 'any',
     },

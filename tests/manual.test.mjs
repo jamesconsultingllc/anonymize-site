@@ -14,16 +14,18 @@ const routes = ['index', 'privacy', 'manual', ...chapters.map((slug) => `manual/
 const page = (route) => readFile(new URL(`../out/${route}.html`, import.meta.url), 'utf8')
 const chapterLink = (slug) => `href="/manual/${slug}"`
 
-test('every public page uses the selected shield and a branded Apple touch icon', async () => {
-  const shield = await readFile(new URL('../public/anonymize-mark-dark.svg', import.meta.url))
-  const exportedShield = await readFile(new URL('../out/anonymize-mark-dark.svg', import.meta.url))
-  assert.deepEqual(exportedShield, shield)
+test('every public page uses the theme-aware redacted A favicon and a branded Apple touch icon', async () => {
+  const favicon = await readFile(new URL('../public/anonymize-favicon.svg', import.meta.url), 'utf8')
+  const exportedFavicon = await readFile(new URL('../out/anonymize-favicon.svg', import.meta.url), 'utf8')
+  assert.equal(exportedFavicon, favicon)
+  // The A must switch color on dark browser themes, or it disappears on a dark tab.
+  assert.match(favicon, /@media \(prefers-color-scheme: dark\)/)
   const apple = await readFile(new URL('../out/anonymize-apple-icon.png', import.meta.url))
   assert.equal(apple.readUInt32BE(16), 180)
   assert.equal(apple.readUInt32BE(20), 180)
   for (const route of routes) {
     const html = await page(route)
-    assert.match(html, /<link\b[^>]*rel="icon"[^>]*href="\/anonymize-mark-dark\.svg"/)
+    assert.match(html, /<link\b[^>]*rel="icon"[^>]*href="\/anonymize-favicon\.svg"/)
     assert.match(html, /<link\b[^>]*rel="apple-touch-icon"[^>]*href="\/anonymize-apple-icon\.png"/)
   }
 })
@@ -76,4 +78,42 @@ test('reference tables are keyboard-accessible and the Local AI cross-reference 
   assert.match(settings, /<table>[\s\S]*?<th>Control<\/th>[\s\S]*?<\/table>/)
   assert.match(troubleshooting, /href="\/manual\/settings#chapter-optional-local-ai"/)
   assert.match(settings, /<h2 id="chapter-optional-local-ai">Optional Local AI<\/h2>/)
+})
+
+test('exported lockup SVGs outline their lettering so they render without Inter Tight', async () => {
+  for (const theme of ['dark', 'light']) {
+    const name = `anonymize-horizontal-${theme}.svg`
+    for (const dir of ['public', 'out']) {
+      const svg = await readFile(new URL(`../${dir}/${name}`, import.meta.url), 'utf8')
+      assert.doesNotMatch(svg, /<text\b/, `${dir}/${name} must not use live text`)
+      assert.doesNotMatch(svg, /font-family/, `${dir}/${name} must not depend on a font`)
+      assert.match(svg, /<title>Anonymize<\/title>/)
+      assert.match(svg, /role="img"/)
+    }
+  }
+})
+
+test('the header and footer wordmark is outlined artwork with an accessible name and no live lettering', async () => {
+  const html = await page('index')
+  const marks = [...html.matchAll(/<svg\b[^>]*aria-label="Anonymize"[^>]*role="img"[^>]*>[\s\S]*?<\/svg>|<svg\b[^>]*role="img"[^>]*aria-label="Anonymize"[^>]*>[\s\S]*?<\/svg>/g)]
+    .map((match) => match[0])
+    .filter((svg) => svg.includes('viewBox="0 0 152 40"'))
+  // One lockup in the header and one in the footer.
+  assert.ok(marks.length >= 2, `expected the header and footer wordmarks, found ${marks.length}`)
+  for (const svg of marks) {
+    assert.doesNotMatch(svg, /<text\b/)
+    assert.doesNotMatch(svg.replace(/aria-label="Anonymize"/, ''), /nonymize/i)
+    assert.doesNotMatch(svg, /font-family|fontFamily/i)
+    assert.match(svg, /<path\b[^>]*\bd="M[^"]{500,}"/)
+    assert.match(svg, /fill="#1F8A57"/)
+    assert.match(svg, /width:\s*5\.4286em/)
+  }
+})
+
+test('the logo green is one colour in every logo asset', async () => {
+  for (const name of ['favicon', 'horizontal-dark', 'horizontal-light', 'mark-dark', 'mark-light']) {
+    const svg = await readFile(new URL(`../public/anonymize-${name}.svg`, import.meta.url), 'utf8')
+    assert.match(svg, /<rect[^>]*fill="#1F8A57"/)
+    assert.doesNotMatch(svg, /3DD68C/i)
+  }
 })

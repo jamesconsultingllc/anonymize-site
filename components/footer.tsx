@@ -2,7 +2,7 @@
 
 import { Mail } from 'lucide-react'
 import Link from 'next/link'
-import { VerticalLockup } from '@/components/logos/VerticalLockup'
+import { HorizontalLockup } from '@/components/logos/HorizontalLockup'
 import { useTranslation } from 'react-i18next'
 
 const productLinks = [
@@ -23,7 +23,7 @@ export function Footer() {
       <div className="mx-auto max-w-7xl space-y-12">
         <div className="grid md:grid-cols-4 gap-x-8 gap-y-12">
           <div className="md:col-span-2 flex flex-col min-[500px]:flex-row items-start gap-10">
-            <VerticalLockup variant="light" className="shrink-0" />
+            <HorizontalLockup variant="light" className="shrink-0" />
             <p className="text-sm leading-relaxed max-w-sm text-white/60">
               {t('footer.description')}
             </p>

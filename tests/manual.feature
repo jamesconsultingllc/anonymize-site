@@ -22,5 +22,5 @@ Feature: Desktop user manual
 
   Scenario: Recognize the site in a browser tab
     When a reader opens any public page directly
-    Then the tab uses the selected navy Anonymize shield
+    Then the tab uses the Anonymize redacted A mark
     And the Apple touch icon resolves
