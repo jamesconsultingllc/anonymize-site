@@ -72,7 +72,7 @@ export function Header() {
           />
           <HorizontalLockup
             variant={scrolled && !isDark ? 'default' : 'light'}
-            className="hidden min-[400px]:block"
+            className="hidden min-[400px]:block [--wordmark-size:1.5rem] sm:[--wordmark-size:1.75rem]"
           />
         </Link>
 
