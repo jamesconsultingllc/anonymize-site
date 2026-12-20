@@ -34,9 +34,12 @@ env:
 jobs:
   plan:
     name: Select CI and Preview route
+    # A branch-deletion push has nothing to build (release.py returns an empty plan), so it is
+    # skipped here instead of starting a GitHub-hosted runner that bills private-repo minutes.
     if: >-
       github.event_name != 'workflow_dispatch' &&
-      (github.event_name != 'pull_request' || github.event.action != 'closed')
+      (github.event_name != 'pull_request' || github.event.action != 'closed') &&
+      !(github.event_name == 'push' && github.event.deleted)
     runs-on: &trusted-runner >-
       ${{ fromJSON(github.repository == 'jamesconsultingllc/anonymize-site' &&
       ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
