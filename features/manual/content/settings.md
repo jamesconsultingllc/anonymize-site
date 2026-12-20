@@ -15,7 +15,8 @@ Documents location.
 
 ## OCR mode
 
-OCR means recognizing text in scanned or image-heavy pages. Under **OCR MODE**,
+OCR means recognizing text in scanned or image-heavy pages. This describes the
+current Desktop preview; Desktop has no released version yet. Under **OCR MODE**,
 select the mode to request for subsequent runs:
 
 | Control | Requested behavior |
@@ -24,17 +25,35 @@ select the mode to request for subsequent runs:
 | **AUTO** | Use OCR on pages with sparse or missing embedded text. This is the default. |
 | **ALWAYS** | Request OCR on every page, which can take longer. |
 
+Press **Tab** or **Shift+Tab** to enter the selector with the selected mode
+focused. Use the arrow keys to move keyboard focus between options, then press
+**Space** to select the focused mode. **Tab** and **Shift+Tab** leave the
+selector instead of moving between options. The filled radio indicator shows
+the selected mode; the separate outline shows keyboard focus. Screen readers
+announce the options as radio buttons and say which one is selected.
+
+Your choice is saved automatically and restored when you reopen Settings or
+restart the app. The saved mode applies to the next run; earlier outputs do not
+change. A run started while a choice is still saving waits for the save to
+finish, then uses your new choice if it saved or the previous mode if it
+didn't. If saving fails, the selector returns to the previous mode and shows an
+error. If no mode was ever saved, the previous mode is **AUTO**, the default.
+If the saved mode was invalid, no mode remains selected and runs keep stopping
+until a mode is saved. Check that the app can write its settings, then try
+selecting the mode again.
+
 The desktop forwards this choice to the installed engine. OCR availability and
 results depend on that engine and the document. No mode guarantees detection of
 every sensitive item. OCR settings do not make standalone image files eligible
 for the Workspace queue.
 
 If the saved OCR mode can't be read, no mode is selected, the options are
-unavailable and a message under them says so; reopen Settings to try again. If
-the saved mode isn't one the app recognizes, the app doesn't assume **AUTO**: no
-mode is selected and runs stop before processing until you choose **OFF**,
-**AUTO** or **ALWAYS**. A run that can't read a valid OCR mode stops before the
-engine starts and writes no output.
+unavailable and a message under them says so. Check that the app can read its
+settings, then reopen Settings to try again. If the saved mode isn't one the app
+recognizes, the app doesn't assume **AUTO**: no mode is selected and runs stop
+before processing until you choose **OFF**, **AUTO** or **ALWAYS** and the
+choice is saved. A run that can't read a valid OCR mode stops before the engine
+starts and writes no output.
 
 ## Optional Local AI
 

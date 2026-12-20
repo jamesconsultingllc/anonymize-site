@@ -16,7 +16,9 @@ aplicación vuelve a la ubicación predeterminada de Documentos.
 ## Modo OCR
 
 OCR significa reconocimiento de texto en páginas escaneadas o con muchas imágenes.
-En **OCR MODE**, selecciona el modo que se solicitará para las siguientes ejecuciones:
+Aquí se describe la versión preliminar actual de Desktop; Desktop aún no tiene
+una versión publicada. En **OCR MODE**, selecciona el modo que se solicitará
+para las siguientes ejecuciones:
 
 | Control | Comportamiento solicitado |
 |---|---|
@@ -24,18 +26,38 @@ En **OCR MODE**, selecciona el modo que se solicitará para las siguientes ejecu
 | **AUTO** | Usa OCR en páginas con poco o ningún texto integrado. Es la opción predeterminada. |
 | **ALWAYS** | Solicita OCR en todas las páginas, lo que puede tardar más. |
 
+Pulsa **Tab** o **Mayús+Tab** para entrar en el selector con el modo
+seleccionado enfocado. Usa las flechas para mover el foco del teclado entre las
+opciones y pulsa **Espacio** para seleccionar el modo enfocado. **Tab** y
+**Mayús+Tab** salen del selector en lugar de moverse entre las opciones. El
+indicador relleno del botón de opción muestra el modo seleccionado; el contorno
+independiente muestra el foco del teclado. Los lectores de pantalla anuncian las
+opciones como botones de opción e indican cuál está seleccionada.
+
+La selección se guarda automáticamente y se restaura al volver a abrir Settings
+o reiniciar la aplicación. El modo guardado se aplica a la siguiente ejecución;
+los resultados anteriores no cambian. Una ejecución iniciada mientras aún se
+guarda una selección espera a que termine el guardado y luego usa tu nueva
+selección si se guardó, o el modo anterior si no se pudo guardar. Si no se puede
+guardar, el selector vuelve al modo anterior y muestra un error. Si nunca se ha
+guardado ningún modo, el modo anterior es **AUTO**, la opción predeterminada. Si
+el modo guardado no era válido, no queda ningún modo seleccionado y las
+ejecuciones siguen deteniéndose hasta que se guarde un modo. Comprueba que la
+aplicación pueda escribir su configuración y vuelve a seleccionar el modo.
+
 La aplicación de escritorio transmite esta selección al motor instalado. La
 disponibilidad y los resultados del OCR dependen del motor y del documento. Ningún
 modo garantiza la detección de todos los datos sensibles. Las opciones de OCR no
 permiten añadir archivos de imagen independientes a la cola de Workspace.
 
 Si no se puede leer el modo de OCR guardado, no hay ningún modo seleccionado, las
-opciones no están disponibles y un mensaje debajo de ellas lo indica; vuelve a
-abrir Settings para intentarlo de nuevo. Si el modo guardado no es uno que la
-aplicación reconozca, la aplicación no supone **AUTO**: no hay ningún modo
-seleccionado y las ejecuciones se detienen antes de procesar hasta que elijas
-**OFF**, **AUTO** o **ALWAYS**. Una ejecución que no puede leer un modo de OCR
-válido se detiene antes de iniciar el motor y no escribe ningún resultado.
+opciones no están disponibles y un mensaje debajo de ellas lo indica. Comprueba
+que la aplicación pueda leer su configuración y vuelve a abrir Settings para
+intentarlo de nuevo. Si el modo guardado no es uno que la aplicación reconozca,
+la aplicación no supone **AUTO**: no hay ningún modo seleccionado y las
+ejecuciones se detienen antes de procesar hasta que elijas **OFF**, **AUTO** o
+**ALWAYS** y se guarde la selección. Una ejecución que no puede leer un modo de
+OCR válido se detiene antes de iniciar el motor y no escribe ningún resultado.
 
 ## IA local opcional
 
