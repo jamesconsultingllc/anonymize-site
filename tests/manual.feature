@@ -20,6 +20,11 @@ Feature: Desktop user manual
     Given the troubleshooting chapter links to the Local AI settings
     Then its link opens the Local AI heading of the Settings chapter
 
+  Scenario: Keep the page title in the reader's language
+    Given a reader has chosen Spanish
+    When they open a page directly or move to another page of the site
+    Then the browser tab shows that page's title in Spanish
+
   Scenario: Recognize the site in a browser tab
     When a reader opens any public page directly
     Then the tab uses the Anonymize redacted A mark
