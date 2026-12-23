@@ -1,72 +1,87 @@
-Un perfil es un conjunto guardado de identidades y valores que se proporciona al
-motor de procesamiento. Introduce los datos reales que necesitas reemplazar, no los
-nombres de reemplazo que quisieras ver. No supongas que el motor encontrará
-automáticamente un dato que no incluyas.
+# Crear y editar perfiles
 
-1. Selecciona **Profiles**.
-2. Selecciona **+ New profile**, salvo que ya haya un perfil nuevo abierto.
-3. Sustituye **Profile name** por un nombre descriptivo y no sensible, como
-   `Sample household`. Evita datos confidenciales en los nombres de perfil, pues se
-   convierten en nombres de archivo y aparecen en la interfaz.
-4. Añade las entradas pertinentes mediante las secciones siguientes. Desplázate
-   hacia abajo para verlas todas.
-5. Selecciona **Save** cerca de la parte superior del editor. Espera a que aparezca
-   **Profile saved successfully** antes de salir de la pantalla.
+Un perfil contiene los datos de identidad que quieres que el motor detecte y
+reemplace. Abre **Profiles** desde la barra de navegación o pulsa **Ctrl+3**.
+Los perfiles no son una lista de reglas generales para eliminar categorías:
+el editor actual usa los valores específicos que introduces.
 
-## Introducir identidades
+## Crea un perfil
 
-| Sección y control | Datos que puedes introducir |
+1. Abre **Profiles** y selecciona **+**, junto a **PROFILES**, para crear uno.
+2. Escribe un nombre no sensible en el campo del perfil. El nombre aparece en
+   la aplicación y en los nombres de archivo; no incluyas datos confidenciales.
+3. Añade solo los datos de identidad que quieras que detecte el motor.
+4. Selecciona **Save**. Resuelve cualquier mensaje debajo del nombre antes de
+   confiar en los cambios.
+
+Para editar un perfil guardado, selecciónalo en **PROFILES**, modifica sus
+entradas y selecciona **Save**. Elige **Cancel** para descartar los cambios sin
+guardar. Debajo del nombre de un perfil guardado aparecen su ruta y las
+acciones **Copy location** y **Show in folder**.
+
+![Editor de Profiles en tema claro con un registro de una persona y su identificador sensible oculto.](/manual/images/profiles-identifiers-masked-light.png)
+
+![Editor de Profiles en tema oscuro con un registro de una persona y su identificador sensible oculto.](/manual/images/profiles-identifiers-masked-dark.png)
+
+## Elige qué valores reemplazar
+
+Usa las secciones de **EDIT PROFILE** para introducir valores específicos:
+
+| Sección | Valores y controles |
 |---|---|
-| **People** / **+ Add person** | **ID**, **FIRST**, **MIDDLE**, **LAST**, **SUFFIX** y **SSN**. |
-| **Businesses** / **+ Add business** | **ID**, **NAME** y **EIN**. |
-| **Cards** / **+ Add card** | **ID** y **NUMBER** de la tarjeta. |
-| **Accounts** / **+ Add account** | **ID**, **NUMBER** de la cuenta y número **ROUTING** opcional. |
+| **People** | **+ Add person**; introduce un **ID**, partes del nombre, **SSN** y, si corresponde, dirección, teléfono, correo o una propiedad personalizada. |
+| **Businesses** | **+ Add business**; introduce un **ID**, **NAME**, **EIN** y, si corresponde, dirección, teléfono, correo o una propiedad personalizada. |
+| **Cards** | **+ Add card**; introduce un **ID** y el **NUMBER** de la tarjeta. |
+| **Accounts** | **+ Add account**; introduce un **ID**, el **NUMBER** de la cuenta y, de forma opcional, el número **ROUTING**. |
 
-Cada entrada de identidad no vacía necesita un **ID**. Usa un identificador breve
-y estable, como `person-1`, `business-1` o `checking`, no el nombre, correo
-electrónico o número de cuenta de una persona. Una empresa también necesita
-**NAME**; las tarjetas y cuentas necesitan **NUMBER**. Para una persona, proporciona
-las partes del nombre y otros datos que realmente quieras detectar.
+Cada entrada no vacía necesita un **ID**, como `person-1` o `account-1`.
+Elige un ID que no contenga datos sensibles y mantenlo estable al editar el
+perfil. Una empresa también necesita **NAME**; una tarjeta o cuenta necesita
+**NUMBER**. Para una persona puedes añadir **FIRST**,
+**MIDDLE**, **LAST**, **SUFFIX** y **SSN**. Para una propiedad personalizada,
+introduce un **ID**, una **LABEL** opcional, el **VALUE** original y un
+**TYPE**, como `string`, `alnum`, `digits`, `name`, `date` o `email`.
 
-Debajo de cada persona o empresa también puedes usar:
+Añade los valores que quieras que detecte el motor; no confíes en que la
+aplicación encuentre todos los datos sensibles por su cuenta. El editor actual
+no permite definir pares arbitrarios de búsqueda y reemplazo ni elegir
+categorías completas para eliminarlas.
 
-- **+ Add address**: completa **LINE 1**, **LINE 2**, **LINE 3**, **CITY**, **STATE**,
-  **ZIP** y **COUNTRY** según sea necesario.
-- **+ Add phone** y **+ Add email**: añade cada número o dirección por separado.
-- **+ Add custom property**: introduce un **ID**, una **LABEL** opcional, el **VALUE**
-  original que debe detectarse y un **TYPE**. Las opciones de tratamiento son
-  `string`, `alnum`, `digits`, `name`, `date` y `email`; `alnum` es la predeterminada.
+## Si un perfil pide eliminar categorías automáticamente
 
-Usa **Remove** junto a la fila correspondiente para eliminar una entrada y después
-**Save**. Los campos numéricos admiten formatos habituales, como espacios y guiones;
-los caracteres no válidos pueden impedir guardar. Comprueba los números con cuidado,
-incluidos los ceros iniciales.
+La aplicación actual no admite la opción `scrub` de los archivos de perfil. Si
+un perfil la incluye, no lo uses para procesar archivos ni enviar mensajes de
+chat. Si contiene una lista `scrub` válida con categorías, **Save** no está
+disponible y el procesamiento se detiene antes de empezar. Al guardar una
+lista vacía, se elimina ese campo. Si el campo no es válido o está repetido,
+la aplicación muestra un error y deja intacto el archivo original.
 
-Mantén los ID estables si deseas reemplazos generados coherentes. Los ID de
-propiedades personalizadas pueden aparecer sin cambios en la salida del motor, por
-lo que nunca debes incluir información sensible en ellos. La advertencia de que un
-ID parece contener datos personales es informativa y no impide guardar. Las entradas
-personalizadas dependen de su posición: eliminar una puede cambiar los reemplazos
-generados para las entradas posteriores.
+Para usar el perfil, quita el campo `scrub` del archivo con un editor de texto,
+vuelve a abrir **Profiles**, añade las entradas de identidad específicas que
+quieras que detecte el motor y guarda. Revisa el mensaje debajo del nombre; si
+sigue apareciendo un error, no des por hecho que el perfil se guardó.
 
-## Guardar los cambios deliberadamente
+![Editor de Profiles en tema claro que indica que no se puede guardar un perfil con la opción scrub no admitida y explica cómo sustituirla por entradas.](/manual/images/profiles-scrub-unsupported-light.png)
 
-**Unsaved changes** significa que tus cambios aún no se han guardado. Seleccionar
-otro perfil o salir de Profiles y regresar puede descartar los cambios sin guardar;
-guárdalos primero.
+![Editor de Profiles en tema oscuro que indica que no se puede guardar un perfil con la opción scrub no admitida y explica cómo sustituirla por entradas.](/manual/images/profiles-scrub-unsupported-dark.png)
 
-Si **Save** está desactivado, lee **Cannot save:** y el mensaje de validación.
-Entre las causas habituales están un nombre de perfil ausente, un nombre que
-coincide con el archivo de otro perfil, una entrada parcial sin ID o valor
-obligatorio, o un número no válido. Una fila completamente vacía puede desaparecer
-al guardar.
+![Pantalla Profiles en tema claro con un perfil omitido por una opción scrub no válida o repetida.](/manual/images/profiles-scrub-invalid-light.png)
 
-Los perfiles nuevos reciben un valor interno generado automáticamente llamado
-*salt*, usado para mantener la coherencia de los reemplazos. Esta pantalla no
-permite editarlo. Si un perfil existente indica que las entidades necesitan un
-salt, crea un perfil nuevo e introduce los datos necesarios, o pide a quien
-proporcionó el perfil que lo corrija.
+![Pantalla Profiles en tema oscuro con un perfil omitido por una opción scrub no válida o repetida.](/manual/images/profiles-scrub-invalid-dark.png)
 
-Los perfiles se guardan como archivos JSON legibles que contienen los datos sensibles
-originales. Protégelos igual que los documentos originales; no compartas un perfil
-con alguien que solo deba recibir el resultado procesado.
+## Protege los datos del perfil
+
+El editor oculta campos sensibles, como SSN, EIN y números de tarjetas o
+cuentas. **Show** revela un valor temporalmente; la aplicación vuelve a
+ocultarlo cuando sales del editor o cambias de perfil. Ocultarlo solo cambia
+lo que se muestra en pantalla.
+
+El perfil guardado contiene los valores de identidad originales que el motor
+necesita para detectarlos. Trata el perfil como información sensible, protege
+el acceso a su archivo y no lo compartas con quien solo deba recibir el
+resultado procesado. Mantén los ID estables al editar; no incluyas datos
+sensibles en los ID de propiedades personalizadas.
+
+Consulta [Procesar archivos](/manual/anonymizing-files) para usar un perfil
+en Workspace y [Chatear con un proveedor de IA](/manual/chat) para saber cómo
+se gestionan las coincidencias del perfil en el chat.

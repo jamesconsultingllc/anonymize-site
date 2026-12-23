@@ -294,7 +294,7 @@ A timeout alone is not evidence to roll back.
 
 ## Public manual
 
-`/manual` and its six chapter routes are rendered at build time from
+`/manual` and its four chapter routes are rendered at build time from
 `features/manual/content/`. Chapter order, titles, and summaries live in
 `features/manual/chapters.ts`. Keep the Markdown aligned with the preview's
 actual capabilities; the product-claims check includes manual content.
@@ -302,7 +302,7 @@ Public pages link to the manual and privacy notes, not private repositories.
 Contributor links in this README are not part of the published site.
 
 Headings keep their English ids in Spanish, so a link such as
-`/manual/results-and-history#chapter-delete-old-jobs-automatically` works in
+`/manual/settings#chapter-keep-job-history-and-export-diagnostics` works in
 both languages. When you add or rename a Spanish heading, add its id to
 `features/manual/markdown.ts`. `npm run test:manual` fails if a Spanish heading
 id differs from the English one or an anchor link has no target.

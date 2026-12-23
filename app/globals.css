@@ -141,6 +141,10 @@ html {
   text-decoration-color: var(--manual-accent);
 }
 
+.dark .manual {
+  --muted-foreground: var(--foreground);
+}
+
 .manual-content {
   overflow-wrap: anywhere;
 }
@@ -149,12 +153,25 @@ html {
   @apply mt-4;
 }
 
+.manual-content p:has(> .manual-screenshot-dark),
+.dark .manual-content p:has(> .manual-screenshot-light) {
+  display: none;
+}
+
+.dark .manual-content p:has(> .manual-screenshot-dark) {
+  display: block;
+}
+
 .manual-content h2 {
   @apply mt-8 text-2xl font-semibold;
 }
 
 .manual-content h3 {
   @apply mt-6 text-xl font-semibold;
+}
+
+.manual-content :is(h2, h3, h2 > span[id], h3 > span[id]) {
+  scroll-margin-block-start: 7rem;
 }
 
 .manual-content ul {

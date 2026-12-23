@@ -7,27 +7,54 @@ import remarkGfm from 'remark-gfm'
  * /manual/settings#chapter-optional-local-ai work in both languages.
  */
 const spanishHeadingIds: Readonly<Record<string, string>> = {
-  'chapter-primeros-pasos': 'chapter-get-started',
-  'chapter-introducir-identidades': 'chapter-enter-identities',
-  'chapter-guardar-los-cambios-deliberadamente': 'chapter-save-changes-deliberately',
-  'chapter-carpeta-de-salida': 'chapter-output-folder',
-  'chapter-modo-ocr': 'chapter-ocr-mode',
+  'chapter-procesar-archivos': 'chapter-anonymize-files',
+  'chapter-elige-y-procesa-archivos': 'chapter-choose-and-process-files',
+  'chapter-archivos-rechazados-por-códigos-de-barras-o-qr': 'chapter-files-refused-for-barcodes-or-qr-codes',
+  'chapter-revisa-los-resultados-y-el-historial': 'chapter-review-outputs-and-jobs',
+  'chapter-crear-y-editar-perfiles': 'chapter-create-and-edit-profiles',
+  'chapter-crea-un-perfil': 'chapter-create-a-profile',
+  'chapter-elige-qué-valores-reemplazar': 'chapter-choose-which-values-to-replace',
+  'chapter-si-un-perfil-pide-eliminar-categorías-automáticamente': 'chapter-if-a-profile-asks-to-scrub-automatically',
+  'chapter-protege-los-datos-del-perfil': 'chapter-protect-profile-data',
+  'chapter-cambiar-la-configuración': 'chapter-change-settings',
+  'chapter-valores-predeterminados': 'chapter-defaults',
+  'chapter-ocr-y-motor': 'chapter-ocr-and-engine',
+  'chapter-revisar-los-hallazgos-de-verificación': 'chapter-review-verification-findings',
   'chapter-ia-local-opcional': 'chapter-optional-local-ai',
   'chapter-exportar-diagnósticos': 'chapter-export-diagnostics',
-  'chapter-reintentar-un-trabajo-u-ordenar-el-historial': 'chapter-retry-a-job-or-tidy-history',
-  'chapter-eliminar-trabajos-antiguos-automáticamente': 'chapter-delete-old-jobs-automatically',
-  'chapter-privacidad-y-limitaciones-actuales': 'chapter-privacy-and-current-limitations',
+  'chapter-conecta-un-proveedor': 'chapter-connect-a-provider',
+  'chapter-conserva-el-historial-y-exporta-diagnósticos': 'chapter-keep-job-history-and-export-diagnostics',
+  'chapter-chatear-con-un-proveedor-de-ia': 'chapter-chat-with-an-ai-provider',
+  'chapter-inicia-un-chat': 'chapter-start-a-chat',
+  'chapter-elige-el-proveedor-y-el-modelo': 'chapter-choose-a-provider-and-model',
+  'chapter-revisa-las-coincidencias-mientras-escribes': 'chapter-see-what-will-be-replaced',
+  'chapter-envía-el-mensaje-tal-como-lo-escribiste': 'chapter-send-a-message-without-anonymizing-it',
+  'chapter-sigue-el-progreso-de-la-respuesta': 'chapter-follow-reply-progress',
+  'chapter-reintenta-una-respuesta-detenida-o-fallida': 'chapter-retry-a-stopped-or-failed-reply',
+  'chapter-lee-la-respuesta': 'chapter-read-the-reply',
+}
+
+const historicalHeadingIds: Readonly<Record<string, string>> = {
+  'chapter-choose-which-values-to-replace': 'chapter-enter-identities',
+  'chapter-create-a-profile': 'chapter-save-changes-deliberately',
+  'chapter-defaults': 'chapter-output-folder',
+  'chapter-ocr-and-engine': 'chapter-ocr-mode',
 }
 
 type HastNode = { type: string; tagName?: string; properties?: Record<string, unknown>; children?: HastNode[] }
 
-/** Gives each translated heading, at any level, the id of its English heading. */
+/** Preserves English heading IDs across translations and earlier manual versions. */
 function rehypeEnglishHeadingIds() {
   return (tree: HastNode) => {
     const visit = (node: HastNode) => {
       const id = node.properties?.id
-      if (node.properties && /^h[1-6]$/.test(node.tagName ?? '') && typeof id === 'string' && Object.hasOwn(spanishHeadingIds, id)) {
-        node.properties.id = spanishHeadingIds[id]
+      if (node.properties && /^h[1-6]$/.test(node.tagName ?? '') && typeof id === 'string') {
+        const englishId = spanishHeadingIds[id] ?? id
+        node.properties.id = englishId
+        const historicalId = historicalHeadingIds[englishId]
+        if (historicalId) {
+          node.children?.unshift({ type: 'element', tagName: 'span', properties: { id: historicalId, 'aria-hidden': 'true' }, children: [] })
+        }
       }
       node.children?.forEach(visit)
     }

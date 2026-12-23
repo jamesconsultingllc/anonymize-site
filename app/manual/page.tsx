@@ -4,7 +4,7 @@ import { socialMetadata } from '@/lib/social-metadata'
 
 const copy = {
   title: 'Desktop User Manual | Anonymize',
-  description: 'Learn how to use the Anonymize Desktop preview.',
+  description: 'Follow the current Anonymize Desktop preview workflows for files, profiles, settings, and chat.',
 }
 
 /** Search and link-preview metadata for the manual index. */

@@ -1,98 +1,149 @@
-Select **Settings** to open **Engine & defaults**. The settings below are saved
-as you change them; there is no separate Settings Save button. Resolve any error
-shown on the page before relying on a change.
+# Change settings
 
-## Output folder
+Open **Settings** from the navigation rail or press **Ctrl+5**. The page uses
+one column. Scroll or use **Tab** to move through **Defaults**, **Engine**,
+**AI providers**, and the remaining sections. Most choices save automatically;
+read any error shown before relying on a change.
 
-Under **Defaults**, find **OUTPUT FOLDER** and select **Choose folder...**
-(shown with an ellipsis in the app). Choose an accessible folder where you can
-create files.
+![Light-theme Settings with the Defaults section and output-folder controls at the top.](/manual/images/settings-layout-defaults-light.png)
 
-The default is an **Anonymize** folder inside your system's Documents folder.
-Return to **Workspace** and check the **OUTPUT** path before running. If a
-previously chosen folder no longer exists, the app falls back to the default
-Documents location.
+![Dark-theme Settings with the Defaults section and output-folder controls at the top.](/manual/images/settings-layout-defaults-dark.png)
 
-## OCR mode
+## Defaults
 
-OCR means recognizing text in scanned or image-heavy pages. This describes the
-current Desktop preview; Desktop has no released version yet. Under **OCR MODE**,
-select the mode to request for subsequent runs:
+Under **OUTPUT FOLDER**, choose **Choose folder…** and select a folder you can
+write to. The default is an **Anonymize** folder in Documents. Check **Save
+to** in **Workspace** before starting a job.
 
-| Control | Requested behavior |
-|---|---|
-| **OFF** | Skip OCR. Text present only in scans may be missed. |
-| **AUTO** | Use OCR on pages with sparse or missing embedded text. This is the default. |
-| **ALWAYS** | Request OCR on every page, which can take longer. |
+**FILENAME ANONYMIZATION** is on by default. Anonymize adds `.anon` to each
+output name and keeps the file extension. When this setting is on, it also
+replaces matched values in the name. These can include values that local AI
+found in the file, if you use local AI. When the setting is off, matched values
+stay in the name.
 
-Press **Tab** or **Shift+Tab** to enter the selector with the selected mode
-focused. Use the arrow keys to move keyboard focus between options, then press
-**Space** to select the focused mode. **Tab** and **Shift+Tab** leave the
-selector instead of moving between options. The filled radio indicator shows
-the selected mode; the separate outline shows keyboard focus. Screen readers
-announce the options as radio buttons and say which one is selected.
+**Let me review details that could match other people** is off by default.
+When enabled, open **Profiles** and choose **Review matches** to decide how
+ambiguous profile values are handled. New choices start as **Undecided**. The
+corresponding profile values may remain in the output until you choose
+**Replace it**. Review the output before sharing it.
 
-Your choice is saved automatically and restored when you reopen Settings or
-restart the app. The saved mode applies to the next run; earlier outputs do not
-change. A run started while a choice is still saving waits for the save to
-finish, then uses your new choice if it saved or the previous mode if it
-didn't. If saving fails, the selector returns to the previous mode and shows an
-error. If no mode was ever saved, the previous mode is **AUTO**, the default.
-If the saved mode was invalid, no mode remains selected and runs keep stopping
-until a mode is saved. Check that the app can write its settings, then try
-selecting the mode again.
+## OCR and Engine
 
-The desktop forwards this choice to the installed engine. OCR availability and
-results depend on that engine and the document. No mode guarantees detection of
-every sensitive item. OCR settings do not make standalone image files eligible
-for the Workspace queue.
+Under **OCR MODE**, choose **OFF**, **AUTO**, or **ALWAYS**. **AUTO** is the
+default. For PDFs, it requests OCR on pages where images cover enough of the
+page, even if the page also has embedded text. **OFF** skips OCR; **ALWAYS** requests it for every page and can take longer. OCR can
+miss or misread content, and does not make standalone image files eligible for
+the Workspace queue.
 
-If the saved OCR mode can't be read, no mode is selected, the options are
-unavailable and a message under them says so. Check that the app can read its
-settings, then reopen Settings to try again. If the saved mode isn't one the app
-recognizes, the app doesn't assume **AUTO**: no mode is selected and runs stop
-before processing until you choose **OFF**, **AUTO** or **ALWAYS** and the
-choice is saved. A run that can't read a valid OCR mode stops before the engine
-starts and writes no output.
+Use **Tab** to focus the selected radio option, the arrow keys to move between
+options, and **Space** to select one. The filled indicator shows selection;
+the separate outline shows keyboard focus. If the saved mode cannot be read
+or is invalid, the app does not guess a default: choose and save a valid mode
+before running files.
 
 ## Optional Local AI
 
-**LOCAL AI** is disabled by default. Leave it disabled for the basic workflow.
-If you already have a suitable Ollama service and model available, enable it and
-select or type the model tag under **OLLAMA MODEL**. The desktop passes the
-configured model and host to the engine.
+**LOCAL AI** is off by default. To use it, enable the setting, choose
+**Refresh Ollama**, and choose an installed model. Local AI detection is optional
+and can miss or misclassify content. The app uses an Ollama service on this
+computer; model availability or a suggested model name is not proof that the
+model is installed or ready.
 
-The model list includes suggestions even when Ollama cannot be reached; seeing a
-model in the list does not prove it is installed or ready. Do not treat selecting
-a tag as confirmation that a model has downloaded. The displayed `ollama` **OK**
-row is sample content, not a live health check. There is no host-editing control
-in the current screen.
+![Light-theme Settings scrolled to the Engine section, with AI providers below it.](/manual/images/settings-layout-engine-light.png)
 
-The engine preview restricts optional AI detection to a literal loopback endpoint.
-The default host is `http://localhost:11434`, which points to this computer.
-A model can miss or misclassify content; deterministic rules and output review
-remain required. Only enable this option with a configuration you trust.
+![Dark-theme Settings scrolled to the Engine section, with AI providers below it.](/manual/images/settings-layout-engine-dark.png)
 
-## Export diagnostics
+![Light-theme Settings showing an invalid saved OCR mode and the instruction to select a valid mode before running.](/manual/images/settings-ocr-invalid-light.png)
 
-The app keeps a short log on this computer of what happened, such as a skipped
-profile or a GitHub Copilot sign-in. It holds event codes and times, never your
-files, values, names or folders. It keeps up to five files of 1 MiB each and
-deletes the oldest when it needs room.
+![Dark-theme Settings showing an invalid saved OCR mode and the instruction to select a valid mode before running.](/manual/images/settings-ocr-invalid-dark.png)
 
-If support asks for it, open **Settings**, go to **DIAGNOSTICS** at the bottom of
-the page and select **Export diagnostics...** (shown with an ellipsis in the
-app). Choose where to save the zip; the suggested name is
-`anonymize-diagnostics-<date>.zip`. The zip holds:
+## Review verification findings
 
-- `desktop.log`: every logged event, oldest first. Each line is checked again
-  before it's saved: a line the app doesn't write is left out, and every line
-  kept is rebuilt from its event code, level and time.
-- `about.json`: the app, engine, operating system and .NET versions, when you
-  exported, how many lines were left out and how many files were too large to
-  read in full. It holds no folder paths, user
-  name or computer name.
+**Reveal verification finding values** is **Disabled** by default. Enabling it
+saves permission for a later file run to request finding values from the
+engine. The app does not display those values.
 
-Nothing is sent anywhere; you choose who gets the zip. If you cancel, nothing is
-written. If the zip can't be saved there, the card says so and leaves no partial
-file; choose another folder and try again.
+![Light-theme Settings showing verification finding values disabled and explaining that values are not displayed.](/manual/images/settings-verification-hidden-light.png)
+
+![Dark-theme Settings showing verification finding values disabled and explaining that values are not displayed.](/manual/images/settings-verification-hidden-dark.png)
+
+## Connect a provider
+
+Under **AI providers**, connect a provider before opening **Chat**. Anonymize
+sends your message to the provider along with app instructions and model
+information. Later requests in the chat can also include earlier messages.
+Connection checks depend on the provider. An API-key connection checks the key
+by requesting the model list. A sign-in connection may use an existing account
+session. See [Chat with an AI provider](/manual/chat) to learn what happens to
+your message.
+
+### GitHub Copilot
+
+1. Choose **Sign in to GitHub Copilot**. Settings shows a temporary code to
+   enter on GitHub and tries to open its device sign-in page.
+2. Enter or paste the code on GitHub and approve the request. If the page did
+   not open, choose **Open github.com/login/device**.
+3. When Settings shows **Signed in**, check **Models shown in chat**.
+
+Anonymize does not see your GitHub password. The sign-in token is kept in this
+computer's credential store and is not shown or written to the app log.
+
+![Light-theme Settings showing the GitHub Copilot device sign-in code and its actions.](/manual/images/settings-copilot-code-light.png)
+
+![Dark-theme Settings showing the GitHub Copilot device sign-in code and its actions.](/manual/images/settings-copilot-code-dark.png)
+
+![Light-theme Settings showing GitHub Copilot signed in and listing models available to Chat.](/manual/images/settings-copilot-signed-in-light.png)
+
+![Dark-theme Settings showing GitHub Copilot signed in and listing models available to Chat.](/manual/images/settings-copilot-signed-in-dark.png)
+
+### Claude
+
+1. Create a key in the Claude Console.
+2. Enter it in **Anthropic API key** and choose **Add key**.
+3. When the card says **Connected**, check the listed models.
+
+The key is kept in this computer's credential store only after Anthropic
+accepts it. Anonymize sends it only to Anthropic and does not display it again
+or write it to the app log. Choose **Remove key** to disconnect Claude from
+Anonymize.
+
+![Light-theme Settings showing a masked Anthropic key before it is added.](/manual/images/settings-claude-key-light.png)
+
+![Dark-theme Settings showing a masked Anthropic key before it is added.](/manual/images/settings-claude-key-dark.png)
+
+![Light-theme Settings showing Claude connected and its available models.](/manual/images/settings-claude-connected-light.png)
+
+![Dark-theme Settings showing Claude connected and its available models.](/manual/images/settings-claude-connected-dark.png)
+
+### OpenAI
+
+OpenAI sign-in uses Codex CLI for
+supported personal ChatGPT accounts. Managed workspaces and unknown plans are
+not supported. Codex CLI version **0.174.0** is required; other versions are
+refused.
+
+To connect, open **Settings**, scroll to **AI providers**, and choose **Sign
+in with ChatGPT**. Complete the browser sign-in if prompted. If the connection
+or account check fails, the card shows an error and sign-in stops.
+
+After connecting a provider, see [how to start a chat](/manual/chat#chapter-start-a-chat)
+to choose a model and start a conversation.
+
+## Keep job history and export diagnostics
+
+Under **JOB HISTORY**, **Delete jobs automatically after** can be set to
+**Never**, **7 days**, **30 days**, **90 days**, or **Custom**. For **Custom**,
+enter a whole number of days from 1 to 3650 and choose **Save**. Automatic
+cleanup removes old job records and encrypted saved profile versions that no
+remaining job uses. It leaves source files, processed files, and your current
+profile files in place.
+
+### Export diagnostics
+
+If support asks for diagnostic information, select **Export diagnostics…**
+under **DIAGNOSTICS** and choose where to save the zip. Review it before
+sharing. The export contains app event codes and version information, not
+document contents or profile values. Nothing is sent automatically.
+
+See [Anonymize files](/manual/anonymizing-files) to review job results and
+[Create and edit profiles](/manual/profiles) to manage profile values.

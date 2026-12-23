@@ -1064,11 +1064,11 @@ class ExportTests(unittest.TestCase):
         self.assertFalse((self.out / "_headers").exists())
 
     def test_dynamic_segment_exception_does_not_allow_other_paths_or_server_code(self):
-        for path in ["$d$slug/payload.txt", "manual/getting-started/$d$slug/payload.txt",
-                     "manual/getting-started/__next.manual/$d$other/payload.txt",
+        for path in ["$d$slug/payload.txt", "manual/anonymizing-files/$d$slug/payload.txt",
+                     "manual/anonymizing-files/__next.manual/$d$other/payload.txt",
                      "__next.manual.$d$slug.__PAGE__.txt",
-                     "manual/getting-started/__next.manual.$d$other.__PAGE__.txt",
-                     "manual/getting-started/__next.manual/$d$slug/server.js"]:
+                     "manual/anonymizing-files/__next.manual.$d$other.__PAGE__.txt",
+                     "manual/anonymizing-files/__next.manual/$d$slug/server.js"]:
             with self.subTest(path=path):
                 file = self.out / path
                 file.parent.mkdir(parents=True, exist_ok=True)
@@ -1221,7 +1221,7 @@ class ExportTests(unittest.TestCase):
         out = self.out
         (out / "manual").mkdir()
         (out / "manual.html").write_bytes((out / "index.html").read_bytes())
-        (out / "manual" / "getting-started.html").write_bytes((out / "privacy.html").read_bytes())
+        (out / "manual" / "anonymizing-files.html").write_bytes((out / "privacy.html").read_bytes())
 
         class Response:
             def __init__(self, path):
@@ -1265,7 +1265,7 @@ class ExportTests(unittest.TestCase):
         for path, headers in requests:
             with self.subTest(identified=path):
                 self.assertEqual(headers["User-Agent"], "anonymize-site-smoke/1.0")
-        for path in ["/", "/privacy", "/manual", "/manual/getting-started", "/__ci_missing_route"]:
+        for path in ["/", "/privacy", "/manual", "/manual/anonymizing-files", "/__ci_missing_route"]:
             with self.subTest(path=path):
                 headers = next(headers for requested, headers in requests if requested == path)
                 self.assertEqual(headers["Sec-Fetch-Mode"], "navigate")

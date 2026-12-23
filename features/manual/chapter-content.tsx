@@ -1,21 +1,46 @@
 'use client'
 
+import { useEffect } from 'react'
 import Link from 'next/link'
 import Markdown from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import { ChapterNavigation } from './chapter-navigation'
-import { chapters } from './chapters'
+import { chapters, type LegacyManualRoute } from './chapters'
 import { manualMarkdownOptions } from './markdown'
+
+/** Sends a retired chapter URL to its current location, with a usable no-script link. */
+export function LegacyManualRedirect({ route }: { route: LegacyManualRoute }) {
+  const { t } = useTranslation()
+
+  useEffect(() => {
+    const oldHash = window.location.hash.slice(1)
+    window.location.replace(route.hashTargets?.[oldHash] ?? route.target)
+  }, [route])
+
+  return (
+    <div className="manual mx-auto max-w-5xl px-4 pt-32 pb-20 sm:px-6 lg:px-8">
+      <h1 className="font-display text-4xl font-bold tracking-tight text-balance">
+        {t('manual.movedHeading')}
+      </h1>
+      <p className="mt-4 text-base leading-relaxed">{t('manual.movedDescription')}</p>
+      <Link href={route.target} className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4">
+        {t('manual.movedLink')}
+      </Link>
+    </div>
+  )
+}
 
 /** Renders a translated manual chapter without changing its route or anchors. */
 export function ChapterContent({
   slug,
   english,
   spanish,
+  imageDimensions,
 }: {
   slug: string
   english: string
   spanish: string
+  imageDimensions: Record<string, { width: number; height: number }>
 }) {
   const { t, i18n } = useTranslation()
   const index = chapters.findIndex((chapter) => chapter.slug === slug)
@@ -36,6 +61,18 @@ export function ChapterContent({
           <Markdown
             {...manualMarkdownOptions}
             components={{
+              h1: ({ id }) => <span id={id} />,
+              img: ({ node: _node, ...props }) => {
+                const dimensions = typeof props.src === 'string' ? imageDimensions[props.src] : undefined
+                if (!dimensions) throw new Error(`Missing manual image dimensions: ${props.src}`)
+                return (
+                  <img {...props} {...dimensions} loading="lazy" className={
+                    typeof props.src === 'string' && /-(light|dark)\.png$/.test(props.src)
+                      ? `manual-screenshot-${props.src.endsWith('-dark.png') ? 'dark' : 'light'}`
+                      : undefined
+                  } />
+                )
+              },
               table: ({ children }) => (
                 <div
                   role="region"
