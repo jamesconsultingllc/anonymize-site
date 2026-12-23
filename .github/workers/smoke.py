@@ -18,6 +18,7 @@ from assets import (
     site_mode,
 )
 
+DEV_HOST = "anonymize-dev.james-consulting-llc.workers.dev"
 DEV_DIRECTIVES = {directive.strip() for directive in DEV_ROBOTS_TAG.split(",")}
 
 # Bot Fight Mode adds this script to HTML on the public domains. Only RAY (one request ID, used twice)
@@ -92,8 +93,9 @@ def robots_tag_allowed(value, mode, hostname):
         return value == "noindex"
     directives = set() if value is None else {directive.strip().lower() for directive in value.split(",")}
     if mode == "dev":
-        # Cloudflare's own noindex on Version and Preview URLs may be merged with ours.
-        return directives == DEV_DIRECTIVES
+        # Cloudflare replaces our header with its own noindex on Version and Preview URLs.
+        replaced = hostname.endswith(".workers.dev") and hostname != DEV_HOST and directives == {"noindex"}
+        return replaced or directives == DEV_DIRECTIVES
     # A production release sends none; only Cloudflare's noindex on a workers.dev Version URL.
     return directives <= ({"noindex"} if hostname.endswith(".workers.dev") else set())
 

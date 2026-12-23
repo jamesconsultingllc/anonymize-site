@@ -90,10 +90,10 @@ build and publish jobs both use that kind. In Actions, `assets.py` and
 the exact `_headers` and `robots.txt` for that kind, so a dev artifact cannot
 reach production and a production artifact cannot reach dev.
 
-Dev and Preview smoke checks require all five directives on every path and the
-development `robots.txt`. Cloudflare adds its own `noindex` on `workers.dev`
-Version and Preview URLs. The check accepts it combined with ours and fails
-if ours is missing. Production checks require no `X-Robots-Tag` on the apex
+The smoke checks on the dev address and on local Workers require all five
+directives on every path and the development `robots.txt`. On `workers.dev`
+Version and Preview URLs, Cloudflare replaces our header with its own
+`noindex`, so the check accepts that there. Production checks require no `X-Robots-Tag` on the apex
 and allow only Cloudflare's `noindex` on the production Version URL. They also
 check that `/robots.txt` is not the development file. The full site has no
 `robots.txt` of its own, so the apex returns the 404 page there.

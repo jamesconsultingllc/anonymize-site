@@ -956,18 +956,24 @@ class DevCopyTests(unittest.TestCase):
                 patch("sys.argv", ["assets.py", "verify", str(self.out), SHA, "dev"]):
             runpy.run_path(str(Path(__file__).with_name("assets.py")), run_name="__main__")
 
-    def test_dev_smoke_requires_our_header_on_every_path_alongside_cloudflares(self):
+    def test_dev_smoke_requires_our_header_except_where_cloudflare_replaces_it(self):
         prepare(self.out, SHA)
         requested = self.serve("http://127.0.0.1:8787", "dev", lambda path: self.TAG)
         self.assertIn("/robots.txt", requested)
         self.assertIn("/__ci_missing_route", requested)
-        # Cloudflare adds its own noindex on Version and Preview URLs.
-        for tag in [self.TAG, "noindex, " + self.TAG, self.TAG.upper().replace(", ", ",")]:
+        # Cloudflare replaces our header with its own noindex on Version and Preview URLs.
+        for tag in ["noindex", self.TAG, "noindex, " + self.TAG, self.TAG.upper().replace(", ", ",")]:
             with self.subTest(tag=tag):
                 self.serve(self.VERSION_URL, "dev", lambda path, tag=tag: tag)
-        for tag in [None, "", "noindex", "noindex, nofollow", self.TAG + ", index", self.TAG + ", all"]:
+        for tag in [None, "", "noindex, nofollow", self.TAG + ", index", self.TAG + ", all"]:
             with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "X-Robots-Tag at /"):
                 self.serve(self.VERSION_URL, "dev", lambda path, tag=tag: tag)
+        # The shared dev address and local Workers must send exactly ours.
+        for origin in [f"https://anonymize-dev.{DOMAIN}", "http://127.0.0.1:8787"]:
+            self.serve(origin, "dev", lambda path: self.TAG)
+            for tag in [None, "noindex"]:
+                with self.subTest(origin=origin, tag=tag), self.assertRaisesRegex(ValueError, "X-Robots-Tag at /"):
+                    self.serve(origin, "dev", lambda path, tag=tag: tag)
         for missing in ["/robots.txt", "/__ci_missing_route", "/_next/static/app.js"]:
             with self.subTest(missing=missing), self.assertRaisesRegex(ValueError, f"X-Robots-Tag at {missing}"):
                 self.serve(self.VERSION_URL, "dev", lambda path, missing=missing: None if path == missing else self.TAG)
