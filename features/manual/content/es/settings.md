@@ -26,8 +26,9 @@ salida, que sigue incluyendo `.anon`.
 **Let me review details that could match other people** está desactivado de
 forma predeterminada. Al activarlo, abre **Profiles** y selecciona **Review
 matches** para decidir cómo tratar los valores ambiguos del perfil. Las nuevas
-decisiones empiezan como **Undecided** y pueden permanecer en el resultado
-hasta que elijas **Replace it**. Revisa el resultado antes de compartirlo.
+decisiones empiezan como **Undecided**. Los valores correspondientes del
+perfil pueden permanecer en el resultado hasta que elijas **Replace it**.
+Revisa el resultado antes de compartirlo.
 
 ## OCR y motor
 
@@ -76,9 +77,11 @@ valores.
 En **AI providers**, conecta un proveedor antes de abrir **Chat**. Anonymize
 envía tu mensaje al proveedor junto con las instrucciones de la aplicación y
 la información del modelo. Las solicitudes posteriores del chat también
-pueden incluir mensajes anteriores. Conectar un proveedor genera además
-solicitudes para iniciar sesión y consultar modelos. Consulta [Chatear con un
-proveedor de IA](/manual/chat) para saber qué ocurre con tus mensajes.
+pueden incluir mensajes anteriores. Las comprobaciones dependen del proveedor.
+Una conexión con clave de API comprueba la clave al solicitar la lista de
+modelos. Una conexión mediante inicio de sesión puede usar una sesión de cuenta
+existente. Consulta [Chatear con un proveedor de IA](/manual/chat) para saber
+qué ocurre con tus mensajes.
 
 ### GitHub Copilot
 

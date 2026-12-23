@@ -45,9 +45,10 @@ code's contents.
 
 To try again, add the information used to create the code to the profile, or
 remove the code from the source PDF, then choose **Retry** in **Recent jobs**.
-Retry uses the job's profile when it is available. If it cannot use that
-profile, supported files return to the queue and you can choose a profile
-before running again. Other PDF errors can report that the app could not check
+Retry uses the current profile at the job's saved path only if the job recorded
+a profile version and that profile is still listed in **Profiles** and exists
+on your computer. Otherwise, supported inputs return to the queue so you can
+choose a profile. Other PDF errors can report that the app could not check
 every barcode within its safety limits or verify a barcode after processing.
 The error says the PDF was not saved; follow its advice to simplify or split
 the PDF, or check the source.

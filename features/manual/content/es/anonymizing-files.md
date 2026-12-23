@@ -47,9 +47,10 @@ del archivo, pero nunca muestra el contenido del código.
 
 Para volver a intentarlo, añade al perfil los datos usados para generar el
 código, o quítalo del PDF original; después selecciona **Retry** en **Recent
-jobs**. Retry usa el perfil del trabajo si está disponible. Si no puede usarlo,
-los archivos admitidos vuelven a la cola y puedes elegir otro perfil antes de
-procesarlos. Otros errores de PDF pueden indicar que la aplicación no pudo
+jobs**. Retry usa el perfil actual de la ruta guardada solo si el trabajo
+registró una versión del perfil y este sigue en **Profiles** y existe en el
+equipo. De lo contrario, los archivos admitidos vuelven a la cola para que
+elijas un perfil. Otros errores de PDF pueden indicar que la aplicación no pudo
 revisar todos los códigos de barras dentro de sus límites de seguridad o
 verificar un código después del procesamiento. El mensaje indica que no se
 guardó el PDF; sigue sus instrucciones para simplificarlo o dividirlo, o revisa

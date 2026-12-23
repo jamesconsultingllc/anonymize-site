@@ -4,17 +4,19 @@ Open **Chat** from the navigation rail or press **Ctrl+6**. Text Chat leaves
 unchanged in a message is sent as written and can reach the provider.
 
 Connect a provider in [Settings](/manual/settings) before starting. Chat offers
-GitHub Copilot and Claude, as well as OpenAI through Codex CLI sign-in. The app
-restores recognized placeholders in a reply on this computer; it may not
-recognize a placeholder the model rewrites as ordinary text.
+GitHub Copilot and Claude, as well as OpenAI through Codex CLI sign-in. Chat
+restores recognized placeholders in replies locally. A placeholder the model
+rewrites as ordinary text may not be recognized.
 
 ## Start a chat
 
 1. Open **Chat**.
-2. Choose a **Provider** and **Model** in the composer. The list contains
-   connected providers and the models Anonymize has loaded for them.
+2. Choose a **Provider** and **Model**. The list shows connected providers
+   that have at least one loaded model and the models Anonymize has loaded for
+   each provider.
 3. Type in **Message**. **Shift+Enter** adds a line; **Enter** or
-   **Ctrl+Enter** sends the message with profile matches replaced.
+   **Ctrl+Enter** starts the normal send. Chat applies planned replacements,
+   keeps valid **Keep as written** choices, and may pause for you to review.
 4. Review the planned replacements if **Show matches while typing** is
    enabled. You can keep a specific match as written before sending.
 5. Choose **Send** and follow the progress card until the reply appears.
@@ -25,14 +27,16 @@ recognize a placeholder the model rewrites as ordinary text.
 
 ## Choose a provider and model
 
-The **Provider** menu lists connected providers. **Model** lists the models
-Anonymize has loaded for the selected provider. Chat initially selects the first
-available model. When you change providers, earlier messages remain visible,
-but the next message starts a separate conversation with the new provider.
+The **Provider** menu lists connected providers that have at least one loaded
+model. **Model** lists the models Anonymize has loaded for the selected
+provider. Chat initially selects the first available model. When you change
+providers, earlier messages remain visible, but the next message starts a
+separate conversation with the new provider.
 
-The line below a sent message names the provider and reports how many profile
-values were replaced. Connect or remove providers in **Settings**. For sign-in
-steps, see [Connect a provider](/manual/settings#chapter-connect-a-provider).
+For a normal send, the line below the message names the provider and reports
+how many values were replaced. For **Send without anonymizing**, it says the
+message was sent as written. Connect or remove providers in **Settings**. For
+sign-in steps, see [Connect a provider](/manual/settings#chapter-connect-a-provider).
 
 ![Light-theme Chat showing a Claude response, with Claude selected as the provider and a model named below the provider controls.](/manual/images/chat-claude-light.png)
 
@@ -83,10 +87,11 @@ placeholders.
 
 ## Follow reply progress
 
-While a provider is preparing a reply, the card shows each stage: anonymized
-on this computer, sent to the provider, waiting for the reply, and restore on
-this computer. “Sent” means Chat started the provider request; it does not
-confirm the provider received the message. Chat does not
+While a provider is preparing a reply, the first step says whether Chat
+anonymized the message on this computer, checked it before sending as written,
+or skipped the check because the text looked like a placeholder. “Sent” means
+Chat handed the message to the provider. It does not confirm that the provider
+received it. Chat does not
 show part of the reply while the provider is still generating it; the full
 reply is shown after it arrives and recognized placeholders are restored. The
 composer remains locked until then.
@@ -100,13 +105,15 @@ The request may still reach the provider after you stop waiting.
 
 ## Retry a stopped or failed reply
 
-**Retry** is available for the latest message while its provider and model
-remain available. It checks the profile before trying again. If the profile
-has not changed, or you sent the message as written, Retry uses the same text.
-If the profile changed, Chat checks the original message again with the
-updated profile. If you had kept a match as written, Chat stops the retry and
-returns the message for review. Each retry starts another provider request;
-an earlier attempt may have reached the provider.
+**Retry** is available for the latest stopped or failed message when Chat is
+ready and unlocked, its model is still listed, and the conversation is within
+its limit. It checks the profile before trying again. For a message sent as
+written, Retry uses the same text. For a normal send, it reuses the text if
+the profile has not changed; otherwise, Chat checks the original message
+again. If you kept a match and the profile changed, Retry stops. It restores
+the original text only if the message box is empty. A retry that passes these
+checks makes another provider request and may start a fresh conversation; an earlier
+attempt may have reached the provider.
 
 Previous attempts remain under the message. The failure card shows a limited
 error summary and offers **Retry**; it does not show or keep the full provider
@@ -118,11 +125,9 @@ error text, which could contain the message.
 
 ## Read the reply
 
-Anonymize restores recognized placeholders locally. A line below the reply
-reports how many values were restored. If a placeholder cannot be restored,
-it remains as the provider wrote it and Chat shows a notice; review the reply
-before using it. If the model rewrites a placeholder into ordinary words,
-Chat cannot identify or restore it.
+A line below the reply reports how many values were restored. If a placeholder
+cannot be restored, it remains as the provider wrote it and Chat shows a
+notice; review the reply before using it.
 
 ![Light-theme Chat showing a restored name and a separate notice for a placeholder that could not be restored.](/manual/images/chat-reply-light.png)
 

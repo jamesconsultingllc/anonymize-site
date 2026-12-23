@@ -6,18 +6,20 @@ llegar al proveedor.
 
 Conecta un proveedor en [Settings](/manual/settings) antes de empezar. Chat
 ofrece GitHub Copilot y Claude, además de OpenAI mediante el inicio de sesión
-de Codex CLI. La aplicación restaura en este equipo los marcadores que
-reconoce en una respuesta; es posible que no reconozca un marcador que el
-modelo haya reescrito como texto normal.
+de Codex CLI. Chat restaura localmente los marcadores que reconoce en las
+respuestas. Es posible que no reconozca un marcador que el modelo reescriba
+como texto normal.
 
 ## Inicia un chat
 
 1. Abre **Chat**.
 2. Elige **Provider** y **Model** en el cuadro de mensaje. La lista muestra
-   los proveedores conectados y los modelos que Anonymize ha cargado para ellos.
+   los proveedores conectados que tienen al menos un modelo cargado y los
+   modelos que Anonymize ha cargado para ellos.
 3. Escribe en **Message**. **Mayús+Enter** añade una línea; **Enter** o
-   **Ctrl+Enter** envía el mensaje con las coincidencias del perfil
-   reemplazadas.
+   **Ctrl+Enter** inicia el envío normal. Chat aplica los reemplazos previstos,
+   conserva las opciones válidas de **Keep as written** y puede detenerse para
+   que revises el mensaje.
 4. Revisa los reemplazos previstos si está activada la opción **Show matches
    while typing**. Puedes conservar una coincidencia tal como está escrita
    antes de enviar.
@@ -29,15 +31,17 @@ modelo haya reescrito como texto normal.
 
 ## Elige el proveedor y el modelo
 
-El menú **Provider** muestra los proveedores conectados. **Model** muestra los
-modelos que Anonymize ha cargado para el proveedor seleccionado. Chat selecciona inicialmente
-el primer modelo disponible. Si cambias de proveedor, los mensajes anteriores
-siguen visibles, pero el siguiente mensaje inicia una conversación separada
-con el nuevo proveedor.
+El menú **Provider** muestra los proveedores conectados que tienen al menos
+un modelo cargado. **Model** muestra los modelos que Anonymize ha cargado para
+el proveedor seleccionado. Chat selecciona inicialmente el primer modelo
+disponible. Si cambias de proveedor, los mensajes anteriores siguen visibles,
+pero el siguiente mensaje inicia una conversación separada con el nuevo
+proveedor.
 
-Debajo de cada mensaje enviado aparece el proveedor y el número de valores del
-perfil que se reemplazaron. Conecta o quita proveedores desde **Settings**.
-Consulta [Conecta un proveedor](/manual/settings#chapter-connect-a-provider)
+En un envío normal, la línea debajo del mensaje indica el proveedor y el número
+de valores reemplazados. Con **Send without anonymizing**, indica que el
+mensaje se envió tal como estaba escrito. Conecta o quita proveedores desde
+**Settings**. Consulta [Conecta un proveedor](/manual/settings#chapter-connect-a-provider)
 para ver los pasos de inicio de sesión.
 
 ![Chat en tema claro con una respuesta de Claude y ese proveedor y modelo seleccionados.](/manual/images/chat-claude-light.png)
@@ -92,10 +96,11 @@ el proveedor recibió únicamente marcadores de posición.
 
 ## Sigue el progreso de la respuesta
 
-Mientras el proveedor prepara una respuesta, la tarjeta muestra cada etapa:
-anonimización en este equipo, envío al proveedor, espera de la respuesta y
-restauración en este equipo. «Enviado» significa que Chat inició la solicitud
-al proveedor; no confirma que este la recibiera. Chat no muestra fragmentos mientras el proveedor genera la
+Mientras el proveedor prepara una respuesta, el primer paso indica si Chat
+anonimizó el mensaje en este equipo, lo comprobó antes de enviarlo tal como
+estaba escrito o no lo comprobó porque el texto parecía un marcador.
+«Enviado» significa que Chat entregó el mensaje al proveedor. No confirma que
+lo recibiera. Chat no muestra fragmentos mientras el proveedor genera la
 respuesta; muestra la respuesta completa cuando llega y restaura los
 marcadores que reconoce. El cuadro de mensaje permanece bloqueado hasta ese
 momento.
@@ -110,14 +115,17 @@ de esperar.
 
 ## Reintenta una respuesta detenida o fallida
 
-**Retry** está disponible para el mensaje más reciente mientras su proveedor
-y modelo sigan disponibles. Antes de volver a intentarlo, Chat comprueba el
-perfil. Si no ha cambiado, o si enviaste el mensaje tal como estaba escrito,
-Retry usa el mismo texto. Si el perfil cambió, Chat vuelve a comprobar el
-mensaje original con el perfil actualizado. Si habías conservado una
-coincidencia sin reemplazar, Chat detiene el reintento y devuelve el mensaje
-para que lo revises. Cada reintento inicia otra solicitud al proveedor; es
-posible que el intento anterior haya llegado.
+**Retry** está disponible para el último mensaje detenido o fallido cuando
+Chat está listo y desbloqueado, el modelo sigue en la lista y la conversación
+no ha superado su límite. Antes de volver a intentarlo, Chat comprueba el
+perfil. Si enviaste el mensaje tal como estaba escrito, Retry usa el mismo
+texto. En un envío normal, reutiliza el texto si el perfil no ha cambiado; de
+lo contrario, vuelve a comprobar el mensaje original. Si conservaste una
+coincidencia tal como estaba escrita, Retry se detiene y recupera el texto
+Si conservaste una coincidencia y el perfil cambió, Retry se detiene. Solo
+recupera el texto original si el cuadro de mensaje está vacío. Si supera estas
+comprobaciones, el reintento hace otra solicitud al proveedor y puede iniciar
+una conversación nueva; es posible que el intento anterior haya llegado.
 
 Los intentos anteriores permanecen debajo del mensaje. La tarjeta de error
 muestra un resumen limitado y ofrece **Retry**; no muestra ni conserva todo el
@@ -129,11 +137,9 @@ texto de error del proveedor, que podría incluir el mensaje.
 
 ## Lee la respuesta
 
-Anonymize restaura localmente los marcadores que reconoce. Debajo de la
-respuesta se indica cuántos valores se restauraron. Si no puede restaurar un
-marcador, lo deja tal como lo escribió el proveedor y Chat muestra un aviso;
-revisa la respuesta antes de usarla. Si el modelo reescribe un marcador como
-texto normal, Chat no puede identificarlo ni restaurarlo.
+Debajo de la respuesta se indica cuántos valores se restauraron. Si no se
+puede restaurar un marcador, queda tal como lo escribió el proveedor y Chat
+muestra un aviso; revisa la respuesta antes de usarla.
 
 ![Chat en tema claro con un nombre restaurado y un aviso independiente sobre un marcador que no se pudo restaurar.](/manual/images/chat-reply-light.png)
 

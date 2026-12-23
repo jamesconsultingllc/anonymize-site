@@ -22,9 +22,9 @@ the output name, which still includes `.anon`.
 
 **Let me review details that could match other people** is off by default.
 When enabled, open **Profiles** and choose **Review matches** to decide how
-ambiguous profile values are handled. New choices start as **Undecided** and
-may remain in the output until you choose **Replace it**. Review the output
-before sharing it.
+ambiguous profile values are handled. New choices start as **Undecided**. The
+corresponding profile values may remain in the output until you choose
+**Replace it**. Review the output before sharing it.
 
 ## OCR and Engine
 
@@ -71,8 +71,10 @@ engine. The app does not display those values.
 Under **AI providers**, connect a provider before opening **Chat**. Anonymize
 sends your message to the provider along with app instructions and model
 information. Later requests in the chat can also include earlier messages.
-Connecting a provider also makes sign-in and model-list requests. See [Chat
-with an AI provider](/manual/chat) to learn what happens to your message.
+Connection checks depend on the provider. An API-key connection checks the key
+by requesting the model list. A sign-in connection may use an existing account
+session. See [Chat with an AI provider](/manual/chat) to learn what happens to
+your message.
 
 ### GitHub Copilot
 
