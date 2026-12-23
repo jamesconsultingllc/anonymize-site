@@ -167,9 +167,9 @@ as GitHub **environment secrets** in `preview` and `feature-preview`, not in
 check. Keep fork secrets off and restrict same-repository branches to trusted
 writers. The publish job excludes fork and Dependabot PRs.
 
-Only the protected smoke steps receive these secrets. For each expected host
-CI first requests `/` without credentials and requires a Cloudflare Access
-sign-in redirect or HTTP 401/403. A public 200 fails the release. CI then sends
+Only the protected smoke steps receive these secrets. For each path on each
+expected host, CI first requests it without credentials and requires a Cloudflare
+Access sign-in redirect or HTTP 401/403. A public 200 fails the release. CI then sends
 `CF-Access-Client-Id` and `CF-Access-Client-Secret` as HTTPS headers on each
 export probe. The targets come from the trusted event and Wrangler's matching
 Worker, Preview name and deployment or version ID. No request follows a

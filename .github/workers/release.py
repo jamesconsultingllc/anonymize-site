@@ -415,6 +415,9 @@ def release_record(ref, records, event="push", pr_number=None):
     record = matches[0]
     expected_name = args[2] if is_preview else None
     if is_preview and record.get("preview_name") == expected_name:
+        stable = f"https://{expected_name}-{worker}.{DOMAIN}"
+        if record.get("preview_urls") != [stable]:
+            raise ValueError("Missing, unexpected or ambiguous stable Workers Preview URL")
         deployment = record.get("deployment_id")
         if not isinstance(deployment, str) or not re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{32}|[0-9a-f-]{36}", deployment):
             raise ValueError("Invalid Preview deployment ID")

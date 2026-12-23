@@ -115,10 +115,10 @@ def access_headers():
     return {"CF-Access-Client-Id": client_id, "CF-Access-Client-Secret": secret}
 
 
-def require_access(host):
+def require_access(host, route, headers):
     client = http.client.HTTPSConnection(host, timeout=8)
     try:
-        client.request("GET", "/", headers={"User-Agent": "anonymize-site-smoke/1.0", "Accept": "text/html"})
+        client.request("GET", route, headers=headers)
         response = client.getresponse()
         if response.status in (401, 403):
             return
@@ -126,7 +126,7 @@ def require_access(host):
                 r"https://[a-z0-9-]+\.cloudflareaccess\.com/cdn-cgi/access/login/[^ \r\n]*",
                 response.getheader("Location") or ""):
             return
-        raise AccessError(f"Expected Cloudflare Access refusal without credentials (HTTP {response.status})")
+        raise AccessError(f"Expected Cloudflare Access refusal at {route} without credentials (HTTP {response.status})")
     finally:
         client.close()
 
@@ -136,7 +136,6 @@ def smoke(origin, out, sha, mode="full", access_target=None):
         if origin not in protected_origins(access_target):
             raise AccessError("Refusing to send Access credentials to an unexpected origin")
         credentials = access_headers()
-        require_access(urlsplit(origin).hostname)
     else:
         credentials = {}
     url = urlsplit(origin)
@@ -154,11 +153,12 @@ def smoke(origin, out, sha, mode="full", access_target=None):
                 # Cloudflare challenges unidentified requests from hosted runners on the public domains.
                 "User-Agent": "anonymize-site-smoke/1.0",
                 "Accept": "text/html" if file.endswith(".html") else "*/*",
-                **credentials,
             }
             if file.endswith(".html"):
                 headers["Sec-Fetch-Mode"] = "navigate"
-            client.request("GET", route, headers=headers)
+            if access_target:
+                require_access(url.hostname, route, headers)
+            client.request("GET", route, headers={**headers, **credentials})
             response = client.getresponse()
             if access_target and 300 <= response.status < 400:
                 raise AccessError("Access-authenticated request unexpectedly redirected")
