@@ -7,12 +7,11 @@ está escrito. El proveedor puede recibir valores originales si conservas una
 coincidencia sin reemplazar o eliges expresamente enviar un mensaje sin
 anonimizarlo.
 
-Conecta un proveedor en [Settings](/manual/settings) antes de empezar. La
-versión actual ofrece GitHub Copilot, Claude y OpenAI mediante el inicio de
-sesión compatible de Codex CLI. Las comprobaciones de cuentas de OpenAI se
-probaron con datos sintéticos, no con una cuenta real. La aplicación restaura
-en este equipo los marcadores que reconoce en una respuesta; no puede
-restaurar un marcador que el modelo haya reescrito como texto normal.
+Conecta un proveedor en [Settings](/manual/settings) antes de empezar. Chat
+ofrece GitHub Copilot y Claude, además de OpenAI mediante el inicio de sesión
+de Codex CLI. La aplicación restaura en este equipo los marcadores que
+reconoce en una respuesta; no puede restaurar un marcador que el modelo haya
+reescrito como texto normal.
 
 ## Inicia un chat
 
@@ -28,23 +27,24 @@ restaurar un marcador que el modelo haya reescrito como texto normal.
 
 ![Chat en tema claro listo para escribir, con los controles Provider, Model, Show matches while typing y Send visibles.](/manual/images/chat-new-light.png)
 
-![Chat en tema oscuro listo para escribir, con los mismos controles.](/manual/images/chat-new-dark.png)
+![Chat en tema oscuro listo para escribir, con los controles Provider, Model, Show matches while typing y Send visibles.](/manual/images/chat-new-dark.png)
 
 ## Elige el proveedor y el modelo
 
 El menú **Provider** muestra los proveedores conectados. **Model** muestra los
-modelos disponibles del proveedor seleccionado. Si solo hay uno conectado, se
-selecciona para el chat. Cambiar de proveedor puede iniciar una conversación
-separada con ese proveedor; no supongas que recibió los mensajes anteriores.
+modelos disponibles del proveedor seleccionado. Chat selecciona inicialmente
+el primer modelo disponible. Si cambias de proveedor, los mensajes anteriores
+siguen visibles, pero el siguiente mensaje inicia una conversación separada
+con el nuevo proveedor.
 
 Debajo de cada mensaje enviado aparece el proveedor y el número de valores del
 perfil que se reemplazaron. Conecta o quita proveedores desde **Settings**.
 Consulta [Conecta un proveedor](/manual/settings#chapter-connect-a-provider)
 para ver los pasos de inicio de sesión.
 
-![Chat en tema claro con una respuesta sintética de Claude y ese proveedor y modelo seleccionados.](/manual/images/chat-claude-light.png)
+![Chat en tema claro con una respuesta de Claude y ese proveedor y modelo seleccionados.](/manual/images/chat-claude-light.png)
 
-![Chat en tema oscuro con la misma selección de proveedor y modelo Claude.](/manual/images/chat-claude-dark.png)
+![Chat en tema oscuro con una respuesta de Claude y ese proveedor y modelo seleccionados.](/manual/images/chat-claude-dark.png)
 
 ## Revisa las coincidencias mientras escribes
 
@@ -60,9 +60,9 @@ Los valores que no aparecen en el perfil no se reemplazan automáticamente.
 **Send** usa la lista de coincidencias actual; si todavía se está preparando,
 espera a que termine la comprobación o detenla y vuelve a intentarlo.
 
-![Chat en tema claro con texto sintético que coincide con el perfil: una coincidencia se reemplaza por un marcador y otra se conserva tal como está escrita.](/manual/images/chat-matches-light.png)
+![Chat en tema claro con texto que coincide con el perfil: una coincidencia se reemplaza por un marcador y otra se conserva tal como está escrita.](/manual/images/chat-matches-light.png)
 
-![Chat en tema oscuro con las mismas coincidencias y una conservada tal como está escrita.](/manual/images/chat-matches-dark.png)
+![Chat en tema oscuro con texto que coincide con el perfil: una coincidencia se reemplaza por un marcador y otra se conserva tal como está escrita.](/manual/images/chat-matches-dark.png)
 
 Si la comprobación sigue en curso, el cuadro de mensaje queda bloqueado.
 Selecciona **Stop** o pulsa **Escape** para cancelarla; el mensaje permanece
@@ -70,7 +70,7 @@ en el cuadro y no se envía.
 
 ![Chat en tema claro comprobando un borrador antes de enviarlo; conserva el mensaje y muestra el control Stop.](/manual/images/chat-checking-light.png)
 
-![Chat en tema oscuro comprobando el mismo borrador antes de enviarlo.](/manual/images/chat-checking-dark.png)
+![Chat en tema oscuro comprobando un borrador antes de enviarlo; conserva el mensaje y muestra el control Stop.](/manual/images/chat-checking-dark.png)
 
 ## Envía el mensaje tal como lo escribiste
 
@@ -86,9 +86,9 @@ proceso habitual de coincidencias del perfil. Como el proveedor podría haber
 recibido valores originales, las respuestas de ese chat dejan de indicar que
 el proveedor recibió únicamente marcadores de posición.
 
-![Chat en tema claro mostrando el texto sintético exacto enviado a GitHub Copilot y un valor del perfil representado por un marcador.](/manual/images/chat-sent-light.png)
+![Chat en tema claro mostrando el texto exacto enviado a GitHub Copilot y un valor del perfil representado por un marcador.](/manual/images/chat-sent-light.png)
 
-![Chat en tema oscuro con el mismo texto enviado y el marcador de posición.](/manual/images/chat-sent-dark.png)
+![Chat en tema oscuro mostrando el texto exacto enviado a GitHub Copilot y un valor del perfil representado por un marcador.](/manual/images/chat-sent-dark.png)
 
 ## Sigue el progreso de la respuesta
 
@@ -104,9 +104,9 @@ Selecciona **Stop** para dejar de esperar. No se muestra una respuesta
 detenida o fallida. Si el proveedor ya había recibido el mensaje antes de
 detenerlo, es posible que ya lo haya recibido.
 
-![Chat en tema claro esperando una respuesta sintética de GitHub Copilot: las etapas completadas tienen una marca, Waiting for the reply está en curso y Restore on this computer aún no ha empezado.](/manual/images/chat-waiting-light.png)
+![Chat en tema claro esperando una respuesta de GitHub Copilot: las etapas completadas tienen una marca, Waiting for the reply está en curso y Restore on this computer aún no ha empezado.](/manual/images/chat-waiting-light.png)
 
-![Chat en tema oscuro con el mismo progreso de respuesta y estado de espera.](/manual/images/chat-waiting-dark.png)
+![Chat en tema oscuro esperando una respuesta de GitHub Copilot: las etapas completadas tienen una marca, Waiting for the reply está en curso y Restore on this computer aún no ha empezado.](/manual/images/chat-waiting-dark.png)
 
 ## Reintenta una respuesta detenida o fallida
 
@@ -121,9 +121,9 @@ Los intentos anteriores permanecen debajo del mensaje. La tarjeta de error
 muestra un resumen limitado y ofrece **Retry**; no muestra ni conserva todo el
 texto de error del proveedor, que podría incluir el mensaje.
 
-![Chat en tema claro con una respuesta sintética fallida, un resumen limitado del error y Retry en la tarjeta y el cuadro de mensaje.](/manual/images/chat-failed-light.png)
+![Chat en tema claro con una respuesta fallida, un resumen limitado del error y Retry en la tarjeta y el cuadro de mensaje.](/manual/images/chat-failed-light.png)
 
-![Chat en tema oscuro con el mismo fallo y los controles Retry.](/manual/images/chat-failed-dark.png)
+![Chat en tema oscuro con una respuesta fallida, un resumen limitado del error y Retry en la tarjeta y el cuadro de mensaje.](/manual/images/chat-failed-dark.png)
 
 ## Lee la respuesta
 
@@ -133,6 +133,6 @@ marcador, lo deja tal como lo escribió el proveedor y Chat muestra un aviso;
 revisa la respuesta antes de usarla. Si el modelo reescribe un marcador como
 texto normal, Chat no puede identificarlo ni restaurarlo.
 
-![Chat en tema claro con un nombre sintético restaurado y un aviso independiente sobre un marcador que no se pudo restaurar.](/manual/images/chat-reply-light.png)
+![Chat en tema claro con un nombre restaurado y un aviso independiente sobre un marcador que no se pudo restaurar.](/manual/images/chat-reply-light.png)
 
-![Chat en tema oscuro con la misma respuesta restaurada y el aviso del marcador no recuperado.](/manual/images/chat-reply-dark.png)
+![Chat en tema oscuro con un nombre restaurado y un aviso independiente sobre un marcador que no se pudo restaurar.](/manual/images/chat-reply-dark.png)

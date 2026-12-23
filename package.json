@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/externalize-flight.mjs",
     "test:manual": "node --test tests/manual.test.mjs",
     "test:manual:browser": "node --test tests/manual.browser.test.mjs"
   },

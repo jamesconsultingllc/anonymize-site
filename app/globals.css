@@ -149,6 +149,15 @@ html {
   @apply mt-4;
 }
 
+.manual-content p:has(> .manual-screenshot-dark),
+.dark .manual-content p:has(> .manual-screenshot-light) {
+  display: none;
+}
+
+.dark .manual-content p:has(> .manual-screenshot-dark) {
+  display: block;
+}
+
 .manual-content h2 {
   @apply mt-8 text-2xl font-semibold;
 }

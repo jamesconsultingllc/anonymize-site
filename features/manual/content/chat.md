@@ -6,11 +6,10 @@ provider. Text that is not in the profile is sent as written. The provider can
 receive original values if you keep a match as written or explicitly send a
 message without anonymizing it.
 
-Connect a provider in [Settings](/manual/settings) before starting. The current
-build offers GitHub Copilot, Claude, and OpenAI through supported Codex CLI
-sign-in. OpenAI account checks were tested with synthetic fixtures, not with a
-live account. The app restores recognized placeholders in a reply on this
-computer; it cannot restore a placeholder the model rewrites as ordinary text.
+Connect a provider in [Settings](/manual/settings) before starting. Chat offers
+GitHub Copilot and Claude, as well as OpenAI through Codex CLI sign-in. The app
+restores recognized placeholders in a reply on this computer; it cannot restore
+a placeholder the model rewrites as ordinary text.
 
 ## Start a chat
 
@@ -25,14 +24,14 @@ computer; it cannot restore a placeholder the model rewrites as ordinary text.
 
 ![Light-theme Chat ready for a new message, with Provider, Model, Show matches while typing, and Send controls visible.](/manual/images/chat-new-light.png)
 
-![Dark-theme Chat ready for a new message with the same composer controls.](/manual/images/chat-new-dark.png)
+![Dark-theme Chat ready for a new message, with Provider, Model, Show matches while typing, and Send controls visible.](/manual/images/chat-new-dark.png)
 
 ## Choose a provider and model
 
 The **Provider** menu lists connected providers. **Model** lists the models
-available from the selected provider. If only one provider is connected, it is
-selected for the chat. Changing provider can start a separate conversation
-with that provider; do not assume another provider saw earlier messages.
+available from the selected provider. Chat initially selects the first
+available model. When you change providers, earlier messages remain visible,
+but the next message starts a separate conversation with the new provider.
 
 The line below a sent message names the provider and reports how many profile
 values were replaced. Connect or remove providers in **Settings**. For sign-in
@@ -40,7 +39,7 @@ steps, see [Connect a provider](/manual/settings#chapter-connect-a-provider).
 
 ![Light-theme Chat showing a Claude response, with Claude selected as the provider and a model named below the provider controls.](/manual/images/chat-claude-light.png)
 
-![Dark-theme Chat showing the same Claude provider and model selection.](/manual/images/chat-claude-dark.png)
+![Dark-theme Chat showing a Claude response, with Claude selected as the provider and a model named below the provider controls.](/manual/images/chat-claude-dark.png)
 
 ## See what will be replaced
 
@@ -55,9 +54,9 @@ listed by the profile are not replaced automatically. **Send** uses the
 current match list; if it is still being prepared, wait for the check or stop
 it and try again.
 
-![Light-theme Chat showing synthetic text matched to a profile, one match replaced with a placeholder and another kept as written.](/manual/images/chat-matches-light.png)
+![Light-theme Chat showing text matched to a profile, one match replaced with a placeholder and another kept as written.](/manual/images/chat-matches-light.png)
 
-![Dark-theme Chat showing the same profile matches and the kept-as-written choice.](/manual/images/chat-matches-dark.png)
+![Dark-theme Chat showing text matched to a profile, one match replaced with a placeholder and another kept as written.](/manual/images/chat-matches-dark.png)
 
 If a check is still running, the message box is locked. Choose **Stop** or
 press **Escape** to cancel the check; the message stays in the box and is not
@@ -65,7 +64,7 @@ sent.
 
 ![Light-theme Chat checking a draft before sending, with the message retained and Stop available.](/manual/images/chat-checking-light.png)
 
-![Dark-theme Chat checking the same draft before sending.](/manual/images/chat-checking-dark.png)
+![Dark-theme Chat checking a draft before sending, with the message retained and Stop available.](/manual/images/chat-checking-dark.png)
 
 ## Send a message without anonymizing it
 
@@ -80,9 +79,9 @@ profile matching flow. Because the provider may have received original
 values, replies in that chat do not claim that the provider received only
 placeholders.
 
-![Light-theme Chat showing the exact synthetic message text sent to GitHub Copilot, with a profile value represented by its placeholder.](/manual/images/chat-sent-light.png)
+![Light-theme Chat showing the exact message text sent to GitHub Copilot, with a profile value represented by its placeholder.](/manual/images/chat-sent-light.png)
 
-![Dark-theme Chat showing the same sent text and placeholder.](/manual/images/chat-sent-dark.png)
+![Dark-theme Chat showing the exact message text sent to GitHub Copilot, with a profile value represented by its placeholder.](/manual/images/chat-sent-dark.png)
 
 ## Follow reply progress
 
@@ -97,9 +96,9 @@ Choose **Stop** to stop waiting. A stopped or failed reply is not displayed.
 If the provider received the message before you stopped it, it may already
 have received that message.
 
-![Light-theme Chat waiting for a synthetic GitHub Copilot reply: completed steps are checked, Waiting for the reply is in progress, and Restore on this computer has not started.](/manual/images/chat-waiting-light.png)
+![Light-theme Chat waiting for a GitHub Copilot reply: completed steps are checked, Waiting for the reply is in progress, and Restore on this computer has not started.](/manual/images/chat-waiting-light.png)
 
-![Dark-theme Chat showing the same reply progress and waiting state.](/manual/images/chat-waiting-dark.png)
+![Dark-theme Chat waiting for a GitHub Copilot reply: completed steps are checked, Waiting for the reply is in progress, and Restore on this computer has not started.](/manual/images/chat-waiting-dark.png)
 
 ## Retry a stopped or failed reply
 
@@ -114,9 +113,9 @@ Previous attempts remain under the message. The failure card shows a limited
 error summary and offers **Retry**; it does not show or keep the full provider
 error text, which could contain the message.
 
-![Light-theme Chat showing a failed synthetic provider reply, the limited error summary, and Retry in the card and composer.](/manual/images/chat-failed-light.png)
+![Light-theme Chat showing a failed provider reply, the limited error summary, and Retry in the card and composer.](/manual/images/chat-failed-light.png)
 
-![Dark-theme Chat showing the same failed reply and Retry controls.](/manual/images/chat-failed-dark.png)
+![Dark-theme Chat showing a failed provider reply, the limited error summary, and Retry in the card and composer.](/manual/images/chat-failed-dark.png)
 
 ## Read the reply
 
@@ -126,6 +125,6 @@ it remains as the provider wrote it and Chat shows a notice; review the reply
 before using it. If the model rewrites a placeholder into ordinary words,
 Chat cannot identify or restore it.
 
-![Light-theme Chat showing a restored synthetic name and a separate notice for a placeholder that could not be restored.](/manual/images/chat-reply-light.png)
+![Light-theme Chat showing a restored name and a separate notice for a placeholder that could not be restored.](/manual/images/chat-reply-light.png)
 
-![Dark-theme Chat showing the same restored reply and unrecovered-placeholder notice.](/manual/images/chat-reply-dark.png)
+![Dark-theme Chat showing a restored name and a separate notice for a placeholder that could not be restored.](/manual/images/chat-reply-dark.png)

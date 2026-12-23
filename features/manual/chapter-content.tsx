@@ -59,6 +59,14 @@ export function ChapterContent({
           <Markdown
             {...manualMarkdownOptions}
             components={{
+              h1: ({ id }) => <span id={id} />,
+              img: ({ node: _node, ...props }) => (
+                <img {...props} className={
+                  typeof props.src === 'string' && /-(light|dark)\.png$/.test(props.src)
+                    ? `manual-screenshot-${props.src.endsWith('-dark.png') ? 'dark' : 'light'}`
+                    : undefined
+                } />
+              ),
               table: ({ children }) => (
                 <div
                   role="region"

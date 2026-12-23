@@ -1,8 +1,8 @@
 # Anonymize files
 
 Use **Workspace** to add files, choose a profile, start processing, and find
-recent jobs. Open it from the navigation rail or press **Ctrl+1**. The Desktop
-preview processes files on this computer and writes separate output files; it
+recent jobs. Open it from the navigation rail or press **Ctrl+1**. Anonymize
+processes files on this computer and writes separate output files; it
 does not overwrite the source.
 
 ## Choose and process files
@@ -31,9 +31,9 @@ individual Remove control for a queued file. During processing, newly added
 files stay queued for the next run. The current Workspace has no Cancel button
 for an active run.
 
-![Light-theme Workspace after the engine rejected a synthetic CSV whose contents do not match its file type. The ERROR banner says the file was not anonymized and gives the UTF-8 recovery step.](/manual/images/anonymize-files-format-mismatch-light.png)
+![Light-theme Workspace after the engine rejected a CSV whose contents do not match its file type. The ERROR banner says the file was not anonymized and gives the UTF-8 recovery step.](/manual/images/anonymize-files-format-mismatch-light.png)
 
-![Dark-theme Workspace with the same synthetic CSV rejection and UTF-8 recovery message.](/manual/images/anonymize-files-format-mismatch-dark.png)
+![Dark-theme Workspace after the engine rejected a CSV whose contents do not match its file type. The ERROR banner says the file was not anonymized and gives the UTF-8 recovery step.](/manual/images/anonymize-files-format-mismatch-dark.png)
 
 ## Files refused for barcodes or QR codes
 
@@ -50,9 +50,9 @@ profile. If the app cannot check every barcode within its safety limits, or
 cannot verify a staged output, it also refuses the file and discards that
 output. Simplify or split the PDF, then run it again.
 
-![Light-theme Workspace with an ERROR banner saying a synthetic PDF could not be checked for every barcode within safety limits, so it was not saved.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
+![Light-theme Workspace with an ERROR banner saying a PDF could not be checked for every barcode within safety limits, so it was not saved.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
 
-![Dark-theme Workspace with the same barcode scan safety-limit error and no saved output.](/manual/images/anonymize-files-barcode-scan-limit-dark.png)
+![Dark-theme Workspace with an ERROR banner saying a PDF could not be checked for every barcode within safety limits, so it was not saved.](/manual/images/anonymize-files-barcode-scan-limit-dark.png)
 
 ## Review outputs and jobs
 

@@ -8,7 +8,7 @@ un cambio.
 
 ![Settings en tema claro, con la sección Defaults y los controles de la carpeta de salida en la parte superior.](/manual/images/settings-layout-defaults-light.png)
 
-![Settings en tema oscuro con la misma sección Defaults.](/manual/images/settings-layout-defaults-dark.png)
+![Settings en tema oscuro, con la sección Defaults y los controles de la carpeta de salida en la parte superior.](/manual/images/settings-layout-defaults-dark.png)
 
 ## Valores predeterminados
 
@@ -53,22 +53,22 @@ listo.
 
 ![Settings en tema claro desplazada hasta Engine, con AI providers debajo.](/manual/images/settings-layout-engine-light.png)
 
-![Settings en tema oscuro con Engine seguida de AI providers.](/manual/images/settings-layout-engine-dark.png)
+![Settings en tema oscuro desplazada hasta Engine, con AI providers debajo.](/manual/images/settings-layout-engine-dark.png)
 
 ![Settings en tema claro que muestra un modo OCR guardado no válido e indica que hay que elegir un modo válido antes de ejecutar.](/manual/images/settings-ocr-invalid-light.png)
 
-![Settings en tema oscuro con el mismo mensaje sobre el modo OCR no válido.](/manual/images/settings-ocr-invalid-dark.png)
+![Settings en tema oscuro que muestra un modo OCR guardado no válido e indica que hay que elegir un modo válido antes de ejecutar.](/manual/images/settings-ocr-invalid-dark.png)
 
 ## Revisar los hallazgos de verificación
 
 **Reveal verification finding values** está **Disabled** de forma
 predeterminada. Al activarlo, se guarda el permiso para que una ejecución
-posterior solicite valores de hallazgos al motor. Esta versión no muestra esos
+posterior solicite valores de hallazgos al motor. La aplicación no muestra esos
 valores. La opción no cambia lo que detecta o reemplaza el motor.
 
 ![Settings en tema claro con los valores de hallazgos de verificación desactivados y una nota que indica que no se muestran.](/manual/images/settings-verification-hidden-light.png)
 
-![Settings en tema oscuro con la misma opción de verificación desactivada.](/manual/images/settings-verification-hidden-dark.png)
+![Settings en tema oscuro con los valores de hallazgos de verificación desactivados y una nota que indica que no se muestran.](/manual/images/settings-verification-hidden-dark.png)
 
 ## Conecta un proveedor
 
@@ -92,13 +92,13 @@ Anonymize no ve tu contraseña de GitHub. El token de inicio de sesión se
 guarda en el almacén de credenciales de este equipo; no se muestra ni se
 escribe en el registro de la aplicación.
 
-![Settings en tema claro con el código sintético de inicio de sesión por dispositivo de GitHub Copilot y sus acciones.](/manual/images/settings-copilot-code-light.png)
+![Settings en tema claro con el código de inicio de sesión por dispositivo de GitHub Copilot y sus acciones.](/manual/images/settings-copilot-code-light.png)
 
-![Settings en tema oscuro con el mismo estado sintético de inicio de sesión de GitHub Copilot.](/manual/images/settings-copilot-code-dark.png)
+![Settings en tema oscuro con el código de inicio de sesión por dispositivo de GitHub Copilot y sus acciones.](/manual/images/settings-copilot-code-dark.png)
 
 ![Settings en tema claro con GitHub Copilot conectado y los modelos disponibles para Chat.](/manual/images/settings-copilot-signed-in-light.png)
 
-![Settings en tema oscuro con GitHub Copilot conectado y sus modelos disponibles.](/manual/images/settings-copilot-signed-in-dark.png)
+![Settings en tema oscuro con GitHub Copilot conectado y los modelos disponibles para Chat.](/manual/images/settings-copilot-signed-in-dark.png)
 
 ### Claude
 
@@ -111,23 +111,19 @@ de que Anthropic la acepte. Anonymize solo la envía a Anthropic, no vuelve a
 mostrarla ni la escribe en el registro de la aplicación. Selecciona **Remove
 key** para desconectar Claude de Anonymize.
 
-![Settings en tema claro con una clave sintética de Anthropic oculta antes de añadirla.](/manual/images/settings-claude-key-light.png)
+![Settings en tema claro con una clave de Anthropic oculta antes de añadirla.](/manual/images/settings-claude-key-light.png)
 
-![Settings en tema oscuro con la misma clave sintética de Anthropic oculta.](/manual/images/settings-claude-key-dark.png)
+![Settings en tema oscuro con una clave de Anthropic oculta antes de añadirla.](/manual/images/settings-claude-key-dark.png)
 
 ![Settings en tema claro con Claude conectado y sus modelos disponibles.](/manual/images/settings-claude-connected-light.png)
 
-![Settings en tema oscuro con Claude conectado y los mismos modelos.](/manual/images/settings-claude-connected-dark.png)
+![Settings en tema oscuro con Claude conectado y sus modelos disponibles.](/manual/images/settings-claude-connected-dark.png)
 
 ### OpenAI
 
-La versión actual permite iniciar sesión en OpenAI mediante el Codex CLI
-oficial con cuentas personales de ChatGPT compatibles. No admite espacios de
-trabajo administrados ni planes desconocidos. Esta versión acepta Codex CLI
-**0.174.0**; rechaza otras versiones. El flujo de conexión y sus comprobaciones
-se probaron con datos sintéticos, no con el inicio de sesión de una cuenta
-real. Un estado de conexión de ejemplo no demuestra que haya una cuenta real
-conectada.
+El inicio de sesión en OpenAI usa el Codex CLI oficial con cuentas personales
+de ChatGPT compatibles. No admite espacios de trabajo administrados ni planes
+desconocidos. Se requiere Codex CLI **0.174.0**; se rechazan otras versiones.
 
 Para conectar, abre **Settings**, desplázate hasta **AI providers** y
 selecciona **Sign in with ChatGPT**. Si se solicita, completa el inicio de

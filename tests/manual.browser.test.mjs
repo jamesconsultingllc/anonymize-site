@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,8 +30,27 @@ const expectChapterTitle = async (page, title) => {
   await heading.waitFor()
   assert.equal((await heading.innerText()).trim(), title)
 }
+const expectThemeScreenshots = async (page, theme, route) => {
+  const content = page.locator('.manual-content')
+  assert.equal(await content.locator('h1').count(), 0, `${route} should not repeat its chapter title`)
+  const visible = content.getByRole('img')
+  const all = content.locator('img')
+  assert.ok(await visible.count() > 0, `${route} should show screenshots`)
+  assert.equal((await visible.count()) * 2, await all.count(), `${route} should expose only one screenshot per pair`)
+  for (const image of await visible.all()) {
+    assert.match(await image.getAttribute('src'), new RegExp(`-${theme}\\.png$`))
+    assert.ok((await image.getAttribute('alt')).trim(), `${route} needs useful alternative text`)
+  }
+}
 
 test('public exports support accessible direct loads, responsive tables, and keyboard navigation', { timeout: 180_000 }, async () => {
+  const csp = execFileSync('python3', ['-c', `
+import sys
+from pathlib import Path
+sys.path.insert(0, '.github/workers')
+from assets import full_export_policy
+print(full_export_policy(Path('out'), verify=True))
+`], { encoding: 'utf8' }).trim()
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost')
@@ -46,6 +66,7 @@ test('public exports support accessible direct loads, responsive tables, and key
       response.writeHead(200, {
         'Content-Type': types[extname(path)] ?? 'application/octet-stream',
         'Cache-Control': 'no-store',
+        'Content-Security-Policy': csp,
         Vary: 'RSC',
       }).end(body)
     } catch (error) {
@@ -107,6 +128,7 @@ test('public exports support accessible direct loads, responsive tables, and key
         await page.getByRole('button', { name: 'Toggle theme' }).waitFor()
         await page.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
         if (/^\/manual\/[^/]+$/.test(route)) {
+          await expectThemeScreenshots(page, theme, route)
           const images = page.locator('.manual-content img')
           assert.ok(await images.count() > 0, `${route} should include Desktop screenshots`)
           assert.equal(
@@ -145,6 +167,17 @@ test('public exports support accessible direct loads, responsive tables, and key
         }
       }
     }
+
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto(`${base}/manual/chat`)
+    await page.waitForFunction(() => document.documentElement.classList.contains('light'))
+    await expectThemeScreenshots(page, 'light', 'theme switch')
+    await page.getByRole('button', { name: 'Toggle theme' }).click()
+    await page.waitForFunction(() => document.documentElement.classList.contains('dark'))
+    await expectThemeScreenshots(page, 'dark', 'theme switch')
+    await page.getByRole('button', { name: 'Toggle theme' }).click()
+    await page.waitForFunction(() => document.documentElement.classList.contains('light'))
+    await expectThemeScreenshots(page, 'light', 'theme switch')
 
     await page.goto(base)
     await page.getByRole('button', { name: 'Toggle theme' }).waitFor()
@@ -220,6 +253,7 @@ test('public exports support accessible direct loads, responsive tables, and key
         await page.goto(`${base}${route}`)
         if (index > 0) await expectChapterTitle(page, spanishTitles[index])
         await page.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+        if (index > 0) await expectThemeScreenshots(page, theme, `Spanish ${route}`)
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze()

@@ -19,9 +19,9 @@ entradas y selecciona **Save**. Elige **Cancel** para descartar los cambios sin
 guardar. Debajo del nombre de un perfil guardado aparecen su ruta y las
 acciones **Copy location** y **Show in folder**.
 
-![Editor de Profiles en tema claro con un registro sintético de una persona y su identificador sensible oculto.](/manual/images/profiles-identifiers-masked-light.png)
+![Editor de Profiles en tema claro con un registro de una persona y su identificador sensible oculto.](/manual/images/profiles-identifiers-masked-light.png)
 
-![Editor de Profiles en tema oscuro con el mismo registro sintético y el identificador oculto.](/manual/images/profiles-identifiers-masked-dark.png)
+![Editor de Profiles en tema oscuro con un registro de una persona y su identificador sensible oculto.](/manual/images/profiles-identifiers-masked-dark.png)
 
 ## Elige qué valores reemplazar
 
@@ -62,11 +62,11 @@ sigue apareciendo un error, no des por hecho que el perfil se guardó.
 
 ![Editor de Profiles en tema claro que indica que no se puede guardar un perfil con la opción scrub no admitida y explica cómo sustituirla por entradas.](/manual/images/profiles-scrub-unsupported-light.png)
 
-![Editor de Profiles en tema oscuro con el mismo mensaje sobre la opción scrub no admitida.](/manual/images/profiles-scrub-unsupported-dark.png)
+![Editor de Profiles en tema oscuro que indica que no se puede guardar un perfil con la opción scrub no admitida y explica cómo sustituirla por entradas.](/manual/images/profiles-scrub-unsupported-dark.png)
 
-![Pantalla Profiles en tema claro con un perfil sintético omitido por una opción scrub no válida o repetida.](/manual/images/profiles-scrub-invalid-light.png)
+![Pantalla Profiles en tema claro con un perfil omitido por una opción scrub no válida o repetida.](/manual/images/profiles-scrub-invalid-light.png)
 
-![Pantalla Profiles en tema oscuro con el mismo error de opción scrub no válida o repetida.](/manual/images/profiles-scrub-invalid-dark.png)
+![Pantalla Profiles en tema oscuro con un perfil omitido por una opción scrub no válida o repetida.](/manual/images/profiles-scrub-invalid-dark.png)
 
 ## Protege los datos del perfil
 

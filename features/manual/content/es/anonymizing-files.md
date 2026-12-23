@@ -2,7 +2,7 @@
 
 Usa **Workspace** para añadir archivos, elegir un perfil, iniciar el
 procesamiento y buscar trabajos recientes. Abre esta pantalla desde la barra
-de navegación o pulsa **Ctrl+1**. La versión preliminar de Desktop procesa
+de navegación o pulsa **Ctrl+1**. Anonymize procesa
 los archivos en este equipo y guarda copias; no sobrescribe los originales.
 
 ## Elige y procesa archivos
@@ -32,9 +32,9 @@ ni el historial. No hay un control para quitar un solo archivo de la cola.
 Durante el procesamiento, los archivos nuevos quedan en cola para la siguiente
 ejecución. Workspace no tiene un botón para cancelar una ejecución activa.
 
-![Workspace en tema claro después de que el motor rechazara un CSV sintético cuyo contenido no coincide con su tipo de archivo. El mensaje ERROR indica que no se procesó y recomienda guardarlo como UTF-8.](/manual/images/anonymize-files-format-mismatch-light.png)
+![Workspace en tema claro después de que el motor rechazara un CSV cuyo contenido no coincide con su tipo de archivo. El mensaje ERROR indica que no se procesó y recomienda guardarlo como UTF-8.](/manual/images/anonymize-files-format-mismatch-light.png)
 
-![Workspace en tema oscuro con el mismo rechazo del CSV sintético y la recomendación de guardarlo como UTF-8.](/manual/images/anonymize-files-format-mismatch-dark.png)
+![Workspace en tema oscuro después de que el motor rechazara un CSV cuyo contenido no coincide con su tipo de archivo. El mensaje ERROR indica que no se procesó y recomienda guardarlo como UTF-8.](/manual/images/anonymize-files-format-mismatch-dark.png)
 
 ## Archivos rechazados por códigos de barras o QR
 
@@ -53,9 +53,9 @@ barras dentro de sus límites de seguridad, o no puede verificar un resultado
 preparado, también rechaza el archivo y descarta ese resultado. Simplifica o
 divide el PDF y vuelve a procesarlo.
 
-![Workspace en tema claro con un mensaje ERROR que indica que no se pudieron revisar todos los códigos de barras de un PDF sintético dentro de los límites de seguridad y que no se guardó.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
+![Workspace en tema claro con un mensaje ERROR que indica que no se pudieron revisar todos los códigos de barras de un PDF dentro de los límites de seguridad y que no se guardó.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
 
-![Workspace en tema oscuro con el mismo error por el límite de revisión de códigos de barras y sin resultado guardado.](/manual/images/anonymize-files-barcode-scan-limit-dark.png)
+![Workspace en tema oscuro con un mensaje ERROR que indica que no se pudieron revisar todos los códigos de barras de un PDF dentro de los límites de seguridad y que no se guardó.](/manual/images/anonymize-files-barcode-scan-limit-dark.png)
 
 ## Revisa los resultados y el historial
 

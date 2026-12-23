@@ -7,7 +7,7 @@ read any error shown before relying on a change.
 
 ![Light-theme Settings with the Defaults section and output-folder controls at the top.](/manual/images/settings-layout-defaults-light.png)
 
-![Dark-theme Settings showing the same Defaults section.](/manual/images/settings-layout-defaults-dark.png)
+![Dark-theme Settings with the Defaults section and output-folder controls at the top.](/manual/images/settings-layout-defaults-dark.png)
 
 ## Defaults
 
@@ -50,22 +50,22 @@ model is installed or ready.
 
 ![Light-theme Settings scrolled to the Engine section, with AI providers below it.](/manual/images/settings-layout-engine-light.png)
 
-![Dark-theme Settings showing Engine followed by AI providers.](/manual/images/settings-layout-engine-dark.png)
+![Dark-theme Settings scrolled to the Engine section, with AI providers below it.](/manual/images/settings-layout-engine-dark.png)
 
 ![Light-theme Settings showing an invalid saved OCR mode and the instruction to select a valid mode before running.](/manual/images/settings-ocr-invalid-light.png)
 
-![Dark-theme Settings showing the same invalid OCR mode message.](/manual/images/settings-ocr-invalid-dark.png)
+![Dark-theme Settings showing an invalid saved OCR mode and the instruction to select a valid mode before running.](/manual/images/settings-ocr-invalid-dark.png)
 
 ## Review verification findings
 
 **Reveal verification finding values** is **Disabled** by default. Enabling it
 saves permission for a later file run to request finding values from the
-engine. This build does not display those values. The setting does not change
+engine. The app does not display those values. The setting does not change
 what the engine detects or replaces.
 
 ![Light-theme Settings showing verification finding values disabled and explaining that values are not displayed.](/manual/images/settings-verification-hidden-light.png)
 
-![Dark-theme Settings showing the same disabled verification preference.](/manual/images/settings-verification-hidden-dark.png)
+![Dark-theme Settings showing verification finding values disabled and explaining that values are not displayed.](/manual/images/settings-verification-hidden-dark.png)
 
 ## Connect a provider
 
@@ -86,13 +86,13 @@ provider](/manual/chat) for those choices.
 Anonymize does not see your GitHub password. The sign-in token is kept in this
 computer's credential store and is not shown or written to the app log.
 
-![Light-theme Settings showing the synthetic GitHub Copilot device sign-in code and its actions.](/manual/images/settings-copilot-code-light.png)
+![Light-theme Settings showing the GitHub Copilot device sign-in code and its actions.](/manual/images/settings-copilot-code-light.png)
 
-![Dark-theme Settings showing the same synthetic GitHub Copilot device sign-in state.](/manual/images/settings-copilot-code-dark.png)
+![Dark-theme Settings showing the GitHub Copilot device sign-in code and its actions.](/manual/images/settings-copilot-code-dark.png)
 
 ![Light-theme Settings showing GitHub Copilot signed in and listing models available to Chat.](/manual/images/settings-copilot-signed-in-light.png)
 
-![Dark-theme Settings showing GitHub Copilot signed in with its available models.](/manual/images/settings-copilot-signed-in-dark.png)
+![Dark-theme Settings showing GitHub Copilot signed in and listing models available to Chat.](/manual/images/settings-copilot-signed-in-dark.png)
 
 ### Claude
 
@@ -105,22 +105,20 @@ accepts it. Anonymize sends it only to Anthropic and does not display it again
 or write it to the app log. Choose **Remove key** to disconnect Claude from
 Anonymize.
 
-![Light-theme Settings showing a masked synthetic Anthropic key before it is added.](/manual/images/settings-claude-key-light.png)
+![Light-theme Settings showing a masked Anthropic key before it is added.](/manual/images/settings-claude-key-light.png)
 
-![Dark-theme Settings showing the same masked synthetic Anthropic key.](/manual/images/settings-claude-key-dark.png)
+![Dark-theme Settings showing a masked Anthropic key before it is added.](/manual/images/settings-claude-key-dark.png)
 
 ![Light-theme Settings showing Claude connected and its available models.](/manual/images/settings-claude-connected-light.png)
 
-![Dark-theme Settings showing Claude connected with the same models.](/manual/images/settings-claude-connected-dark.png)
+![Dark-theme Settings showing Claude connected and its available models.](/manual/images/settings-claude-connected-dark.png)
 
 ### OpenAI
 
-The current build offers OpenAI sign-in through the official Codex CLI for
+OpenAI sign-in uses the official Codex CLI for
 supported personal ChatGPT accounts. Managed workspaces and unknown plans are
-not supported. This build accepts Codex CLI version **0.174.0**; other
-versions are refused. The connection flow and its checks were tested with
-synthetic fixtures, not a live account sign-in. Do not treat an example
-connected state as evidence that a real account is connected.
+not supported. Codex CLI version **0.174.0** is required; other versions are
+refused.
 
 To connect, open **Settings**, scroll to **AI providers**, and choose **Sign
 in with ChatGPT**. Complete the browser sign-in if prompted. If Codex is not

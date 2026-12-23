@@ -20,9 +20,9 @@ choose **Save**. Choose **Cancel** to discard unsaved changes. A saved
 profile's path and the **Copy location** and **Show in folder** actions appear
 under its name.
 
-![Light-theme Profiles editor showing a synthetic person record with its sensitive identifier masked.](/manual/images/profiles-identifiers-masked-light.png)
+![Light-theme Profiles editor showing a person record with its sensitive identifier masked.](/manual/images/profiles-identifiers-masked-light.png)
 
-![Dark-theme Profiles editor showing the same synthetic person record and masked identifier.](/manual/images/profiles-identifiers-masked-dark.png)
+![Dark-theme Profiles editor showing a person record with its sensitive identifier masked.](/manual/images/profiles-identifiers-masked-dark.png)
 
 ## Choose which values to replace
 
@@ -63,11 +63,11 @@ assume the profile was saved if an error remains.
 
 ![Light-theme Profiles editor showing that a profile with an unsupported scrub setting cannot be saved and explaining how to replace it with entries.](/manual/images/profiles-scrub-unsupported-light.png)
 
-![Dark-theme Profiles editor showing the same unsupported scrub-setting message.](/manual/images/profiles-scrub-unsupported-dark.png)
+![Dark-theme Profiles editor showing that a profile with an unsupported scrub setting cannot be saved and explaining how to replace it with entries.](/manual/images/profiles-scrub-unsupported-dark.png)
 
-![Light-theme Profiles screen with a synthetic profile omitted after an invalid or repeated scrub setting was found.](/manual/images/profiles-scrub-invalid-light.png)
+![Light-theme Profiles screen with a profile omitted after an invalid or repeated scrub setting was found.](/manual/images/profiles-scrub-invalid-light.png)
 
-![Dark-theme Profiles screen showing the same invalid or repeated scrub-setting error.](/manual/images/profiles-scrub-invalid-dark.png)
+![Dark-theme Profiles screen with a profile omitted after an invalid or repeated scrub setting was found.](/manual/images/profiles-scrub-invalid-dark.png)
 
 ## Protect profile data
 

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -25,6 +26,25 @@ const metaValues = (html, key) =>
 const headingIds = (html) => [...html.matchAll(/<h[1-6]\b[^>]*\bid="([^"]*)"/g)].map(([, id]) => decode(id))
 const hasId = (html, id) => [...html.matchAll(/\bid="([^"]*)"/g)].some(([, value]) => decode(value) === id)
 const site = 'https://anonymizedesktop.com'
+
+test('the exported CSP retains at least 500 characters of header headroom', () => {
+  const length = Number(execFileSync('python3', ['-c', `
+import sys
+from pathlib import Path
+sys.path.insert(0, '.github/workers')
+from assets import full_export_policy
+print(len('  content-security-policy: ' + full_export_policy(Path('out'), verify=True)))
+`], { encoding: 'utf8' }).trim())
+  assert.ok(length <= 1500, `CSP header line is ${length} characters; leave at least 500 of 2000 free`)
+})
+
+test('Next flight data is served as ordered same-origin scripts rather than inline per-page scripts', async () => {
+  for (const route of routes) {
+    const html = await page(route)
+    assert.doesNotMatch(html, /<script>\s*(?:self\.__next_f\.push|\(self\.__next_f=)/)
+    assert.match(html, /<script src="\/_next\/static\/flight\/[a-f0-9]{64}\.js"><\/script>/)
+  }
+})
 const socialPages = {
   index: { title: messages.metadata.home.title, description: messages.metadata.home.openGraphDescription, url: site },
   privacy: { title: messages.metadata.privacy.title, description: messages.metadata.privacy.description, url: `${site}/privacy` },
