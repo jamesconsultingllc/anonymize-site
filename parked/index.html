@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Anonymize</title>
+    <style>
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        min-block-size: 100vh;
+        min-block-size: 100svh;
+        background: #F7F8FA;
+        color: #0B1B2B;
+        font: 1rem/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+      main {
+        padding: 1rem;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+      }
+      img {
+        display: block;
+        inline-size: 17rem;
+        max-inline-size: 100%;
+        block-size: auto;
+        margin-inline: auto;
+      }
+      h1 {
+        margin-block: 1.5rem 0.25rem;
+        font-size: 2rem;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+        font-size: 1.25rem;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #111A24;
+          color: #FFFFFF;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="{{white-logo}}">
+        <img src="{{ink-logo}}" alt="Anonymize" width="152" height="40">
+      </picture>
+      <h1>Coming soon</h1>
+      <p lang="es">Próximamente</p>
+    </main>
+  </body>
+</html>
