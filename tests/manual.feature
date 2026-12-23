@@ -20,6 +20,12 @@ Feature: Desktop user manual
     Given the troubleshooting chapter links to the Local AI settings
     Then its link opens the Local AI heading of the Settings chapter
 
+  Scenario: Follow a section link in either language
+    Given a reader has chosen English or Spanish
+    When they follow a link to a chapter section, such as Delete old jobs automatically
+    Then the chapter opens at that section's heading
+    And every heading keeps the same id in both languages
+
   Scenario: Share a page as a link preview
     Given a crawler reads a page's exported HTML without running scripts
     Then the homepage, privacy notes, manual index and each chapter give their own title, description and URL

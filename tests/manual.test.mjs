@@ -24,6 +24,8 @@ const metaTags = (html) => [...html.matchAll(/<meta\b[^>]*>/g)].map(([tag]) =>
   Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, name, value]) => [name, decode(value)])))
 const metaValues = (html, key) =>
   metaTags(html).filter((tag) => tag.property === key || tag.name === key).map((tag) => tag.content)
+const headingIds = (html) => [...html.matchAll(/<h[1-6]\b[^>]*\bid="([^"]*)"/g)].map(([, id]) => decode(id))
+const hasId = (html, id) => [...html.matchAll(/\bid="([^"]*)"/g)].some(([, value]) => decode(value) === id)
 const site = 'https://anonymize.app'
 const socialPages = {
   index: { title: messages.metadata.home.title, description: messages.metadata.home.openGraphDescription, url: site },
@@ -141,6 +143,72 @@ test('the 404 page does not describe itself as the homepage to crawlers', async 
     assert.deepEqual(metaValues(html, key), [], `404 should not inherit ${key}`)
   }
   assert.deepEqual(metaValues(html, 'og:site_name'), ['Anonymize'])
+})
+
+test('every same-site anchor link in the export has a target', async () => {
+  let checked = 0
+  for (const route of routes) {
+    const html = await page(route)
+    for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]*#[^"]*)"/g)) {
+      const url = new URL(decode(href), `https://site.test/${route === 'index' ? '' : route}`)
+      if (url.origin !== 'https://site.test') continue
+      const target = url.pathname === '/' ? 'index' : url.pathname.slice(1)
+      assert.ok(hasId(await page(target), decodeURIComponent(url.hash.slice(1))), `${route}: ${href} has no target`)
+      checked++
+    }
+  }
+  // The skip link on every page plus the troubleshooting cross-references.
+  assert.ok(checked >= routes.length + 2, `checked only ${checked} anchor links`)
+})
+
+test('manual headings keep their English ids in Spanish, so anchor links resolve in both languages', async () => {
+  // Spanish renders in the browser, so render both languages with the chapter's own Markdown options.
+  const [{ manualMarkdownOptions }, { createElement }, { renderToStaticMarkup }, { default: Markdown }] = await Promise.all([
+    import('../features/manual/markdown.ts'),
+    import('react'),
+    import('react-dom/server'),
+    import('react-markdown'),
+  ])
+  const rendered = { en: {}, es: {} }
+  for (const language of ['en', 'es']) {
+    for (const slug of chapters) {
+      const path = language === 'en' ? `${slug}.md` : `es/${slug}.md`
+      const source = await readFile(new URL(`../features/manual/content/${path}`, import.meta.url), 'utf8')
+      rendered[language][slug] = renderToStaticMarkup(createElement(Markdown, manualMarkdownOptions, source))
+    }
+  }
+
+  for (const slug of chapters) {
+    const english = headingIds(rendered.en[slug])
+    assert.deepEqual(headingIds(rendered.es[slug]), english, `${slug} Spanish heading ids`)
+    const exported = await page(`manual/${slug}`)
+    for (const id of english) assert.ok(hasId(exported, id), `exported ${slug} is missing #${id}`)
+  }
+  // An h3 section, reached directly by URL.
+  for (const language of ['en', 'es']) {
+    assert.ok(
+      headingIds(rendered[language]['results-and-history']).includes('chapter-delete-old-jobs-automatically'),
+      `${language} results-and-history#chapter-delete-old-jobs-automatically has no target`,
+    )
+  }
+
+  for (const language of ['en', 'es']) {
+    let checked = 0
+    for (const slug of chapters) {
+      for (const [, href] of rendered[language][slug].matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)) {
+        const url = new URL(decode(href), `https://site.test/manual/${slug}`)
+        if (url.origin !== 'https://site.test' || !url.hash) continue
+        const id = decodeURIComponent(url.hash.slice(1))
+        const target = url.pathname.match(/^\/manual\/([^/]+)$/)?.[1]
+        const html = chapters.includes(target)
+          ? rendered[language][target]
+          : await page(url.pathname === '/' ? 'index' : url.pathname.slice(1))
+        assert.ok(hasId(html, id), `${language} ${slug}: ${href} has no target`)
+        checked++
+      }
+    }
+    assert.ok(checked >= 2, `${language}: expected the troubleshooting cross-references, checked ${checked}`)
+  }
 })
 
 test('exported lockup SVGs outline their lettering so they render without Inter Tight', async () => {

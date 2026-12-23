@@ -221,6 +221,12 @@ actual capabilities; the product-claims check includes manual content.
 Public pages link to the manual and privacy notes, not private repositories.
 Contributor links in this README are not part of the published site.
 
+Headings keep their English ids in Spanish, so a link such as
+`/manual/results-and-history#chapter-delete-old-jobs-automatically` works in
+both languages. When you add or rename a Spanish heading, add its id to
+`features/manual/markdown.ts`. `npm run test:manual` fails if a Spanish heading
+id differs from the English one or an anchor link has no target.
+
 Each page sets its own Open Graph and Twitter title, description and URL with
 `lib/social-metadata.ts`, because crawlers don't run the client-side
 translation. Next.js replaces the layout's `openGraph` and `twitter` objects

@@ -221,6 +221,55 @@ test('public exports support accessible direct loads, responsive tables, and key
     await page.getByRole('heading', { level: 2, name: 'IA local opcional' }).waitFor()
     assert.equal(await page.locator('#chapter-optional-local-ai').textContent(), 'IA local opcional')
 
+    // Headings keep their English ids in Spanish at every level, so each anchor link resolves in both languages.
+    const chapterTitles = {
+      en: ['Getting started', 'Profiles', 'Settings', 'Anonymizing files', 'Results and history', 'Troubleshooting'],
+      es: spanishTitles.slice(1),
+    }
+    const englishHeadingIds = {}
+    for (const language of ['en', 'es']) {
+      await page.locator('#language-select').selectOption(language)
+      await page.waitForFunction((value) => document.documentElement.lang === value, language)
+      const anchorLinks = []
+      for (const [index, slug] of chapters.entries()) {
+        await page.goto(`${base}/manual/${slug}`)
+        await page.getByRole('heading', { level: 1, name: chapterTitles[language][index], exact: true }).waitFor()
+        const content = page.locator('.manual-content')
+        const ids = await content.locator('h1, h2, h3, h4, h5, h6').evaluateAll((headings) => headings.map(({ id }) => id))
+        assert.ok(ids.every(Boolean), `${language} ${slug}: every heading needs an id`)
+        if (language === 'en') englishHeadingIds[slug] = ids
+        else assert.deepEqual(ids, englishHeadingIds[slug], `${slug} Spanish heading ids`)
+        for (const href of await content.locator('a[href*="#"]').evaluateAll((links) => links.map((link) => link.getAttribute('href')))) {
+          anchorLinks.push({ from: slug, href })
+        }
+      }
+      assert.ok(anchorLinks.length >= 2, `${language}: expected the troubleshooting cross-references`)
+      for (const { from, href } of anchorLinks) {
+        const url = new URL(href, `${base}/manual/${from}`)
+        const target = chapters.indexOf(url.pathname.replace(/^\/manual\//, ''))
+        assert.ok(target >= 0, `${language} ${from}: ${href} is not a manual chapter`)
+        await page.goto(url.href)
+        await page.getByRole('heading', { level: 1, name: chapterTitles[language][target], exact: true }).waitFor()
+        const id = decodeURIComponent(url.hash.slice(1))
+        assert.equal(await page.locator(`[id="${id}"]`).count(), 1, `${language} ${from}: ${href} has no target`)
+      }
+    }
+    for (const [language, heading] of [['en', 'Delete old jobs automatically'], ['es', 'Eliminar trabajos antiguos automáticamente']]) {
+      await page.locator('#language-select').selectOption(language)
+      await page.waitForFunction((value) => document.documentElement.lang === value, language)
+      // Leave the page first: the same URL again, hash included, would only scroll, not load.
+      await page.goto(`${base}/manual`)
+      const load = await page.goto(`${base}/manual/results-and-history#chapter-delete-old-jobs-automatically`)
+      assert.ok(load, `${language}: expected a full page load, not a same-document scroll`)
+      await page.getByRole('heading', { level: 3, name: heading, exact: true }).waitFor()
+      const target = page.locator('#chapter-delete-old-jobs-automatically')
+      assert.equal(await target.textContent(), heading, `${language} h3 anchor target`)
+      await page.waitForFunction(() => {
+        const { top } = document.getElementById('chapter-delete-old-jobs-automatically').getBoundingClientRect()
+        return top >= 0 && top < innerHeight
+      }, undefined, { timeout: 5_000 }).catch(() => assert.fail(`${language}: the h3 anchor target is not in view after loading`))
+    }
+
     const spanishContext = await browser.newContext({ locale: 'es-ES' })
     const spanishPage = await spanishContext.newPage()
     await spanishPage.goto(base)
