@@ -1,12 +1,20 @@
 """Check Workers asset routing and bytes without executing the site or following redirects."""
 
 import http.client
+import re
 import sys
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from assets import PAGES, content_security_policy, page_assets
+
+# Bot Fight Mode adds this script to HTML on the public domains. Only the request ID and time vary.
+INJECTED = re.compile(
+    rb"<script>\(function\(\)\{function c\(\)\{var b=a\.contentDocument[^<]{0,600}"
+    rb"window\.__CF\$cv\$params=\{r:'[0-9a-f]{16}',t:'[A-Za-z0-9+/=]{1,40}'\};[^<]{0,300}"
+    rb"/cdn-cgi/challenge-platform/scripts/jsd/main\.js[^<]{0,1200}</script>(?=</body></html>\s*\Z)"
+)
 
 
 def smoke(origin, out, sha):
@@ -47,7 +55,10 @@ def smoke(origin, out, sha):
             client.request("GET", route, headers=headers)
             response = client.getresponse()
             expected = (out / file).read_bytes()
-            if response.status != status or response.read(len(expected) + 1) != expected:
+            body = response.read(len(expected) + 4096)
+            if file.endswith(".html") and not url.hostname.endswith((".workers.dev", "127.0.0.1")):
+                body = INJECTED.sub(b"", body, count=1)
+            if response.status != status or body != expected:
                 raise ValueError(f"Unexpected status or content at {route} (HTTP {response.status})")
             if response.getheader("X-Site-Revision") != sha or response.getheader("X-Content-Type-Options") != "nosniff":
                 raise ValueError(f"Missing revision or host security policy at {route}")

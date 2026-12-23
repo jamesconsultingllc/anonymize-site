@@ -824,6 +824,63 @@ class ExportTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate or incorrect build CSP"):
                 smoke("https://site.test", self.out, SHA)
 
+    def test_smoke_allows_only_cloudflares_script_and_only_on_public_domains(self):
+        script = (
+            b"<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){"
+            b"var d=b.createElement('script');d.innerHTML=\"window.__CF$cv$params={r:'a6e856ca1e9e592e',t:'MTc5ODAzOTEwOA=='};"
+            b"var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e856ca1e9e592e';\"}}})();</script>"
+        )
+        end = b"</body></html>"
+        for html in self.out.rglob("*.html"):
+            html.write_bytes(html.read_bytes().removesuffix(end) + end)
+        out = self.out
+
+        def run(origin, inject):
+            class Connection:
+                def __init__(self, *args, **kwargs):
+                    pass
+
+                def request(self, method, path, headers):
+                    name = {"/": "index.html", "/privacy": "privacy.html", "/__ci_missing_route": "404.html"}.get(path)
+                    self.file = out / (name or (path[1:] if Path(path).suffix else path[1:] + ".html"))
+                    self.status = 404 if path == "/__ci_missing_route" else 200
+
+                def getresponse(self):
+                    return self
+
+                def read(self, size):
+                    body = self.file.read_bytes()
+                    return (inject(body) if self.file.suffix == ".html" else body)[:size]
+
+                def getheader(self, name):
+                    csp = content_security_policy(page_assets(out, self.file).hashes) if self.file.suffix == ".html" else None
+                    return {"X-Site-Revision": SHA, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": csp}.get(name)
+
+                def close(self):
+                    pass
+
+            with patch("smoke.http.client.HTTPSConnection", side_effect=Connection):
+                smoke(origin, out, SHA)
+
+        def before_end(extra):
+            return lambda body: body.removesuffix(end) + extra + end
+
+        run("https://site.test", lambda body: body)
+        run("https://site.test", before_end(script))
+        rejected = {
+            "another script": before_end(b"<script>alert(1)</script>"),
+            "a changed path": before_end(script.replace(b"/cdn-cgi/", b"//evil.test/")),
+            "a second script": before_end(script + b"<script>alert(1)</script>"),
+            "the script twice": before_end(script + script),
+            "the script elsewhere": lambda body: script + body,
+            "content after the page": lambda body: before_end(script)(body) + b"<p>extra</p>",
+        }
+        for name, inject in rejected.items():
+            with self.subTest(rejected=name), self.assertRaises(ValueError):
+                run("https://site.test", inject)
+        with self.assertRaises(ValueError):
+            run("https://abc-anonymize-dev.example.workers.dev", before_end(script))
+
     def test_smoke_uses_navigation_requests_for_html_pages(self):
         requests = []
         out = self.out
