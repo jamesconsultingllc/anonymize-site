@@ -34,15 +34,27 @@ const spanishHeadingIds: Readonly<Record<string, string>> = {
   'chapter-lee-la-respuesta': 'chapter-read-the-reply',
 }
 
+const historicalHeadingIds: Readonly<Record<string, string>> = {
+  'chapter-choose-which-values-to-replace': 'chapter-enter-identities',
+  'chapter-create-a-profile': 'chapter-save-changes-deliberately',
+  'chapter-defaults': 'chapter-output-folder',
+  'chapter-ocr-and-engine': 'chapter-ocr-mode',
+}
+
 type HastNode = { type: string; tagName?: string; properties?: Record<string, unknown>; children?: HastNode[] }
 
-/** Gives each translated heading, at any level, the id of its English heading. */
+/** Preserves English heading IDs across translations and earlier manual versions. */
 function rehypeEnglishHeadingIds() {
   return (tree: HastNode) => {
     const visit = (node: HastNode) => {
       const id = node.properties?.id
-      if (node.properties && /^h[1-6]$/.test(node.tagName ?? '') && typeof id === 'string' && Object.hasOwn(spanishHeadingIds, id)) {
-        node.properties.id = spanishHeadingIds[id]
+      if (node.properties && /^h[1-6]$/.test(node.tagName ?? '') && typeof id === 'string') {
+        const englishId = spanishHeadingIds[id] ?? id
+        node.properties.id = englishId
+        const historicalId = historicalHeadingIds[englishId]
+        if (historicalId) {
+          node.children?.unshift({ type: 'element', tagName: 'span', properties: { id: historicalId, 'aria-hidden': 'true' }, children: [] })
+        }
       }
       node.children?.forEach(visit)
     }

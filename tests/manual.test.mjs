@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -26,6 +27,26 @@ const metaValues = (html, key) =>
 const headingIds = (html) => [...html.matchAll(/<h[1-6]\b[^>]*\bid="([^"]*)"/g)].map(([, id]) => decode(id))
 const hasId = (html, id) => [...html.matchAll(/\bid="([^"]*)"/g)].some(([, value]) => decode(value) === id)
 const site = 'https://anonymizedesktop.com'
+
+test('every exported HTML page has one main, one H1 and a logical heading order', async () => {
+  async function check(directory) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name)
+      if (entry.isDirectory()) await check(path)
+      else if (entry.isFile() && entry.name.endsWith('.html')) {
+        const html = await readFile(path, 'utf8')
+        assert.equal([...html.matchAll(/<main\b/g)].length, 1, `${path}: main landmarks`)
+        assert.equal([...html.matchAll(/<h1\b/g)].length, 1, `${path}: H1 headings`)
+        let previous = 0
+        for (const [, level] of html.matchAll(/<h([1-6])\b/g)) {
+          assert.ok(Number(level) <= previous + 1, `${path}: heading level jumps from ${previous} to ${level}`)
+          previous = Number(level)
+        }
+      }
+    }
+  }
+  await check('out')
+})
 
 test('the exported CSP retains at least 500 characters of header headroom', () => {
   const length = Number(execFileSync('python3', ['-c', `

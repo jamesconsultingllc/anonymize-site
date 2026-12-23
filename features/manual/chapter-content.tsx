@@ -18,7 +18,7 @@ export function LegacyManualRedirect({ route }: { route: LegacyManualRoute }) {
   }, [route])
 
   return (
-    <main className="manual mx-auto max-w-5xl px-4 pt-32 pb-20 sm:px-6 lg:px-8">
+    <div className="manual mx-auto max-w-5xl px-4 pt-32 pb-20 sm:px-6 lg:px-8">
       <h1 className="font-display text-4xl font-bold tracking-tight text-balance">
         {t('manual.movedHeading')}
       </h1>
@@ -26,7 +26,7 @@ export function LegacyManualRedirect({ route }: { route: LegacyManualRoute }) {
       <Link href={route.target} className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4">
         {t('manual.movedLink')}
       </Link>
-    </main>
+    </div>
   )
 }
 

@@ -170,6 +170,10 @@ html {
   @apply mt-6 text-xl font-semibold;
 }
 
+.manual-content :is(h2, h3, h2 > span[id], h3 > span[id]) {
+  scroll-margin-block-start: 7rem;
+}
+
 .manual-content ul {
   @apply list-disc ps-6;
 }

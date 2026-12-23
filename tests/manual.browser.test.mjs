@@ -26,9 +26,12 @@ const types = {
   '.woff2': 'font/woff2',
 }
 const expectChapterTitle = async (page, title) => {
-  const heading = page.locator('article > h1')
-  await heading.waitFor()
-  assert.equal((await heading.innerText()).trim(), title)
+  await page.locator('article').getByRole('heading', { level: 1, name: title, exact: true }).waitFor()
+}
+const expectSpanishReferenceTable = async (page) => {
+  const region = page.getByRole('region', { name: 'Tabla de referencia' })
+  await region.first().waitFor()
+  assert.equal(await region.count(), 1)
 }
 const expectThemeScreenshots = async (page, theme, route) => {
   const content = page.locator('.manual-content')
@@ -111,9 +114,65 @@ print(full_export_policy(Path('out'), verify=True))
         errors.push(message.text())
       }
     })
+    await page.setContent('<article><h1>English</h1></article><div role="region" aria-label="Reference table">Table</div>')
+    await page.evaluate(() => {
+      setTimeout(() => {
+        document.querySelector('h1').textContent = 'Español'
+      }, 200)
+    })
+    await expectChapterTitle(page, 'Español')
+    await page.evaluate(() => {
+      setTimeout(() => {
+        document.querySelector('[role=region]').setAttribute('aria-label', 'Tabla de referencia')
+      }, 200)
+    })
+    await expectSpanishReferenceTable(page)
     await page.addInitScript(() => {
       localStorage.setItem('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
     })
+
+    // Every heading from the previous manual remains reachable in both languages.
+    const historicalAnchors = [
+      ['getting-started', 'chapter-get-started', 'anonymizing-files', 'chapter-choose-and-process-files'],
+      ['profiles', 'chapter-enter-identities', 'profiles', 'chapter-choose-which-values-to-replace'],
+      ['profiles', 'chapter-save-changes-deliberately', 'profiles', 'chapter-create-a-profile'],
+      ['settings', 'chapter-output-folder', 'settings', 'chapter-defaults'],
+      ['settings', 'chapter-ocr-mode', 'settings', 'chapter-ocr-and-engine'],
+      ['settings', 'chapter-optional-local-ai', 'settings', 'chapter-optional-local-ai'],
+      ['settings', 'chapter-export-diagnostics', 'settings', 'chapter-export-diagnostics'],
+      ['results-and-history', 'chapter-retry-a-job-or-tidy-history', 'anonymizing-files', 'chapter-review-outputs-and-jobs'],
+      ['results-and-history', 'chapter-delete-old-jobs-automatically', 'settings', 'chapter-keep-job-history-and-export-diagnostics'],
+      ['troubleshooting', 'chapter-privacy-and-current-limitations', 'profiles', 'chapter-protect-profile-data'],
+    ]
+    const historicalDestinationTitles = {
+      en: { 'anonymizing-files': 'Anonymize files', profiles: 'Create and edit profiles', settings: 'Change settings' },
+      es: { 'anonymizing-files': 'Procesar archivos', profiles: 'Crear y editar perfiles', settings: 'Cambiar la configuración' },
+    }
+    for (const language of ['en', 'es']) {
+      await page.goto(`${base}/manual`)
+      await page.locator('#language-select').selectOption(language)
+      await page.waitForFunction((value) => document.documentElement.lang === value, language)
+      for (const [source, oldId, destination, headingId] of historicalAnchors) {
+        await page.goto(`${base}/manual/${source}#${oldId}`)
+        const redirected = source !== destination
+        const destinationId = redirected ? headingId : oldId
+        await page.waitForURL(`${base}/manual/${destination}#${destinationId}`)
+        await expectChapterTitle(page, historicalDestinationTitles[language][destination])
+        const heading = page.locator(`#${headingId}`)
+        await heading.waitFor()
+        const target = page.locator(`[id="${destinationId}"]`)
+        assert.equal(await target.count(), 1, `${language} ${source}#${oldId}`)
+        assert.equal(await target.evaluate((element) => element.closest('h2, h3')?.id), headingId)
+        await page.waitForFunction((id) => {
+          const element = document.getElementById(id)
+          const { top } = element.getBoundingClientRect()
+          const headerBottom = document.querySelector('header').getBoundingClientRect().bottom
+          return top >= headerBottom && top < innerHeight
+        }, destinationId, { timeout: 5_000 })
+      }
+    }
+    await page.locator('#language-select').selectOption('en')
+    await page.waitForFunction(() => document.documentElement.lang === 'en')
 
     // WCAG 1.4.10 reflow: the header logo (mark or lockup) never overlaps the language picker from 320 px up.
     for (const width of [320, 375, 399, 400, 600, 640, 1280]) {
@@ -247,7 +306,7 @@ print(full_export_policy(Path('out'), verify=True))
     )
     assert.equal(await page.locator('#chapter-connect-a-provider').textContent(), 'Conecta un proveedor')
     await page.goto(`${base}/manual/profiles`)
-    assert.equal(await page.getByRole('region', { name: 'Tabla de referencia' }).count(), 1)
+    await expectSpanishReferenceTable(page)
     await page.reload()
     await expectChapterTitle(page, 'Crear y editar perfiles')
     await page.goto(`${base}/manual/settings`)

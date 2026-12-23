@@ -40,5 +40,8 @@ export const legacyManualRoutes: Readonly<Record<string, LegacyManualRoute>> = {
   },
   troubleshooting: {
     target: '/manual',
+    hashTargets: {
+      'chapter-privacy-and-current-limitations': '/manual/profiles#chapter-protect-profile-data',
+    },
   },
 }

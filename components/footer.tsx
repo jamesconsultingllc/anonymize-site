@@ -30,7 +30,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4 text-white">{t('footer.productHeading')}</h4>
+            <h2 className="font-semibold mb-4 text-white">{t('footer.productHeading')}</h2>
             <ul className="space-y-2">
               {productLinks.map((link) => (
                 <li key={link.key}>
@@ -43,7 +43,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="font-semibold mb-4 text-white">{t('footer.companyHeading')}</h4>
+            <h2 className="font-semibold mb-4 text-white">{t('footer.companyHeading')}</h2>
             <ul className="space-y-2">
               {companyLinks.map((link) => (
                 <li key={link.key}>
