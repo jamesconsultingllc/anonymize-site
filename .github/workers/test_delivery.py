@@ -26,7 +26,7 @@ from release import (
     run_wrangler,
     upload_args,
 )
-from smoke import INJECTED_SCRIPT, smoke
+from smoke import INJECTED_SCRIPT, smoke, wait_until_served
 
 
 SHA = "a" * 40
@@ -803,6 +803,7 @@ class ExportTests(unittest.TestCase):
             response = connect.return_value.getresponse.return_value
             response.status = 200
             response.read.return_value = b"other release"
+            response.getheader.return_value = SHA
             with self.assertRaisesRegex(ValueError, "content"):
                 smoke("https://site.test", self.out, SHA)
             response.read.return_value = body
@@ -823,6 +824,40 @@ class ExportTests(unittest.TestCase):
             }.get
             with self.assertRaisesRegex(ValueError, "duplicate or incorrect build CSP"):
                 smoke("https://site.test", self.out, SHA)
+
+    def test_smoke_names_an_older_version_instead_of_reporting_changed_content(self):
+        with patch("smoke.http.client.HTTPSConnection") as connect:
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.read.return_value = b"older build"
+            response.getheader.return_value = "b" * 40
+            with self.assertRaisesRegex(ValueError, "Expected revision .* got b{40}"):
+                smoke("https://site.test", self.out, SHA)
+
+    def test_smoke_waits_for_a_new_version_then_gives_up(self):
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        with (
+            patch("smoke.time.monotonic", side_effect=lambda: clock[0]),
+            patch("smoke.time.sleep", side_effect=sleep),
+            patch("builtins.print"),
+        ):
+            with patch("smoke.smoke", side_effect=lambda *_: None if clock[0] >= 60 else self.fail_old()) as check:
+                wait_until_served("https://site.test", self.out, SHA)
+            self.assertGreater(check.call_count, 1)
+            self.assertLess(clock[0], 70)
+            clock[0] = 0.0
+            with patch("smoke.smoke", side_effect=ValueError("old")), self.assertRaisesRegex(ValueError, "old"):
+                wait_until_served("https://site.test", self.out, SHA)
+            self.assertGreaterEqual(clock[0], 120)
+            self.assertLess(clock[0], 130)
+
+    @staticmethod
+    def fail_old():
+        raise ValueError("old")
 
     def test_smoke_allows_only_cloudflares_script_and_only_on_public_domains(self):
         script = INJECTED_SCRIPT.replace("RAY", "a6e856ca1e9e592e").replace("TIME", "MTc5ODAzOTEwOA==").encode()

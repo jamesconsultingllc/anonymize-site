@@ -75,23 +75,38 @@ def smoke(origin, out, sha):
             body = response.read(len(expected) + 4096)
             if file.endswith(".html") and not url.hostname.endswith((".workers.dev", "127.0.0.1")):
                 body = INJECTED.sub(b"", body, count=1)
-            if response.status != status or body != expected:
-                raise ValueError(f"Unexpected status or content at {route} (HTTP {response.status})")
-            if response.getheader("X-Site-Revision") != sha or response.getheader("X-Content-Type-Options") != "nosniff":
-                raise ValueError(f"Missing revision or host security policy at {route}")
+            if response.status != status:
+                raise ValueError(f"Unexpected status at {route} (HTTP {response.status})")
+            # Checked before the content: every build's pages differ, so an older version would only look like changed content.
+            revision = response.getheader("X-Site-Revision")
+            if revision != sha:
+                raise ValueError(f"Expected revision {sha} at {route}, got {revision}")
+            if body != expected:
+                raise ValueError(f"Unexpected content at {route} (HTTP {response.status})")
+            if response.getheader("X-Content-Type-Options") != "nosniff":
+                raise ValueError(f"Missing host security policy at {route}")
             if file.endswith(".html") and response.getheader("Content-Security-Policy") != expected_csp:
                 raise ValueError(f"Missing, duplicate or incorrect build CSP at {route}")
         finally:
             client.close()
 
 
-if __name__ == "__main__":
-    for attempt in range(8):
+def wait_until_served(origin, out, sha, seconds=120):
+    """Cloudflare locations can keep serving the previous version for a while after a deploy."""
+    deadline = time.monotonic() + seconds
+    while True:
         try:
-            smoke(sys.argv[1], Path(sys.argv[2]), sys.argv[3])
-            print("Home, privacy, manual, JS, CSS and 404 match the checked export, revision and single build CSP.")
-            break
+            return smoke(origin, out, sha)
         except (OSError, http.client.HTTPException, ValueError) as error:
-            if attempt == 7:
-                sys.exit(f"Worker smoke failed: {error}")
-            time.sleep(2)
+            if time.monotonic() >= deadline:
+                raise
+            print(f"Not ready: {error}", flush=True)
+            time.sleep(3)
+
+
+if __name__ == "__main__":
+    try:
+        wait_until_served(sys.argv[1], Path(sys.argv[2]), sys.argv[3])
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        sys.exit(f"Worker smoke failed: {error}")
+    print("Home, privacy, manual, JS, CSS and 404 match the checked export, revision and single build CSP.")
