@@ -182,7 +182,7 @@ jobs:
         run: python3 .github/workers/release.py result
       - name: Smoke-test the public production Version URL
         if: >-
-          steps.upload.outputs.published == 'true' && needs.plan.outputs.mode == 'full' &&
+          steps.upload.outputs.published == 'true' && steps.release.outputs.url != '' &&
           github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           URL: ${{ steps.release.outputs.url }}
@@ -196,7 +196,7 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: python3 .github/workers/smoke.py --access-staged out "$GITHUB_SHA"
       - name: Record verified immutable URL
-        if: steps.upload.outputs.published == 'true' && needs.plan.outputs.mode == 'full'
+        if: steps.upload.outputs.published == 'true' && steps.release.outputs.url != ''
         env:
           URL: ${{ steps.release.outputs.url }}
         run: |
@@ -212,6 +212,15 @@ jobs:
       - name: Confirm production serves this revision
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: python3 .github/workers/smoke.py https://anonymizedesktop.com out "$GITHUB_SHA" "$SITE_MODE"
+      - name: Restore production URLs only after the first full release is live
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          needs.plan.outputs.mode == 'full' && steps.release.outputs.url == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 .github/workers/release.py restore-urls
       - name: Confirm Access and revision on both develop hosts
         if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
         env: *access

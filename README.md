@@ -54,12 +54,19 @@ JavaScript Detections injection. The parked check rejects added scripts.
 
 The [parked configuration](wrangler.parked.json) disables production
 `workers_dev` and `preview_urls`, including access to older versions. Before
-staging on `main`, CI applies the selected URL settings with `wrangler triggers
-deploy`. Version uploads and promotions alone do not apply these settings.
+staging a parked release, CI disables both with `wrangler triggers deploy`.
+Version uploads and promotions alone do not apply these settings.
 Neither configuration declares custom domains or routes. While parked, CI
 requires a version ID without a Version URL, promotes that ID after checking
-the branch tip again and verifies the apex. Switching to `full` restores
-production Version URLs and the pre-promotion URL check.
+the branch tip again and verifies the apex.
+
+The first `full` upload leaves alternate URLs disabled. If there is no Version
+URL, CI verifies that the apex still serves the exact noindex notice before
+promotion. Do not change the notice and switch modes in the same release.
+Only after the full apex passes its checks does CI restore the alternate URLs
+for subsequent releases. If restoring URLs fails after promotion, confirm the
+full apex and current `main` revision before an authorized operator reapplies
+`wrangler triggers deploy --config wrangler.json`.
 
 ### Full export
 
@@ -98,14 +105,14 @@ trusted publishing tools and the tested artifact.
 | Same-repository PR into `develop` or `main` | Validate the proposed merge and publish its exact `tested-site-*` artifact to the branch Preview. A PR whose head is `develop` or `main` uses an isolated `pr-<number>` Preview, never the shared dev deployment or production. |
 | Fork PR into `develop` or `main` | Validate the proposed merge and retain a downloadable artifact. No Cloudflare credentials or publish. |
 | `develop` push | Upload a version to `anonymize-dev`, smoke-test its immutable Version URL, deploy that exact version to 100%, then check `https://develop.anonymizedesktop.com` and the Worker's `workers.dev` address. The production Worker is untouched. |
-| `main` push | Apply the production switch, upload the verified export, check the Version URL only in full mode, promote the exact version to 100% and check `https://anonymizedesktop.com`. |
+| `main` push | Apply the production switch, upload the verified export, check the Version URL when enabled, promote the exact version to 100% and check `https://anonymizedesktop.com`. |
 | Other branch push with a covering open PR | Skip claims, audit, build and publish; the PR run owns validation and its Preview. |
 | Other branch push without a covering open PR | Validate and publish the branch Preview, then smoke-test its unique Deployment URL. If a PR opens during the build, the push skips upload rather than overwriting the PR's tested merge. |
 | Merged same-repository PR into `develop` or `main` | Delete only its matching Preview. Feature-branch cleanup confirms the branch has not advanced and no other open PR uses it; promotion-PR cleanup targets only its isolated `pr-<number>` Preview. No build, upload or promotion runs for the close event. |
 
 The shared `develop` site is the production deployment of `anonymize-dev`,
 not a named Preview and not the production Worker. CI tests the immutable
-Version URL before promoting a full export. Neither path runs a site
+Version URL before promotion when enabled. Neither path runs a site
 build with the deployment token. Immediately before each push upload and
 version promotion, CI reads the
 current branch head from GitHub. A PR upload additionally requires the PR to

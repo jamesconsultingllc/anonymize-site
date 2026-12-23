@@ -645,7 +645,8 @@ class RoutingTests(unittest.TestCase):
                 read.assert_called_once_with(ref)
                 write.assert_not_called()
 
-    def test_main_must_still_be_current_after_the_version_smoke(self):
+    @patch("release.production_mode", return_value="parked")
+    def test_main_must_still_be_current_after_the_version_smoke(self, _mode):
         read = Mock(side_effect=[SHA, SHA, "b" * 40])
         write = Mock()
         mutate("upload", "push", "refs/heads/main", SHA, None, read, write)
@@ -655,11 +656,39 @@ class RoutingTests(unittest.TestCase):
         mutate("promote", "push", "refs/heads/main", SHA, VERSION, lambda _: SHA, write)
         self.assertIn(f"{VERSION}@100%", write.call_args.args[0])
 
-    def test_main_must_still_be_current_after_setting_url_policy(self):
+    @patch("release.production_mode", return_value="parked")
+    def test_main_must_still_be_current_after_setting_url_policy(self, _mode):
         write = Mock()
         with self.assertRaisesRegex(ValueError, "advanced"):
             mutate("upload", "push", "refs/heads/main", SHA, None, Mock(side_effect=[SHA, HEAD_SHA]), write)
         write.assert_called_once_with(["triggers", "deploy"])
+
+    def test_first_full_release_keeps_urls_closed_until_a_separate_current_restore(self):
+        ref = "refs/heads/main"
+        write = Mock()
+        record = {"type": "version-upload", "worker_name": "anonymize", "version_id": VERSION}
+        with patch("assets.PRODUCTION_MODE") as setting, patch("release.http.client.HTTPSConnection") as connect:
+            setting.read_text.return_value = "full"
+            mutate("upload", "push", ref, SHA, None, lambda _: SHA, write)
+            write.assert_called_once_with(["versions", "upload"])
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.getheader.return_value = "noindex"
+            response.read.return_value = b"not the notice"
+            with self.assertRaisesRegex(ValueError, "apex is not parked"):
+                release_record(ref, [record])
+            response.read.return_value = parked_export()[0]["index.html"]
+            self.assertEqual(release_record(ref, [record]), ("", VERSION))
+            mutate("promote", "push", ref, SHA, VERSION, lambda _: SHA, write)
+            with self.assertRaisesRegex(ValueError, "current"):
+                mutate("restore-urls", "push", ref, SHA, None, lambda _: HEAD_SHA, write)
+            setting.read_text.return_value = "parked"
+            with self.assertRaises(ValueError):
+                mutate("restore-urls", "push", ref, SHA, None, lambda _: SHA, write)
+            self.assertNotIn(call(["triggers", "deploy"]), write.call_args_list)
+            setting.read_text.return_value = "full"
+            mutate("restore-urls", "push", ref, SHA, None, lambda _: SHA, write)
+            self.assertEqual(write.call_args, call(["triggers", "deploy"]))
 
     def test_develop_promotes_only_a_current_verified_dev_version(self):
         read = Mock(side_effect=[SHA, "b" * 40])

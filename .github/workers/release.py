@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 from uuid import UUID
 
-from assets import production_mode, site_mode
+from assets import parked_export, production_mode, site_mode
 
 PRODUCTION_WORKER = "anonymize"
 PREVIEW_WORKER = "anonymize-dev"
@@ -380,6 +380,9 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
         args = ["versions", "deploy", f"{UUID(version)}@100%", "--yes"]
         if ref == "refs/heads/develop":
             args.extend(["--name", PREVIEW_WORKER])
+    elif action == "restore-urls" and event == "push" and ref == "refs/heads/main" \
+            and production_mode() == "full":
+        args = ["triggers", "deploy"]
     elif action != "upload":
         raise ValueError("Only develop or main may promote a verified version")
     # A GitHub re-run retains its original GITHUB_SHA. Look up the tip anew for each write.
@@ -392,7 +395,7 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
             and open_pull_request(ref):
         print("Preview upload skipped: an open PR now owns this branch's Preview.")
         return False
-    if action == "upload" and ref == "refs/heads/main":
+    if action == "upload" and ref == "refs/heads/main" and production_mode() == "parked":
         # Version uploads/deployments alone don't change workers.dev or Version URL routing.
         write(["triggers", "deploy"])
         if read_tip(ref) != sha:
@@ -428,9 +431,27 @@ def release_record(ref, records, event="push", pr_number=None):
             if record.get("preview_url") or record.get("preview_alias_url"):
                 raise ValueError("Production Version URLs are still enabled while parked")
             return "", version
+        if worker == PRODUCTION_WORKER and "preview_url" not in record and not record.get("preview_alias_url"):
+            # First release after parking: require the live parked notice before promotion.
+            require_parked_apex()
+            return "", version
         if record.get("preview_url") == f"https://{version[:8]}-{worker}.{DOMAIN}":
             return record["preview_url"], version
     raise ValueError("Wrangler did not return an immutable deployment URL for the release")
+
+
+def require_parked_apex():
+    files, _ = parked_export()
+    expected = files["index.html"]
+    client = http.client.HTTPSConnection("anonymizedesktop.com", timeout=8)
+    try:
+        client.request("GET", "/", headers={"User-Agent": "anonymize-site-smoke/1.0", "Accept": "text/html"})
+        response = client.getresponse()
+        if (response.status != 200 or response.getheader("X-Robots-Tag") != "noindex"
+                or response.read(len(expected) + 1) != expected):
+            raise ValueError("Missing production Version URL but the apex is not parked")
+    finally:
+        client.close()
 
 
 def wrangler_records():
@@ -438,8 +459,8 @@ def wrangler_records():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("plan", "upload", "promote", "cleanup", "result"):
-        sys.exit("Usage: release.py plan|upload|result|promote|cleanup")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("plan", "upload", "promote", "restore-urls", "cleanup", "result"):
+        sys.exit("Usage: release.py plan|upload|result|promote|restore-urls|cleanup")
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     if sys.argv[1:] == ["plan"]:
         plan = build_plan(os.environ["GITHUB_EVENT_NAME"], event, os.environ["GITHUB_REPOSITORY"],
@@ -449,7 +470,7 @@ if __name__ == "__main__":
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
             for key, value in plan.items():
                 print(f"{key}={str(value).lower() if isinstance(value, bool) else value}", file=file)
-    elif sys.argv[1:] in (["upload"], ["promote"]):
+    elif sys.argv[1:] in (["upload"], ["promote"], ["restore-urls"]):
         published = mutate(sys.argv[1], os.environ["GITHUB_EVENT_NAME"],
                            os.environ.get("RELEASE_REF", os.environ["GITHUB_REF"]),
                            os.environ["GITHUB_SHA"], os.environ.get("VERSION"), event_payload=event)
