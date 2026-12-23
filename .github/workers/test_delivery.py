@@ -1,5 +1,4 @@
 import hashlib
-import http.client
 import json
 import runpy
 import subprocess
@@ -35,8 +34,6 @@ from release import (
 )
 from smoke import (
     INJECTED_SCRIPT,
-    AccessError,
-    protected_origins,
     smoke,
     wait_until_served,
 )
@@ -629,7 +626,7 @@ class RoutingTests(unittest.TestCase):
         dev = {"type": "version-upload", "worker_name": "anonymize-dev",
                "version_id": VERSION, "preview_url": dev_url}
         self.assertEqual(release_record("refs/heads/develop", [dev]), (dev_url, VERSION))
-        for change in [{"preview_url": "https://develop.anonymizedesktop.com"},
+        for change in [{"preview_url": f"https://anonymize-dev.{DOMAIN}"},
                        {"worker_name": "anonymize"},
                        {"preview_url": "https://example.invalid"}]:
             with self.assertRaises(ValueError):
@@ -831,101 +828,6 @@ class ParkedTests(unittest.TestCase):
             del headers["X-Robots-Tag"]
             with self.assertRaisesRegex(ValueError, "noindex"):
                 smoke("https://site.test", self.out, SHA, "parked")
-
-
-class AccessTests(unittest.TestCase):
-    def setUp(self):
-        self.origin = "https://develop.anonymizedesktop.com"
-        self.target = "--access-develop"
-        self.env = {"GITHUB_EVENT_NAME": "push", "GITHUB_REPOSITORY": REPOSITORY,
-                    "GITHUB_REF": "refs/heads/develop",
-                    "CF_ACCESS_CLIENT_ID": "test-client", "CF_ACCESS_CLIENT_SECRET": "test-value"}
-        self.enterContext(patch.dict("os.environ", self.env, clear=True))
-        self.connect = self.enterContext(patch("smoke.http.client.HTTPSConnection"))
-        self.client = self.connect.return_value
-
-    def test_targets_are_pinned_to_event_and_deployment(self):
-        self.assertEqual(protected_origins(self.target), (self.origin, f"https://anonymize-dev.{DOMAIN}"))
-        url = f"https://12345678-anonymize-dev.{DOMAIN}"
-        version = {"type": "version-upload", "worker_name": "anonymize-dev",
-                   "version_id": VERSION, "preview_url": url}
-        with patch("smoke.wrangler_records", return_value=[version]):
-            self.assertEqual(protected_origins("--access-staged"), (url,))
-        with patch.dict("os.environ", {"GITHUB_REF": "refs/heads/main"}), self.assertRaises(AccessError):
-            protected_origins("--access-staged")
-        ref = "refs/heads/feature/test"
-        stable = f"https://{preview_name(ref)}-anonymize-dev.{DOMAIN}"
-        preview = {"type": "preview", "worker_name": "anonymize-dev", "preview_name": preview_name(ref),
-                   "deployment_id": VERSION, "deployment_urls": [url], "preview_urls": [stable]}
-        with patch.dict("os.environ", {"GITHUB_REF": ref}), patch("smoke.wrangler_records", return_value=[preview]):
-            self.assertEqual(protected_origins("--access-staged"), (url, stable))
-            with self.assertRaises(AccessError):
-                protected_origins(self.target)
-
-    def test_fork_cannot_select_protected_preview(self):
-        payload = {"pull_request": {"number": 9,
-                   "base": {"ref": "develop", "sha": BASE_SHA, "repo": {"full_name": REPOSITORY}},
-                   "head": {"ref": "test", "sha": HEAD_SHA, "repo": {"full_name": "fork/site"}}}}
-        with patch.dict("os.environ", {"GITHUB_REF": "refs/pull/9/merge",
-                                      "GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": "event"}), \
-                patch("smoke.Path.read_text", return_value=json.dumps(payload)), self.assertRaises(AccessError):
-            protected_origins("--access-staged")
-        self.connect.assert_not_called()
-
-    def test_missing_or_invalid_secrets_and_wrong_origin_never_connect(self):
-        for name in ["CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"]:
-            for value in ["", "test\nvalue"]:
-                with patch.dict("os.environ", {name: value}), self.assertRaisesRegex(
-                        AccessError, "CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET"):
-                    smoke(self.origin, None, SHA, access_target=self.target)
-        for origin in ["https://anonymizedesktop.com", "http://127.0.0.1", self.origin + ".invalid",
-                       self.origin + "@example.org", self.origin + ":443", self.origin + "/",
-                       f"https://abcdef12-anonymize-dev.{DOMAIN}"]:
-            with self.subTest(origin=origin), self.assertRaises(AccessError):
-                smoke(origin, None, SHA, access_target=self.target)
-        self.connect.assert_not_called()
-
-    def test_public_success_and_unrelated_redirects_fail_before_credentials(self):
-        response = self.client.getresponse.return_value
-        for status, location in [(200, None), (404, None), (302, "https://example.org/"),
-                                 (302, "https://team.cloudflareaccess.com.invalid/cdn-cgi/access/login/"),
-                                 (302, "http://team.cloudflareaccess.com/cdn-cgi/access/login/")]:
-            response.status = status
-            response.getheader.return_value = location
-            with self.subTest(status=status, location=location), self.assertRaises(AccessError), \
-                    patch("smoke.export_probes", return_value=([("/", "index.html", 200)], "")):
-                wait_until_served(self.origin, None, SHA, access_target=self.target)
-            self.client.request.assert_called_once()
-            self.assertNotIn("CF-Access-Client-Id", self.client.request.call_args.kwargs["headers"])
-            self.assertNotIn("CF-Access-Client-Secret", self.client.request.call_args.kwargs["headers"])
-            self.client.request.reset_mock()
-
-    def test_refusal_then_authenticated_redirect_never_forwards_headers(self):
-        for status in [401, 403, 302]:
-            self.connect.reset_mock()
-            anonymous = Mock(status=status)
-            anonymous.getheader.return_value = "https://team.cloudflareaccess.com/cdn-cgi/access/login/site"
-            redirect = Mock(status=302)
-            redirect.getheader.return_value = "https://example.org/"
-            self.client.getresponse.side_effect = [anonymous, redirect]
-            with patch("smoke.export_probes", return_value=([("/", "index.html", 200)], "")), \
-                    self.assertRaisesRegex(AccessError, "redirected"):
-                wait_until_served(self.origin, None, SHA, access_target=self.target)
-            self.assertEqual(self.connect.call_count, 2)
-            for request in self.connect.call_args_list:
-                self.assertEqual(request.args[0], "develop.anonymizedesktop.com")
-            first, second = self.client.request.call_args_list
-            self.assertNotIn("CF-Access-Client-Secret", first.kwargs["headers"])
-            self.assertEqual(second.kwargs["headers"]["CF-Access-Client-Id"], "test-client")
-            self.assertEqual(second.kwargs["headers"]["CF-Access-Client-Secret"], "test-value")
-
-    def test_network_error_cannot_log_reflected_token(self):
-        self.client.getresponse.side_effect = http.client.BadStatusLine("test-value")
-        with patch("builtins.print") as log, self.assertRaises(AccessError) as failure, \
-                patch("smoke.export_probes", return_value=([("/", "index.html", 200)], "")):
-            wait_until_served(self.origin, None, SHA, seconds=0, access_target=self.target)
-        self.assertNotIn("test-value", str(failure.exception))
-        log.assert_not_called()
 
 
 class ExportTests(unittest.TestCase):
@@ -1146,7 +1048,6 @@ class ExportTests(unittest.TestCase):
 
     def test_smoke_uses_navigation_requests_for_html_pages(self):
         requests = []
-        public_path = None
         out = self.out
         (out / "manual").mkdir()
         (out / "manual.html").write_bytes((out / "index.html").read_bytes())
@@ -1175,45 +1076,25 @@ class ExportTests(unittest.TestCase):
 
         class Connection:
             def __init__(self, *args, **kwargs):
-                self.protected = args[0] == "develop.anonymizedesktop.com"
+                pass
 
             def request(self, method, path, headers):
                 requests.append((path, headers))
                 self.path = path
 
             def getresponse(self):
-                if self.protected and self.path != public_path and "CF-Access-Client-Id" not in requests[-1][1]:
-                    return Mock(status=403)
                 return Response(self.path)
 
             def close(self):
                 pass
 
-        with patch("smoke.http.client.HTTPSConnection", side_effect=Connection), patch.dict("os.environ", {
-                "GITHUB_REPOSITORY": REPOSITORY, "GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/develop",
-                "CF_ACCESS_CLIENT_ID": "test-client", "CF_ACCESS_CLIENT_SECRET": "test-value"}):
+        with patch("smoke.http.client.HTTPSConnection", side_effect=Connection):
             smoke("https://site.test", self.out, SHA)
-            public = list(requests)
-            requests.clear()
-            smoke("https://develop.anonymizedesktop.com", self.out, SHA, access_target="--access-develop")
-            protected = list(requests)
-            public_path = "/manual/getting-started"
-            with self.assertRaisesRegex(AccessError, "refusal at /manual/getting-started"):
-                smoke("https://develop.anonymizedesktop.com", self.out, SHA, access_target="--access-develop")
 
-        self.assertEqual(protected[::2], public)
-        for _, headers in public:
-            self.assertNotIn("CF-Access-Client-Id", headers)
-            self.assertNotIn("CF-Access-Client-Secret", headers)
-        authenticated = protected[1::2]
-        self.assertEqual([p for p, _ in authenticated], [p for p, _ in public])
-
-        for path, headers in authenticated:
+        for path, headers in requests:
             with self.subTest(identified=path):
                 self.assertEqual(headers["User-Agent"], "anonymize-site-smoke/1.0")
-                self.assertEqual(headers["CF-Access-Client-Id"], "test-client")
-                self.assertEqual(headers["CF-Access-Client-Secret"], "test-value")
         for path in ["/", "/privacy", "/manual", "/manual/getting-started", "/__ci_missing_route"]:
             with self.subTest(path=path):
-                headers = next(headers for requested, headers in authenticated if requested == path)
+                headers = next(headers for requested, headers in requests if requested == path)
                 self.assertEqual(headers["Sec-Fetch-Mode"], "navigate")

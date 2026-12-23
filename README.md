@@ -104,7 +104,7 @@ trusted publishing tools and the tested artifact.
 | --- | --- |
 | Same-repository PR into `develop` or `main` | Validate the proposed merge and publish its exact `tested-site-*` artifact to the branch Preview. A PR whose head is `develop` or `main` uses an isolated `pr-<number>` Preview, never the shared dev deployment or production. |
 | Fork PR into `develop` or `main` | Validate the proposed merge and retain a downloadable artifact. No Cloudflare credentials or publish. |
-| `develop` push | Upload a version to `anonymize-dev`, smoke-test its immutable Version URL, deploy that exact version to 100%, then check `https://develop.anonymizedesktop.com` and the Worker's `workers.dev` address. The production Worker is untouched. |
+| `develop` push | Upload a version to `anonymize-dev`, smoke-test its immutable Version URL, deploy that exact version to 100%, then check `https://anonymize-dev.james-consulting-llc.workers.dev`. The production Worker is untouched. |
 | `main` push | Apply the production switch, upload the verified export, check the Version URL when enabled, promote the exact version to 100% and check `https://anonymizedesktop.com`. |
 | Other branch push with a covering open PR | Skip claims, audit, build and publish; the PR run owns validation and its Preview. |
 | Other branch push without a covering open PR | Validate and publish the branch Preview, then smoke-test its unique Deployment URL. If a PR opens during the build, the push skips upload rather than overwriting the PR's tested merge. |
@@ -121,21 +121,21 @@ tested merge ref to remain current. Its revision header identifies the tested
 merge commit, not the feature branch head. An old re-run or failed lookup cannot
 publish. Workflow concurrency never cancels an in-flight credentialed write;
 Preview uploads and cleanup share their branch or promotion-PR concurrency key.
-The apex and develop custom domains are dashboard-managed. CI does not configure
-DNS, routes or redirects. Configure `develop.anonymizedesktop.com` as a
-production custom domain on `anonymize-dev`; it serves that Worker's deployed
-version. The apex `anonymizedesktop.com` remains on `anonymize`. A Preview-only
-custom domain adds a preview-name prefix and does not serve the shared develop
-deployment at the original address.
+The apex custom domain `anonymizedesktop.com` is dashboard-managed and stays
+on `anonymize`. CI does not configure DNS, routes or redirects. The dev site
+has no custom domain: it is served only at
+`https://anonymize-dev.james-consulting-llc.workers.dev` and its Version,
+Preview and Deployment URLs.
 
 [Cloudflare Workers Previews](https://developers.cloudflare.com/workers/previews/)
 are isolated per branch and have their own settings and URLs. This project's
 locked Wrangler version supports them, and `wrangler.json` has an empty
 `previews` block because the Worker serves only static assets and has no
 bindings. Cloudflare keeps `assets` at the top level and uploads the branch's
-assets to that Preview. Both the unique Deployment URL and the stable Preview
-URL are checked behind Access. Feature Preview uploads never run the production
-promotion step.
+assets to that Preview. Preview URLs are public; Cloudflare adds `X-Robots-Tag:
+noindex` for `workers.dev` Preview URLs. The unique Deployment URL is smoke-
+tested, while the stable Preview URL continues to point to the latest branch
+deployment. Feature Preview uploads never run the production promotion step.
 With this workflow version, an already-merged feature branch revision cannot
 recreate its Preview on a rerun; a newer branch revision is needed. Its cleanup
 job is serialized with its publishing job for that branch and uses the
@@ -155,30 +155,11 @@ gh workflow run site-policy.yml --ref develop -f cleanup_pr='<PR_NUMBER>' -f cle
 The workflow revalidates the merged same-repository PR, current branch head and
 open PRs. Manual dispatch cannot upload or promote a Worker.
 
-### Cloudflare Access for dev and Previews
-
-Protect the develop custom domain, the `anonymize-dev` Worker address and all
-its Version, Preview and Deployment URLs with Cloudflare Access. Authorize a
-least-privilege [Access service token](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)
-with a **Service Auth** policy for those applications only. This is not the
-Workers API token. Set both `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`
-as GitHub **environment secrets** in `preview` and `feature-preview`, not in
-`production`, at repository scope or in the site. Missing credentials fail the
-check. Keep fork secrets off and restrict same-repository branches to trusted
-writers. The publish job excludes fork and Dependabot PRs.
-
-Only the protected smoke steps receive these secrets. For each path on each
-expected host, CI first requests it without credentials and requires a Cloudflare
-Access sign-in redirect or HTTP 401/403. A public 200 fails the release. CI then sends
-`CF-Access-Client-Id` and `CF-Access-Client-Secret` as HTTPS headers on each
-export probe. The targets come from the trusted event and Wrangler's matching
-Worker, Preview name and deployment or version ID. No request follows a
-redirect. Never put token values in a command, URL, log or artifact.
-
 ### Publishing configuration
 
 1. In the correct Cloudflare account, confirm both `anonymize` and `anonymize-dev`
-   exist. Enable `workers.dev` Version URLs and Preview URLs on `anonymize-dev`.
+   exist. Enable the `workers.dev` address, Version URLs and Preview URLs on
+   `anonymize-dev`. CI reads them without credentials, so they are public.
    The production switch controls the production Worker's URL settings.
 2. Create separate account-owned [**Workers → Editor** tokens](https://developers.cloudflare.com/workers/authorization/):
    a production token scoped only to `anonymize` and a preview token scoped only

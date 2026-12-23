@@ -1,8 +1,6 @@
 """Check Workers asset routing and bytes without executing the site or following redirects."""
 
 import http.client
-import json
-import os
 import re
 import sys
 import time
@@ -10,15 +8,6 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from assets import PAGES, content_security_policy, page_assets, parked_export
-from release import (
-    DOMAIN,
-    PREVIEW_WORKER,
-    REPOSITORY,
-    preview_name,
-    pull_context,
-    release_record,
-    wrangler_records,
-)
 
 # Bot Fight Mode adds this script to HTML on the public domains. Only RAY (one request ID, used twice)
 # and TIME vary. If Cloudflare changes the script, this check fails: review the new one, then update it.
@@ -76,68 +65,7 @@ def export_probes(out, mode):
     return probes, expected_csp
 
 
-class AccessError(RuntimeError):
-    """A failed Access gate must stop the release, not wait for propagation."""
-
-
-def protected_origins(target):
-    """Derive exact origins from the event and Wrangler, never a caller-supplied URL."""
-    event = os.environ["GITHUB_EVENT_NAME"]
-    ref = os.environ["GITHUB_REF"]
-    if os.environ["GITHUB_REPOSITORY"] != REPOSITORY:
-        raise AccessError("Unexpected repository for Access check")
-    number = None
-    if event == "pull_request":
-        payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-        context = pull_context(payload["pull_request"], REPOSITORY)
-        number = context["number"]
-        if not context["trusted"] or ref != f"refs/pull/{number}/merge":
-            raise AccessError("Cannot check an untrusted pull request")
-        ref = context["ref"]
-    elif event != "push" or ref == "refs/heads/main":
-        raise AccessError("Only dev and Preview releases use Access")
-    develop = event == "push" and ref == "refs/heads/develop"
-    if target == "--access-develop" and develop:
-        return ("https://develop.anonymizedesktop.com", f"https://{PREVIEW_WORKER}.{DOMAIN}")
-    if target != "--access-staged":
-        raise AccessError("Unexpected Access check target")
-    url, _ = release_record(ref, wrangler_records(), event, number)
-    if develop:
-        return (url,)
-    return url, f"https://{preview_name(ref, number)}-{PREVIEW_WORKER}.{DOMAIN}"
-
-
-def access_headers():
-    client_id = os.environ.get("CF_ACCESS_CLIENT_ID", "")
-    secret = os.environ.get("CF_ACCESS_CLIENT_SECRET", "")
-    if not all(re.fullmatch(r"[!-~]+", value) for value in (client_id, secret)):
-        raise AccessError("Set both CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET in the GitHub environment")
-    return {"CF-Access-Client-Id": client_id, "CF-Access-Client-Secret": secret}
-
-
-def require_access(host, route, headers):
-    client = http.client.HTTPSConnection(host, timeout=8)
-    try:
-        client.request("GET", route, headers=headers)
-        response = client.getresponse()
-        if response.status in (401, 403):
-            return
-        if response.status in (301, 302, 303, 307, 308) and re.fullmatch(
-                r"https://[a-z0-9-]+\.cloudflareaccess\.com/cdn-cgi/access/login/[^ \r\n]*",
-                response.getheader("Location") or ""):
-            return
-        raise AccessError(f"Expected Cloudflare Access refusal at {route} without credentials (HTTP {response.status})")
-    finally:
-        client.close()
-
-
-def smoke(origin, out, sha, mode="full", access_target=None):
-    if access_target:
-        if origin not in protected_origins(access_target):
-            raise AccessError("Refusing to send Access credentials to an unexpected origin")
-        credentials = access_headers()
-    else:
-        credentials = {}
+def smoke(origin, out, sha, mode="full"):
     url = urlsplit(origin)
     if url.scheme == "https":
         connection = http.client.HTTPSConnection
@@ -156,12 +84,8 @@ def smoke(origin, out, sha, mode="full", access_target=None):
             }
             if file.endswith(".html"):
                 headers["Sec-Fetch-Mode"] = "navigate"
-            if access_target:
-                require_access(url.hostname, route, headers)
-            client.request("GET", route, headers={**headers, **credentials})
+            client.request("GET", route, headers=headers)
             response = client.getresponse()
-            if access_target and 300 <= response.status < 400:
-                raise AccessError("Access-authenticated request unexpectedly redirected")
             expected = (out / file).read_bytes()
             body = response.read(len(expected) + 4096)
             if mode == "full" and file.endswith(".html") and not url.hostname.endswith((".workers.dev", "127.0.0.1")):
@@ -171,8 +95,6 @@ def smoke(origin, out, sha, mode="full", access_target=None):
             # Checked before the content: every build's pages differ, so an older version would only look like changed content.
             revision = response.getheader("X-Site-Revision")
             if revision != sha:
-                if access_target:
-                    raise ValueError("Protected origin is not serving the expected revision")
                 raise ValueError(f"Expected revision {sha} at {route}, got {revision}")
             if body != expected:
                 raise ValueError(f"Unexpected content at {route} (HTTP {response.status})")
@@ -186,34 +108,23 @@ def smoke(origin, out, sha, mode="full", access_target=None):
             client.close()
 
 
-def wait_until_served(origin, out, sha, seconds=120, *, mode="full", access_target=None):
+def wait_until_served(origin, out, sha, seconds=120, *, mode="full"):
     """Cloudflare locations can keep serving the previous version for a while after a deploy."""
     deadline = time.monotonic() + seconds
     while True:
         try:
-            return smoke(origin, out, sha, mode, access_target)
+            return smoke(origin, out, sha, mode)
         except (OSError, http.client.HTTPException, ValueError) as error:
-            # Network exceptions and response headers can contain reflected credentials.
-            if access_target:
-                if time.monotonic() >= deadline:
-                    raise AccessError("Protected Worker did not serve the expected export in time") from None
-                print("Protected Worker not ready", flush=True)
-            elif time.monotonic() >= deadline:
+            if time.monotonic() >= deadline:
                 raise
-            else:
-                print(f"Not ready: {error}", flush=True)
+            print(f"Not ready: {error}", flush=True)
             time.sleep(3)
 
 
 if __name__ == "__main__":
     mode = sys.argv[4] if len(sys.argv) == 5 else "full"
     try:
-        target = sys.argv[1]
-        if target in {"--access-staged", "--access-develop"}:
-            for origin in protected_origins(target):
-                wait_until_served(origin, Path(sys.argv[2]), sys.argv[3], access_target=target)
-        else:
-            wait_until_served(target, Path(sys.argv[2]), sys.argv[3], mode=mode)
-    except (AccessError, OSError, http.client.HTTPException, ValueError) as error:
+        wait_until_served(sys.argv[1], Path(sys.argv[2]), sys.argv[3], mode=mode)
+    except (OSError, http.client.HTTPException, ValueError) as error:
         sys.exit(f"Worker smoke failed: {error}")
     print(f"Verified {mode} export, routing, revision and security headers.")
