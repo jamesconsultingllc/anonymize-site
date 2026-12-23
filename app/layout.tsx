@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: en.metadata.home.title,
     description: en.metadata.home.openGraphDescription,
-    url: 'https://anonymizedesktop.com',
+    url: 'https://anonymize.app',
     siteName: 'Anonymize',
     locale: 'en_US',
     type: 'website',
