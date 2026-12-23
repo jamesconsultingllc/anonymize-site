@@ -1,9 +1,11 @@
 'use client'
 
 import { useId } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 export function Hero() {
   const rawId = useId()
+  const { t } = useTranslation()
   const uid = rawId.replace(/:/g, '')
   const networkFadeId = `networkFade-${uid}`
   const nodeGlowId = `nodeGlow-${uid}`
@@ -110,34 +112,28 @@ packet.close()`}
           <div className="hero-inner">
             <div className="hero-left">
               <h1 className="hero-title">
-                Redaction that
+                {t('hero.titleLine1')}
                 <br />
-                stays local
+                {t('hero.titleLine2')}
               </h1>
 
               <p className="hero-subtitle">
-                Remove successfully matched names, SSNs, addresses, and account
-                numbers from PDFs and plain text. Optional local OCR can process
-                scans but may miss content. Runs entirely on your machine.
+                {t('hero.description')}
               </p>
 
               <p className="hero-subtitle hero-subtitle-secondary">
-                Optional local AI via <strong>Ollama</strong>{' '}
-                can suggest context-dependent PII candidates such as client names,
-                case captions, and custom identifiers. Models can miss or
-                misclassify content, so deterministic rules and output review
-                remain required. The model runs on your hardware.
+                <Trans i18nKey="hero.aiDescription" components={{ strong: <strong /> }} />
               </p>
 
               <a
-                href="https://github.com/jamesconsultingllc/anonymize/tree/develop"
+                href="/manual"
                 className="cta-btn"
               >
-                Explore the Preview
+                {t('hero.cta')}
               </a>
 
               <p className="hero-caption">
-                Open source. Not yet a production release.
+                {t('hero.caption')}
               </p>
             </div>
 
@@ -148,24 +144,24 @@ packet.close()`}
               <div className="document-card">
                 <div className="doc-content">
                   <div className="row tiny">
-                    <span>Name:</span>
+                    <span>{t('hero.mockup.name')}</span>
                     <span className="green green-sm" />
                   </div>
                   <div className="row tiny">
-                    <span>SSN:</span>
+                    <span>{t('hero.mockup.ssn')}</span>
                     <span className="green green-md" />
                   </div>
                   <div className="row tiny">
-                    <span>Addr:</span>
+                    <span>{t('hero.mockup.addressShort')}</span>
                     <span className="green green-sm2" />
                   </div>
 
                   <div className="space" />
 
                   <div className="row body">
-                    <span>Dear</span>
+                    <span>{t('hero.mockup.dear')}</span>
                     <span className="green green-line-short" />
-                    <span>, concerning your account #</span>
+                    <span>{t('hero.mockup.account')}</span>
                   </div>
 
                   <div className="space-sm" />
@@ -173,31 +169,31 @@ packet.close()`}
                   <div className="green green-line-xl" />
                   <div className="row body split">
                     <span className="green green-line-lg" />
-                    <span>and</span>
+                    <span>{t('hero.mockup.and')}</span>
                     <span className="green green-line-md" />
                   </div>
                   <div className="row body split">
                     <span className="green green-line-md2" />
-                    <span>Address to</span>
+                    <span>{t('hero.mockup.addressTo')}</span>
                     <span className="green green-line-sm" />
                   </div>
 
                   <div className="space-lg" />
 
                   <div className="row tiny">
-                    <span>SSN: XXX-XX-XXXX</span>
+                    <span>{t('hero.mockup.ssnExample')}</span>
                   </div>
 
                   <div className="space-sm" />
 
                   <div className="row body split">
                     <span className="green green-line-md2" />
-                    <span>or</span>
+                    <span>{t('hero.mockup.or')}</span>
                     <span className="green green-line-md" />
                   </div>
                   <div className="row body split">
                     <span className="green green-line-md" />
-                    <span>Address:</span>
+                    <span>{t('hero.mockup.address')}</span>
                     <span className="green green-line-md" />
                   </div>
                   <div className="green green-line-xl" />
@@ -205,14 +201,14 @@ packet.close()`}
                   <div className="space-lg" />
 
                   <div className="row tiny">
-                    <span>Sincerely,</span>
+                    <span>{t('hero.mockup.sincerely')}</span>
                   </div>
                   <div className="green green-sign" />
                   <div className="row tiny">
-                    <span>1234 Main Street</span>
+                    <span>{t('hero.mockup.street')}</span>
                   </div>
                   <div className="row tiny">
-                    <span>Anytown, XX XXXXX</span>
+                    <span>{t('hero.mockup.city')}</span>
                   </div>
                 </div>
               </div>

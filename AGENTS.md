@@ -5,6 +5,7 @@
 > read [`repos.md`](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/repos.md) and [`writing/product-claims.md`](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/writing/product-claims.md) before changing copy.
 > If you cloned the repos side by side, the same files are at `../anonymize-docs/`.
 > General engineering rules (vertical slices, security, observability) follow the engine repo's [root `AGENTS.md`](https://github.com/jamesconsultingllc/anonymize/blob/develop/AGENTS.md).
+> Before implementing a feature, identify which parts of Anonymize it affects and follow the [shared feature workflow](https://github.com/jamesconsultingllc/anonymize-docs/blob/develop/AGENTS.md#feature-workflow).
 
 > **Scope note (pre-launch).** This site is a small static-export landing page. Its `package.json` is intentionally minimal: framework + brand assets only. The package lists below describe the **target stack for future client projects in this org** (and for when this site grows beyond the landing page). Treat them as guidance, not as a checklist of things that must already be installed — add them when the corresponding capability is needed (forms → `react-hook-form` + `zod`; tests → `vitest`; etc.).
 
@@ -49,7 +50,9 @@ on each changed page in light and dark themes and fix every violation. Respect
 
 ### 3. Localizable
 
-The site ships in English only, but don't make translation harder later:
+The website publishes the Desktop manual. Follow Desktop's `docs/manual/`.
+Update English and Spanish in the same PR, including any other pages the
+change affects. Describe only what the released or preview build does.
 
 - Keep new user-facing copy out of JSX logic: put it in one place per page or component
   (a `copy` object at the top of the file, or a shared messages file) so it can move to
@@ -70,6 +73,28 @@ component doesn't reach into another component's internals.
 New pages and sections are added as new files, not as branches inside existing
 components. Brand values (colors, type, spacing) come from the design tokens in
 `globals.css`, never hard-coded in a component.
+
+---
+
+## Integration and E2E tests
+
+This is a static site with no API, so it needs browser tests rather than API integration tests:
+
+| Suite | Required when | How to run | Where it runs |
+|---|---|---|---|
+| Exported site smoke test (`.github/workers/dev_smoke.py`) | Any change to routes, headers, redirects or host policy | See the build job in `.github/workflows/site-policy.yml` | CI, on every pull request |
+| Browser tests (`tests/manual.browser.test.mjs`) | Any new or changed page, navigation, theme or layout. New pages outside the manual need their own browser test. Each needs a light and dark axe check, keyboard use and 320 px layout | Build, then `npm run test:manual:browser` | By hand. CI does not run it yet |
+
+### When work is Done
+
+- A work item is Done only when every suite its change needs, from the table above, has run and passed
+  on the final code. Link the run, or paste the result, in the work item.
+- A skipped, cancelled or missing run is not a pass. Check that the job really ran.
+- If a suite can't run yet, leave the work item open, say why in it, and link the work item that
+  will fix the suite. Only the owner can accept the gap, and that decision is recorded in the item.
+- Never skip, weaken or delete a scenario to get a green run. A flaky scenario gets its own work item.
+- A change that doesn't alter behavior, such as docs or a refactor, needs no new scenarios, but the
+  existing suites must still pass.
 
 ---
 
