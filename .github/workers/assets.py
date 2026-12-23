@@ -141,7 +141,10 @@ def prepare(out, sha, *, verify=False, mode="full"):
         raise ValueError("Invalid export directory or revision")
     if mode == "parked":
         files, csp = parked_export()
-        files["_headers"] = host_headers(csp, sha) + b"  X-Robots-Tag: noindex\n"
+        # no-transform prevents Cloudflare from injecting JavaScript Detections into the notice.
+        files["_headers"] = host_headers(csp, sha) + (
+            b"  X-Robots-Tag: noindex\n  Cache-Control: no-store, no-transform\n"
+        )
         if not verify:
             # Never overlay or reuse a full export.
             out.mkdir()
