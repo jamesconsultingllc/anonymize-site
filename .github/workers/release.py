@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 from uuid import UUID
 
+from assets import parked_export, production_mode, site_mode
+
 PRODUCTION_WORKER = "anonymize"
 PREVIEW_WORKER = "anonymize-dev"
 DOMAIN = "james-consulting-llc.workers.dev"
@@ -234,11 +236,14 @@ def build_plan(event_name, event, repository, ref, sha, pull_requests=github_pul
 
 
 def run_wrangler(args):
+    config = "wrangler.json"
     if args[0] == "preview":
         args = [*args, "--worker-name", PREVIEW_WORKER]
         if args[1:2] != ["delete"]:
             args = [*args, "--json"]
-    subprocess.run([".github/workers/node_modules/.bin/wrangler", *args, "--config", "wrangler.json"],
+    elif "--name" not in args and production_mode() == "parked":
+        config = "wrangler.parked.json"
+    subprocess.run([".github/workers/node_modules/.bin/wrangler", *args, "--config", config],
                    check=True, env={k: v for k, v in os.environ.items() if k != "GH_TOKEN"})
 
 
@@ -375,6 +380,9 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
         args = ["versions", "deploy", f"{UUID(version)}@100%", "--yes"]
         if ref == "refs/heads/develop":
             args.extend(["--name", PREVIEW_WORKER])
+    elif action == "restore-urls" and event == "push" and ref == "refs/heads/main" \
+            and production_mode() == "full":
+        args = ["triggers", "deploy"]
     elif action != "upload":
         raise ValueError("Only develop or main may promote a verified version")
     # A GitHub re-run retains its original GITHUB_SHA. Look up the tip anew for each write.
@@ -387,6 +395,11 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
             and open_pull_request(ref):
         print("Preview upload skipped: an open PR now owns this branch's Preview.")
         return False
+    if action == "upload" and ref == "refs/heads/main" and production_mode() == "parked":
+        # Version uploads/deployments alone don't change workers.dev or Version URL routing.
+        write(["triggers", "deploy"])
+        if read_tip(ref) != sha:
+            raise ValueError("Cannot upload: production branch advanced during trigger update")
     write(args)
     return True
 
@@ -402,29 +415,65 @@ def release_record(ref, records, event="push", pr_number=None):
     record = matches[0]
     expected_name = args[2] if is_preview else None
     if is_preview and record.get("preview_name") == expected_name:
-        suffix = re.escape(f"{worker}.{DOMAIN}")
-        for url in record.get("deployment_urls", []):
-            if (re.fullmatch(rf"https://[a-z0-9-]+-{suffix}", url)
-                    and url not in record.get("preview_urls", [])):
-                return url, ""
+        stable = f"https://{expected_name}-{worker}.{DOMAIN}"
+        if record.get("preview_urls") != [stable]:
+            raise ValueError("Missing, unexpected or ambiguous stable Workers Preview URL")
+        deployment = record.get("deployment_id")
+        if not isinstance(deployment, str) or not re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{32}|[0-9a-f-]{36}", deployment):
+            raise ValueError("Invalid Preview deployment ID")
+        if len(deployment) == 36 and str(UUID(deployment)) != deployment:
+            raise ValueError("Invalid Preview deployment ID")
+        # Workers may use the short ID in the hostname. Never accept a sibling deployment.
+        expected = {f"https://{label}-{worker}.{DOMAIN}" for label in (deployment, deployment[:8])}
+        urls = [url for url in record.get("deployment_urls", []) if url in expected]
+        if len(urls) == 1 and urls[0] not in record.get("preview_urls", []):
+            return urls[0], ""
     elif not is_preview and ref in ("refs/heads/develop", "refs/heads/main"):
         version = str(UUID(record["version_id"]))
+        if site_mode(event, ref) == "parked":
+            if record.get("preview_url") or record.get("preview_alias_url"):
+                raise ValueError("Production Version URLs are still enabled while parked")
+            return "", version
+        if worker == PRODUCTION_WORKER and "preview_url" not in record and not record.get("preview_alias_url"):
+            # First release after parking: require the live parked notice before promotion.
+            require_parked_apex()
+            return "", version
         if record.get("preview_url") == f"https://{version[:8]}-{worker}.{DOMAIN}":
             return record["preview_url"], version
     raise ValueError("Wrangler did not return an immutable deployment URL for the release")
 
 
+def require_parked_apex():
+    files, _ = parked_export()
+    expected = files["index.html"]
+    client = http.client.HTTPSConnection("anonymizedesktop.com", timeout=8)
+    try:
+        client.request("GET", "/", headers={"User-Agent": "anonymize-site-smoke/1.0", "Accept": "text/html"})
+        response = client.getresponse()
+        if (response.status != 200 or response.getheader("X-Robots-Tag") != "noindex"
+                or response.read(len(expected) + 1) != expected):
+            raise ValueError("Missing production Version URL but the apex is not parked")
+    finally:
+        client.close()
+
+
+def wrangler_records():
+    return [json.loads(line) for line in Path(os.environ["WRANGLER_OUTPUT_FILE_PATH"]).read_text().splitlines()]
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("plan", "upload", "promote", "cleanup", "result"):
-        sys.exit("Usage: release.py plan|upload|result|promote|cleanup")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("plan", "upload", "promote", "restore-urls", "cleanup", "result"):
+        sys.exit("Usage: release.py plan|upload|result|promote|restore-urls|cleanup")
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     if sys.argv[1:] == ["plan"]:
         plan = build_plan(os.environ["GITHUB_EVENT_NAME"], event, os.environ["GITHUB_REPOSITORY"],
                           os.environ["GITHUB_REF"], os.environ["GITHUB_SHA"])
+        if plan["build"]:
+            plan["mode"] = site_mode(os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"])
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
             for key, value in plan.items():
                 print(f"{key}={str(value).lower() if isinstance(value, bool) else value}", file=file)
-    elif sys.argv[1:] in (["upload"], ["promote"]):
+    elif sys.argv[1:] in (["upload"], ["promote"], ["restore-urls"]):
         published = mutate(sys.argv[1], os.environ["GITHUB_EVENT_NAME"],
                            os.environ.get("RELEASE_REF", os.environ["GITHUB_REF"]),
                            os.environ["GITHUB_SHA"], os.environ.get("VERSION"), event_payload=event)
@@ -436,9 +485,8 @@ if __name__ == "__main__":
         print("Feature Preview deleted or already absent." if cleaned else
               "Feature Preview cleanup skipped because the branch advanced or another pull request remains open.")
     elif sys.argv[1:] == ["result"]:
-        records = [json.loads(line) for line in Path(os.environ["WRANGLER_OUTPUT_FILE_PATH"]).read_text().splitlines()]
         number = event.get("pull_request", {}).get("number")
         url, version = release_record(os.environ.get("RELEASE_REF", os.environ["GITHUB_REF"]),
-                                      records, os.environ["GITHUB_EVENT_NAME"], number)
+                                      wrangler_records(), os.environ["GITHUB_EVENT_NAME"], number)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
             print(f"url={url}\nversion={version}", file=file)

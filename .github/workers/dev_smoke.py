@@ -24,20 +24,21 @@ def wait_for_origin(log_path, worker, timeout=30):
         time.sleep(0.1)
 
 
-def main(out, sha):
+def main(out, sha, mode):
+    config = "wrangler.parked.json" if mode == "parked" else "wrangler.json"
     with tempfile.TemporaryDirectory() as temp:
         log_path = Path(temp) / "wrangler.log"
         with log_path.open("ab") as log:
             worker = subprocess.Popen(
-                [".github/workers/node_modules/.bin/wrangler", "dev", "--local",
-                 "--config", "wrangler.json", "--ip", "127.0.0.1", "--port", "0",
+                ["node", ".github/workers/node_modules/wrangler/wrangler-dist/cli.js", "dev", "--local",
+                 "--config", config, "--ip", "127.0.0.1", "--port", "0",
                  "--inspector-port", "0", "--persist-to", str(Path(temp) / "state")],
                 stdout=log, stderr=subprocess.STDOUT,
             )
             try:
                 origin = wait_for_origin(log_path, worker)
-                smoke(origin, out, sha)
-                print("Home, privacy, JS, CSS and 404 match the checked export and revision.")
+                smoke(origin, out, sha, mode)
+                print(f"Verified local {mode} export, routing, revision and security headers.")
             except Exception:
                 print(log_path.read_text(errors="replace")[-4000:], file=sys.stderr)
                 raise
@@ -51,4 +52,4 @@ def main(out, sha):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), sys.argv[2])
+    main(Path(sys.argv[1]), sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else "dev")
