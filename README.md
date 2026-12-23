@@ -39,8 +39,9 @@ headers for HTML pages.
 [production-mode](.github/workers/production-mode) must contain exactly `parked`
 or `full`. A missing or invalid value stops the build. Only a push to `main`
 uses the setting. All other builds, including PRs targeting `main`, build the
-full Next.js site. To release, change that one line to `full` and promote the
-reviewed change through `main`. To park again, change it back to `parked`.
+full Next.js site as a [development copy](#development-copies). To release,
+change that one line to `full` and promote the reviewed change through `main`.
+To park again, change it back to `parked`.
 
 In parked mode the build does not run Next.js. It creates a fresh `out/` with
 the [bilingual notice](parked/index.html) as both `index.html` and `404.html`,
@@ -67,6 +68,35 @@ Only after the full apex passes its checks does CI restore the alternate URLs
 for subsequent releases. If restoring URLs fails after promotion, confirm the
 full apex and current `main` revision before an authorized operator reapplies
 `wrangler triggers deploy --config wrangler.json`.
+
+### Development copies
+
+Every full build that is not a production release is a `dev` artifact:
+`develop`, PRs, feature Previews and local builds. On every path, including the
+404, it sends:
+
+```text
+X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex
+```
+
+Its `robots.txt` lets Googlebot, Bingbot, DuckDuckBot and Applebot crawl only
+to read that header, and tells all other bots to stay out. A production `full`
+release has neither the header nor that `robots.txt`.
+
+The plan job picks the artifact kind from the event and the production switch:
+`parked` or `full` for a push to `main`, and `dev` for everything else. The
+build and publish jobs both use that kind. In Actions, `assets.py` and
+`smoke.py` stop if the kind does not match the event. The publish job checks
+the exact `_headers` and `robots.txt` for that kind, so a dev artifact cannot
+reach production and a production artifact cannot reach dev.
+
+Dev and Preview smoke checks require all five directives on every path and the
+development `robots.txt`. Cloudflare adds its own `noindex` on `workers.dev`
+Version and Preview URLs. The check accepts it combined with ours and fails
+if ours is missing. Production checks require no `X-Robots-Tag` on the apex
+and allow only Cloudflare's `noindex` on the production Version URL. They also
+check that `/robots.txt` is not the development file. The full site has no
+`robots.txt` of its own, so the apex returns the 404 page there.
 
 ### Full export
 
@@ -194,9 +224,11 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
 
 **Local check (no Cloudflare credentials):** use Node 24, Python 3 and the locked
 CLI. From a fresh build, run the following; stop the local server with Ctrl+C.
-To view a CI artifact instead, unpack it into an empty `out/`, skip `prepare`
-and pass the source workflow's commit SHA to the smoke test (for a PR it is the
-tested merge commit, not necessarily your local HEAD).
+These commands prepare and check a `dev` copy. For a production `full` export,
+add `full` after the SHA in both Python commands. To view a CI artifact instead,
+unpack it into an empty `out/`, skip `prepare`, and pass the source workflow's
+commit SHA and the artifact's kind to the smoke test. For a PR, the SHA is the
+tested merge commit, not necessarily your local HEAD.
 
 ```bash
 npm ci && npm run build

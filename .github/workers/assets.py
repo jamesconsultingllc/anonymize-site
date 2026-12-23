@@ -12,6 +12,12 @@ PAGES = {"/": "index.html", "/privacy": "privacy.html"}
 SUFFIXES = {".html", ".txt", ".js", ".css", ".woff2", ".svg", ".png", ".ico", ".webp", ".jpg"}
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCTION_MODE = Path(__file__).with_name("production-mode")
+# Every full build except a production release: develop, PRs, feature Previews and local builds.
+DEV_ROBOTS_TAG = "noindex, nofollow, noarchive, nosnippet, noimageindex"
+# Search engines may crawl only to read the noindex header; other bots stay out.
+DEV_ROBOTS = (b"# Development copy. Search engines may read it only to see the noindex header.\n"
+              b"User-agent: Googlebot\nUser-agent: Bingbot\nUser-agent: DuckDuckBot\nUser-agent: Applebot\n"
+              b"Disallow:\n\nUser-agent: *\nDisallow: /\n")
 
 
 def production_mode():
@@ -25,8 +31,9 @@ def production_mode():
 
 
 def site_mode(event, ref):
+    """parked or full for a production release, otherwise dev: the full site marked noindex."""
     mode = production_mode()
-    return mode if event == "push" and ref == "refs/heads/main" else "full"
+    return mode if event == "push" and ref == "refs/heads/main" else "dev"
 
 
 def hash_source(data):
@@ -136,7 +143,7 @@ def host_headers(csp, sha):
     return headers.encode()
 
 
-def prepare(out, sha, *, verify=False, mode="full"):
+def prepare(out, sha, *, verify=False, mode="dev"):
     if out.is_symlink() or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise ValueError("Invalid export directory or revision")
     if mode == "parked":
@@ -157,9 +164,18 @@ def prepare(out, sha, *, verify=False, mode="full"):
             if path.is_symlink() or not path.is_file() or path.read_bytes() != data:
                 raise ValueError(f"Parked artifact does not match reviewed source: {name}")
         return
-    if mode != "full" or not out.is_dir():
+    if mode not in {"full", "dev"} or not out.is_dir():
         raise ValueError("Invalid export mode or missing export directory")
     headers = host_headers(full_export_policy(out, verify), sha)
+    robots = out / "robots.txt"
+    if mode == "dev":
+        headers += f"  X-Robots-Tag: {DEV_ROBOTS_TAG}\n".encode()
+        if not verify:
+            robots.write_bytes(DEV_ROBOTS)
+        if not robots.is_file() or robots.read_bytes() != DEV_ROBOTS:
+            raise ValueError("Dev artifact must serve the development robots.txt")
+    elif robots.is_file() and robots.read_bytes() == DEV_ROBOTS:
+        raise ValueError("Production artifact must not contain the development robots.txt")
     host_policy = out / "_headers"
     if verify:
         if not host_policy.is_file() or host_policy.read_bytes() != headers:
@@ -170,8 +186,8 @@ def prepare(out, sha, *, verify=False, mode="full"):
 
 if __name__ == "__main__":
     if len(sys.argv) not in (4, 5) or sys.argv[1] not in {"prepare", "verify"}:
-        sys.exit("Usage: assets.py prepare|verify OUT SHA [full|parked]")
-    mode = sys.argv[4] if len(sys.argv) == 5 else "full"
+        sys.exit("Usage: assets.py prepare|verify OUT SHA [dev|full|parked]")
+    mode = sys.argv[4] if len(sys.argv) == 5 else "dev"
     if os.environ.get("GITHUB_ACTIONS") == "true" and mode != site_mode(
             os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"]):
         sys.exit("Artifact mode does not match the release target")

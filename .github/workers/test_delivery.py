@@ -292,7 +292,7 @@ class EventRoutingTests(unittest.TestCase):
         cases = [
             ("pull_request", self.event, "refs/pull/9/merge",
              {"build": "true", "publish": "true", "ref": self.ref, "preview_key": "feature/login",
-              "mode": "full"}),
+              "mode": "dev"}),
             ("push", {"ref": self.ref, "repository": {"full_name": REPOSITORY}}, self.ref,
              {"build": "false", "publish": "false", "ref": "", "preview_key": ""}),
         ]
@@ -782,9 +782,9 @@ class ParkedTests(unittest.TestCase):
             for value in ["parked", "full"]:
                 self.out.write_text(value + "\n")
                 self.assertEqual(site_mode("push", "refs/heads/main"), value)
-                self.assertEqual(site_mode("push", "refs/heads/develop"), "full")
-                self.assertEqual(site_mode("push", "refs/heads/feature/test"), "full")
-                self.assertEqual(site_mode("pull_request", "refs/heads/main"), "full")
+                self.assertEqual(site_mode("push", "refs/heads/develop"), "dev")
+                self.assertEqual(site_mode("push", "refs/heads/feature/test"), "dev")
+                self.assertEqual(site_mode("pull_request", "refs/heads/main"), "dev")
 
     def test_parked_artifact_has_no_other_files_or_changed_bytes(self):
         prepare(self.out, SHA, mode="parked")
@@ -830,19 +830,182 @@ class ParkedTests(unittest.TestCase):
                 smoke("https://site.test", self.out, SHA, "parked")
 
 
+def write_export(out):
+    static = out / "_next" / "static"
+    static.mkdir(parents=True)
+    (static / "app.js").write_text("/* synthetic chunk */")
+    (static / "app.css").write_text("body {}")
+    html = ('<html lang="en"><link rel="stylesheet" href="/_next/static/app.css">'
+            '<script src="/_next/static/app.js"></script><script>void 0</script></html>')
+    for name in ["index.html", "privacy.html", "404.html"]:
+        (out / name).write_text(html.replace("<html", f'<html data-page="{name}"'))
+
+
+class DevCopyTests(unittest.TestCase):
+    TAG = "noindex, nofollow, noarchive, nosnippet, noimageindex"
+    ROBOTS = (b"# Development copy. Search engines may read it only to see the noindex header.\n"
+              b"User-agent: Googlebot\nUser-agent: Bingbot\nUser-agent: DuckDuckBot\nUser-agent: Applebot\n"
+              b"Disallow:\n\nUser-agent: *\nDisallow: /\n")
+    VERSION_URL = f"https://12345678-anonymize-dev.{DOMAIN}"
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name) / "out"
+        self.out.mkdir()
+        write_export(self.out)
+
+    def serve(self, origin, mode, tag):
+        """Serve the export like Workers assets; tag(path) is the X-Robots-Tag value, or None."""
+        out = self.out
+        requested = []
+
+        class Connection:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def request(self, method, path, headers):
+                requested.append(path)
+                self.path = path
+                self.file = out / {"/": "index.html", "/privacy": "privacy.html"}.get(path, path[1:])
+                self.status = 200
+                if not self.file.is_file():
+                    self.file, self.status = out / "404.html", 404
+
+            def getresponse(self):
+                return self
+
+            def read(self, size):
+                return self.file.read_bytes()[:size]
+
+            def getheader(self, name):
+                csp = content_security_policy(page_assets(out, self.file).hashes) if self.file.suffix == ".html" else None
+                return {"X-Site-Revision": SHA, "X-Content-Type-Options": "nosniff",
+                        "Content-Security-Policy": csp, "X-Robots-Tag": tag(self.path)}.get(name)
+
+            def close(self):
+                pass
+
+        with patch("smoke.http.client.HTTPSConnection", side_effect=Connection), \
+                patch("smoke.http.client.HTTPConnection", side_effect=Connection):
+            smoke(origin, out, SHA, mode)
+        return requested
+
+    def test_non_production_build_marks_every_path_and_serves_the_dev_robots_txt(self):
+        prepare(self.out, SHA)
+        self.assertEqual((self.out / "robots.txt").read_bytes(), self.ROBOTS)
+        headers = (self.out / "_headers").read_text()
+        self.assertEqual([line for line in headers.splitlines() if not line.startswith(" ")], ["/*"])
+        self.assertIn(f"\n  X-Robots-Tag: {self.TAG}\n", headers)
+        prepare(self.out, SHA, verify=True)
+        prepare(self.out, SHA, verify=True, mode="dev")
+
+    def test_production_full_release_contains_neither_marker(self):
+        prepare(self.out, SHA, mode="full")
+        self.assertFalse((self.out / "robots.txt").exists())
+        self.assertNotIn("X-Robots-Tag", (self.out / "_headers").read_text())
+        prepare(self.out, SHA, verify=True, mode="full")
+
+    def test_publish_refuses_a_dev_artifact_for_production_and_the_reverse(self):
+        prepare(self.out, SHA)
+        with self.assertRaisesRegex(ValueError, "robots"):
+            prepare(self.out, SHA, verify=True, mode="full")
+        (self.out / "_headers").unlink()
+        with self.assertRaisesRegex(ValueError, "robots"):
+            prepare(self.out, SHA, mode="full")
+        (self.out / "robots.txt").unlink()
+        prepare(self.out, SHA, mode="full")
+        with self.assertRaises(ValueError):
+            prepare(self.out, SHA, verify=True, mode="dev")
+        (self.out / "robots.txt").write_bytes(self.ROBOTS)
+        with self.assertRaisesRegex(ValueError, "robots"):
+            prepare(self.out, SHA, verify=True, mode="full")
+
+    def test_dev_verify_requires_the_exact_robots_txt_and_header(self):
+        prepare(self.out, SHA)
+        robots = self.out / "robots.txt"
+        for content in [None, b"User-agent: *\nDisallow:\n", self.ROBOTS.replace(b"Disallow: /", b"Disallow:")]:
+            with self.subTest(content=content):
+                robots.unlink(missing_ok=True)
+                if content is not None:
+                    robots.write_bytes(content)
+                with self.assertRaisesRegex(ValueError, "robots"):
+                    prepare(self.out, SHA, verify=True)
+        robots.write_bytes(self.ROBOTS)
+        headers = self.out / "_headers"
+        headers.write_text(headers.read_text().replace(", noimageindex", ""))
+        with self.assertRaisesRegex(ValueError, "headers"):
+            prepare(self.out, SHA, verify=True)
+
+    def test_actions_refuse_an_artifact_kind_that_does_not_match_the_event(self):
+        prepare(self.out, SHA)
+        cases = [("push", "refs/heads/develop", "full"), ("pull_request", "refs/pull/9/merge", "full"),
+                 ("push", "refs/heads/feature/test", "parked"), ("push", "refs/heads/main", "dev")]
+        for script, args in [("assets.py", ["verify", str(self.out), SHA]),
+                             ("smoke.py", ["https://site.test", str(self.out), SHA])]:
+            for event, ref, mode in cases:
+                with self.subTest(script=script, ref=ref, mode=mode), patch.dict("os.environ", {
+                        "GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": event, "GITHUB_REF": ref}), \
+                        patch("sys.argv", [script, *args, mode]), \
+                        patch("http.client.HTTPSConnection") as connect, \
+                        self.assertRaisesRegex(SystemExit, "does not match the release target"):
+                    runpy.run_path(str(Path(__file__).with_name(script)), run_name="__main__")
+                connect.assert_not_called()
+        with patch.dict("os.environ", {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push",
+                                       "GITHUB_REF": "refs/heads/develop"}), \
+                patch("sys.argv", ["assets.py", "verify", str(self.out), SHA, "dev"]):
+            runpy.run_path(str(Path(__file__).with_name("assets.py")), run_name="__main__")
+
+    def test_dev_smoke_requires_our_header_on_every_path_alongside_cloudflares(self):
+        prepare(self.out, SHA)
+        requested = self.serve("http://127.0.0.1:8787", "dev", lambda path: self.TAG)
+        self.assertIn("/robots.txt", requested)
+        self.assertIn("/__ci_missing_route", requested)
+        # Cloudflare adds its own noindex on Version and Preview URLs.
+        for tag in [self.TAG, "noindex, " + self.TAG, self.TAG.upper().replace(", ", ",")]:
+            with self.subTest(tag=tag):
+                self.serve(self.VERSION_URL, "dev", lambda path, tag=tag: tag)
+        for tag in [None, "", "noindex", "noindex, nofollow", self.TAG + ", index", self.TAG + ", all"]:
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "X-Robots-Tag at /"):
+                self.serve(self.VERSION_URL, "dev", lambda path, tag=tag: tag)
+        for missing in ["/robots.txt", "/__ci_missing_route", "/_next/static/app.js"]:
+            with self.subTest(missing=missing), self.assertRaisesRegex(ValueError, f"X-Robots-Tag at {missing}"):
+                self.serve(self.VERSION_URL, "dev", lambda path, missing=missing: None if path == missing else self.TAG)
+
+    def test_dev_smoke_refuses_an_export_without_the_dev_robots_txt(self):
+        prepare(self.out, SHA)
+        (self.out / "robots.txt").write_bytes(b"User-agent: *\nDisallow:\n")
+        with self.assertRaisesRegex(ValueError, "robots"):
+            self.serve(self.VERSION_URL, "dev", lambda path: self.TAG)
+        (self.out / "robots.txt").unlink()
+        with self.assertRaisesRegex(ValueError, "robots"):
+            self.serve(self.VERSION_URL, "dev", lambda path: self.TAG)
+
+    def test_production_smoke_refuses_either_marker(self):
+        prepare(self.out, SHA, mode="full")
+        requested = self.serve("https://anonymizedesktop.com", "full", lambda path: None)
+        self.assertIn("/robots.txt", requested)
+        self.serve("http://127.0.0.1:8787", "full", lambda path: None)
+        version_url = f"https://12345678-anonymize.{DOMAIN}"
+        # The production Version URL carries only Cloudflare's own noindex.
+        for tag in [None, "noindex"]:
+            self.serve(version_url, "full", lambda path, tag=tag: tag)
+        for origin, tag in [("https://anonymizedesktop.com", "noindex"), ("https://anonymizedesktop.com", self.TAG),
+                            ("http://127.0.0.1:8787", self.TAG), (version_url, self.TAG),
+                            (version_url, "noindex, nofollow")]:
+            with self.subTest(origin=origin, tag=tag), self.assertRaisesRegex(ValueError, "X-Robots-Tag at /"):
+                self.serve(origin, "full", lambda path, tag=tag: tag)
+        (self.out / "robots.txt").write_bytes(self.ROBOTS)
+        with self.assertRaisesRegex(ValueError, "robots"):
+            self.serve("https://anonymizedesktop.com", "full", lambda path: None)
+
+
 class ExportTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.out = Path(temp.name)
-        static = self.out / "_next" / "static"
-        static.mkdir(parents=True)
-        (static / "app.js").write_text("/* synthetic chunk */")
-        (static / "app.css").write_text("body {}")
-        html = ('<html lang="en"><link rel="stylesheet" href="/_next/static/app.css">'
-                '<script src="/_next/static/app.js"></script><script>void 0</script></html>')
-        for name in ["index.html", "privacy.html", "404.html"]:
-            (self.out / name).write_text(html.replace("<html", f'<html data-page="{name}"'))
+        write_export(self.out)
 
     def test_prepares_security_headers_for_exact_export(self):
         prepare(self.out, SHA)
@@ -934,11 +1097,11 @@ class ExportTests(unittest.TestCase):
             response.read.return_value = b"other release"
             response.getheader.return_value = SHA
             with self.assertRaisesRegex(ValueError, "content"):
-                smoke("https://site.test", self.out, SHA)
+                smoke("https://site.test", self.out, SHA, "full")
             response.read.return_value = body
             response.getheader.return_value = "b" * 40
             with self.assertRaisesRegex(ValueError, "revision"):
-                smoke("https://site.test", self.out, SHA)
+                smoke("https://site.test", self.out, SHA, "full")
 
     def test_smoke_rejects_duplicate_csp_headers_even_when_page_bytes_match(self):
         csp = content_security_policy(page_assets(self.out, self.out / "index.html").hashes)
@@ -952,7 +1115,7 @@ class ExportTests(unittest.TestCase):
                 "Content-Security-Policy": f"{csp}, {csp}",
             }.get
             with self.assertRaisesRegex(ValueError, "duplicate or incorrect build CSP"):
-                smoke("https://site.test", self.out, SHA)
+                smoke("https://site.test", self.out, SHA, "full")
 
     def test_smoke_names_an_older_version_instead_of_reporting_changed_content(self):
         with patch("smoke.http.client.HTTPSConnection") as connect:
@@ -961,7 +1124,7 @@ class ExportTests(unittest.TestCase):
             response.read.return_value = b"older build"
             response.getheader.return_value = "b" * 40
             with self.assertRaisesRegex(ValueError, "Expected revision .* got b{40}"):
-                smoke("https://site.test", self.out, SHA)
+                smoke("https://site.test", self.out, SHA, "full")
 
     def test_smoke_waits_for_a_new_version_then_gives_up(self):
         clock = [0.0]
@@ -1001,9 +1164,10 @@ class ExportTests(unittest.TestCase):
                     pass
 
                 def request(self, method, path, headers):
-                    name = {"/": "index.html", "/privacy": "privacy.html", "/__ci_missing_route": "404.html"}.get(path)
+                    name = {"/": "index.html", "/privacy": "privacy.html", "/__ci_missing_route": "404.html",
+                            "/robots.txt": "404.html"}.get(path)
                     self.file = out / (name or (path[1:] if Path(path).suffix else path[1:] + ".html"))
-                    self.status = 404 if path == "/__ci_missing_route" else 200
+                    self.status = 404 if path in ("/__ci_missing_route", "/robots.txt") else 200
 
                 def getresponse(self):
                     return self
@@ -1020,7 +1184,7 @@ class ExportTests(unittest.TestCase):
                     pass
 
             with patch("smoke.http.client.HTTPSConnection", side_effect=Connection):
-                smoke(origin, out, SHA)
+                smoke(origin, out, SHA, "full")
 
         def before_end(extra):
             return lambda body: body.removesuffix(end) + extra + end
@@ -1059,8 +1223,9 @@ class ExportTests(unittest.TestCase):
                     "/": "index.html",
                     "/privacy": "privacy.html",
                     "/__ci_missing_route": "404.html",
+                    "/robots.txt": "404.html",
                 }.get(path, path.removeprefix("/") if Path(path).suffix else f"{path.removeprefix('/')}.html")
-                self.status = 404 if path == "/__ci_missing_route" else 200
+                self.status = 404 if path in ("/__ci_missing_route", "/robots.txt") else 200
                 self.body = (out / filename).read_bytes()
                 self.csp = content_security_policy(page_assets(out, out / filename).hashes) if filename.endswith(".html") else None
 
@@ -1089,7 +1254,7 @@ class ExportTests(unittest.TestCase):
                 pass
 
         with patch("smoke.http.client.HTTPSConnection", side_effect=Connection):
-            smoke("https://site.test", self.out, SHA)
+            smoke("https://site.test", self.out, SHA, "full")
 
         for path, headers in requests:
             with self.subTest(identified=path):

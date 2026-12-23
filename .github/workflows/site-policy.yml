@@ -100,7 +100,7 @@ jobs:
       - *node
       - run: python3 -m unittest discover -s .github/workers -v
       - name: Build and test the full site
-        if: needs.plan.outputs.mode == 'full'
+        if: needs.plan.outputs.mode == 'full' || needs.plan.outputs.mode == 'dev'
         run: |
           npm ci
           npm run build
