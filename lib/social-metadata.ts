@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 /** Origin of the absolute URLs that link previews show. */
-const siteUrl = 'https://anonymize.app'
+const siteUrl = 'https://anonymizedesktop.com'
 
 const shared = {
   openGraph: { siteName: 'Anonymize', locale: 'en_US', type: 'website' },

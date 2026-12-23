@@ -26,7 +26,7 @@ const metaValues = (html, key) =>
   metaTags(html).filter((tag) => tag.property === key || tag.name === key).map((tag) => tag.content)
 const headingIds = (html) => [...html.matchAll(/<h[1-6]\b[^>]*\bid="([^"]*)"/g)].map(([, id]) => decode(id))
 const hasId = (html, id) => [...html.matchAll(/\bid="([^"]*)"/g)].some(([, value]) => decode(value) === id)
-const site = 'https://anonymize.app'
+const site = 'https://anonymizedesktop.com'
 const socialPages = {
   index: { title: messages.metadata.home.title, description: messages.metadata.home.openGraphDescription, url: site },
   privacy: { title: messages.metadata.privacy.title, description: messages.metadata.privacy.description, url: `${site}/privacy` },
