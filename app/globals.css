@@ -141,6 +141,10 @@ html {
   text-decoration-color: var(--manual-accent);
 }
 
+.dark .manual {
+  --muted-foreground: var(--foreground);
+}
+
 .manual-content {
   overflow-wrap: anywhere;
 }

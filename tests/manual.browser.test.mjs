@@ -42,6 +42,19 @@ const expectThemeScreenshots = async (page, theme, route) => {
     assert.ok((await image.getAttribute('alt')).trim(), `${route} needs useful alternative text`)
   }
 }
+const expectDarkManualText = async (page, route) => {
+  const muted = await page.locator('.manual .text-muted-foreground:not([aria-current="page"])').evaluateAll((elements) =>
+    elements.map((element) => ({ text: element.textContent.trim(), color: getComputedStyle(element).color })),
+  )
+  for (const { text, color } of muted) {
+    const components = color.match(/\d+/g)?.slice(0, 3).map(Number)
+    assert.ok(components?.every((component) => component >= 220), `${route}: "${text}" is not near-white: ${color}`)
+  }
+  const current = page.locator('.manual nav [aria-current="page"]')
+  if (await current.count()) {
+    assert.match(await current.evaluate((element) => getComputedStyle(element).textDecorationLine), /underline/)
+  }
+}
 
 test('public exports support accessible direct loads, responsive tables, and keyboard navigation', { timeout: 180_000 }, async () => {
   const csp = execFileSync('python3', ['-c', `
@@ -127,6 +140,7 @@ print(full_export_policy(Path('out'), verify=True))
         assert.equal(response.status(), 200, `${route} should load directly`)
         await page.getByRole('button', { name: 'Toggle theme' }).waitFor()
         await page.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+        if (theme === 'dark' && route.startsWith('/manual')) await expectDarkManualText(page, route)
         if (/^\/manual\/[^/]+$/.test(route)) {
           await expectThemeScreenshots(page, theme, route)
           const images = page.locator('.manual-content img')
@@ -253,6 +267,7 @@ print(full_export_policy(Path('out'), verify=True))
         await page.goto(`${base}${route}`)
         if (index > 0) await expectChapterTitle(page, spanishTitles[index])
         await page.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+        if (theme === 'dark') await expectDarkManualText(page, `Spanish ${route}`)
         if (index > 0) await expectThemeScreenshots(page, theme, `Spanish ${route}`)
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

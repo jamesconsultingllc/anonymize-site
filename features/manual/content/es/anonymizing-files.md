@@ -8,29 +8,31 @@ los archivos en este equipo y guarda copias; no sobrescribe los originales.
 ## Elige y procesa archivos
 
 1. Abre **Workspace**.
-2. Añade uno o más archivos con **Add Files**, añade una carpeta con **Add
-   Folder** o arrastra archivos o carpetas hasta **Drop files or folders to
+2. Añade uno o más archivos con **Choose files…**, añade una carpeta con
+   **Choose folder…** o arrastra archivos o carpetas hasta **Drop files or folders to
    anonymize**.
-3. Despliega **VIEW FILES** y revisa **QUEUED** y **EXCLUDED**. Los archivos
-   excluidos no se procesan. Al añadir una carpeta solo se incluyen sus
+3. Despliega **VIEW FILES** y revisa **QUEUED** y **EXCLUDED — UNSUPPORTED**
+   cuando aparezcan. Los archivos excluidos no se procesan. Al añadir una carpeta solo se incluyen sus
    archivos directos; añade las subcarpetas por separado.
 4. Elige un perfil en **Profile**. Comprueba que incluya los valores que quieres
    que detecte el motor, aunque ya haya un perfil seleccionado.
 5. Comprueba la ubicación junto a **Save to**. Usa **Change** para abrir
    **Settings** y elegir otra carpeta.
-6. Selecciona **Anonymize**. Espera a que terminen la barra de progreso y el
-   estado del trabajo.
+6. Selecciona **Anonymize 1 file** o **Anonymize** seguido del número de
+   archivos. Sigue el progreso y el estado del trabajo hasta que termine.
 
 Los tipos de archivo admitidos aparecen en **All supported files** dentro de
-**Add Files**. El selector también ofrece filtros por tipo. Workspace solo
-pone en cola archivos admitidos; antes de procesar, revisa **QUEUED** y
-**EXCLUDED** para ver cuáles se procesarán y cuáles no.
+**Choose files…**. El selector también ofrece filtros por tipo. Workspace solo
+pone en cola archivos admitidos; antes de procesar, revisa **VIEW FILES** para
+ver cuáles se procesarán y cuáles no.
 
 Si añades dos veces la misma ruta, solo se pone en cola una vez. **Clear** vacía
 las listas de archivos en cola y excluidos, pero no elimina archivos originales
-ni el historial. No hay un control para quitar un solo archivo de la cola.
-Durante el procesamiento, los archivos nuevos quedan en cola para la siguiente
-ejecución. Workspace no tiene un botón para cancelar una ejecución activa.
+ni el historial. No hay un control para quitar un solo archivo de la cola;
+usa **Clear** y vuelve a añadir los que quieras. Durante el procesamiento,
+los archivos que arrastres a Workspace quedan en cola para la siguiente
+ejecución. Los botones para elegir archivos o carpetas no están disponibles
+durante una ejecución y no hay un botón para cancelarla.
 
 ![Workspace en tema claro después de que el motor rechazara un CSV cuyo contenido no coincide con su tipo de archivo. El mensaje ERROR indica que no se procesó y recomienda guardarlo como UTF-8.](/manual/images/anonymize-files-format-mismatch-light.png)
 
@@ -47,11 +49,13 @@ personal.
 
 Para volver a intentarlo, añade al perfil los datos usados para generar el
 código, o quítalo del PDF original; después selecciona **Retry** en **Recent
-jobs**. Retry usa la misma ruta del archivo y del perfil, así que puede usar
-el perfil actualizado. Si la aplicación no puede revisar todos los códigos de
-barras dentro de sus límites de seguridad, o no puede verificar un resultado
-preparado, también rechaza el archivo y descarta ese resultado. Simplifica o
-divide el PDF y vuelve a procesarlo.
+jobs**. Retry usa el perfil actual en la ruta guardada si el trabajo conservó
+una versión del perfil y este sigue existiendo. De lo contrario, los archivos
+vuelven a la cola y debes elegir un perfil antes de procesarlos de nuevo. Si la
+aplicación no puede revisar todos los códigos de barras dentro de sus límites
+de seguridad, o no puede verificar un resultado preparado, también rechaza el
+archivo y descarta ese resultado. Simplifica o divide el PDF y vuelve a
+procesarlo.
 
 ![Workspace en tema claro con un mensaje ERROR que indica que no se pudieron revisar todos los códigos de barras de un PDF dentro de los límites de seguridad y que no se guardó.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
 
@@ -59,7 +63,7 @@ divide el PDF y vuelve a procesarlo.
 
 ## Revisa los resultados y el historial
 
-Al terminar, los archivos procesados salen de la cola. **Recent jobs** muestra
+Tras una ejecución satisfactoria, sus archivos de entrada salen de la cola. **Recent jobs** muestra
 el estado y el recuento **Findings** que comunica el motor. **Completed**
 significa que el proceso no informó de ningún fallo; no demuestra que se hayan
 detectado todos los datos sensibles ni que el resultado esté listo para
@@ -67,18 +71,18 @@ compartir. Revisa cada archivo de salida.
 
 Normalmente, los nombres de salida incluyen `.anon` antes de la extensión, como
 `informe.anon.pdf`. **Filename anonymization** en **Settings** también puede
-reemplazar valores detectados en el nombre. Usa **Open** para abrir la salida
-de un trabajo o **Reveal** para mostrarla en el explorador de archivos. En un
-trabajo con varios archivos, estas acciones solo abren o muestran la primera
-salida registrada.
+reemplazar valores detectados en el nombre. Usa **Open** para abrir la primera
+salida registrada de un trabajo, o abre el menú de tres puntos del trabajo y
+elige **Show in folder**. Para algunos tipos de archivo, **Open** muestra el
+archivo en su carpeta en vez de abrirlo. En un trabajo con varios archivos,
+estas acciones solo usan la primera salida registrada.
 
-Si un trabajo falla, lee el mensaje **ERROR** antes de actuar. Corrige el
-problema y selecciona **Retry**. El reintento usa las mismas rutas de entrada
-y el perfil guardado en su ruta; los archivos y el perfil deben seguir
-disponibles. Si falta el perfil, elige uno en **Workspace** y vuelve a
-seleccionar **Anonymize**. Un fallo no demuestra que no haya resultados
-parciales: revisa la carpeta de salida y todos los archivos antes de
-compartirlos.
+Si un trabajo falla, lee el mensaje **ERROR** o abre sus detalles desde el
+menú de tres puntos. Corrige el problema y selecciona **Retry**. Los archivos
+de entrada deben seguir disponibles; si se te pide, elige un perfil y vuelve
+a procesar los archivos de la cola. Un fallo no demuestra que no haya
+resultados parciales: revisa la carpeta de salida y todos los archivos antes
+de compartirlos.
 
 Consulta [Crear y editar perfiles](/manual/profiles) para elegir los valores
 que puede detectar el motor y [Cambiar la configuración](/manual/settings)

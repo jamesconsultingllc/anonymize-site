@@ -42,8 +42,8 @@ before running files.
 
 ## Optional Local AI
 
-**LOCAL AI** is off by default. To use it, enable the setting, refresh the
-Ollama service, and choose an installed model. Local AI detection is optional
+**LOCAL AI** is off by default. To use it, enable the setting, choose
+**Refresh Ollama**, and choose an installed model. Local AI detection is optional
 and can miss or misclassify content. The app uses an Ollama service on this
 computer; model availability or a suggested model name is not proof that the
 model is installed or ready.

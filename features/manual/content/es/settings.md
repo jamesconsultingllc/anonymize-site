@@ -45,7 +45,7 @@ su cuenta: selecciona y guarda un modo válido antes de ejecutar.
 ## IA local opcional
 
 **LOCAL AI** está desactivada de forma predeterminada. Para usarla, activa la
-opción, actualiza el estado del servicio Ollama y selecciona un modelo
+opción, selecciona **Refresh Ollama** y elige un modelo
 instalado. La detección mediante IA local es opcional y puede pasar por alto
 o clasificar mal contenido. La aplicación usa un servicio Ollama en este
 equipo; ver un nombre sugerido no demuestra que el modelo esté instalado o

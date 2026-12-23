@@ -277,6 +277,14 @@ test('Desktop task chapters document current behavior in both languages with acc
   }
 
   assert.match(content.en['anonymizing-files'], /barcode or QR code/i)
+  for (const language of ['en', 'es']) {
+    const workspace = content[language]['anonymizing-files']
+    for (const label of ['Choose files…', 'Choose folder…', 'EXCLUDED — UNSUPPORTED', 'Show in folder']) {
+      assert.ok(workspace.includes(`**${label}**`), `${language}: missing Workspace label ${label}`)
+    }
+    assert.doesNotMatch(workspace, /\*\*(?:Add Files|Add Folder|Reveal|EXCLUDED)\*\*/)
+    assert.match(content[language].settings, /\*\*Refresh Ollama\*\*/)
+  }
   assert.match(content.en['anonymizing-files'], /was not saved/i)
   assert.match(content.es['anonymizing-files'], /código de barras|código QR/i)
   assert.match(content.en.profiles, /does not support the profile file's `scrub` setting/i)
