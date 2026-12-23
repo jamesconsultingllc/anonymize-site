@@ -869,6 +869,9 @@ class ExportTests(unittest.TestCase):
         with patch("smoke.http.client.HTTPSConnection", side_effect=Connection):
             smoke("https://site.test", self.out, SHA)
 
+        for path, headers in requests:
+            with self.subTest(identified=path):
+                self.assertEqual(headers["User-Agent"], "anonymize-site-smoke/1.0")
         for path in ["/", "/privacy", "/manual", "/manual/getting-started", "/__ci_missing_route"]:
             with self.subTest(path=path):
                 headers = next(headers for requested, headers in requests if requested == path)
