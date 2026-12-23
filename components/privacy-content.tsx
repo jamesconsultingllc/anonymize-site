@@ -16,7 +16,7 @@ export function PrivacyContent() {
       <p>{t('privacy.telemetry')}</p>
       <p className="text-sm text-muted-foreground">
         {t('privacy.closing')} {t('privacy.questions')}{' '}
-        <Link href="mailto:hello@anonymize.app">hello@anonymize.app</Link>.
+        <Link href="mailto:support@anonymizedesktop.com">support@anonymizedesktop.com</Link>.
       </p>
     </article>
   )
