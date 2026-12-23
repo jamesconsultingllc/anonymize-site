@@ -50,7 +50,9 @@ on each changed page in light and dark themes and fix every violation. Respect
 
 ### 3. Localizable
 
-The site ships in English only, but don't make translation harder later:
+The website publishes the Desktop manual. Follow Desktop's `docs/manual/`.
+Update English and Spanish in the same PR, including any other pages the
+change affects. Describe only what the released or preview build does.
 
 - Keep new user-facing copy out of JSX logic: put it in one place per page or component
   (a `copy` object at the top of the file, or a shared messages file) so it can move to
