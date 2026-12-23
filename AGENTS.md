@@ -74,6 +74,28 @@ components. Brand values (colors, type, spacing) come from the design tokens in
 
 ---
 
+## Integration and E2E tests
+
+This is a static site with no API, so it needs browser tests rather than API integration tests:
+
+| Suite | Required when | How to run | Where it runs |
+|---|---|---|---|
+| Exported site smoke test (`.github/workers/dev_smoke.py`) | Any change to routes, headers, redirects or host policy | See the build job in `.github/workflows/site-policy.yml` | CI, on every pull request |
+| Browser tests (`tests/manual.browser.test.mjs`) | Any new or changed page, navigation, theme or layout. New pages outside the manual need their own browser test. Each needs a light and dark axe check, keyboard use and 320 px layout | Build, then `npm run test:manual:browser` | By hand. CI does not run it yet |
+
+### When work is Done
+
+- A work item is Done only when every suite its change needs, from the table above, has run and passed
+  on the final code. Link the run, or paste the result, in the work item.
+- A skipped, cancelled or missing run is not a pass. Check that the job really ran.
+- If a suite can't run yet, leave the work item open, say why in it, and link the work item that
+  will fix the suite. Only the owner can accept the gap, and that decision is recorded in the item.
+- Never skip, weaken or delete a scenario to get a green run. A flaky scenario gets its own work item.
+- A change that doesn't alter behavior, such as docs or a refactor, needs no new scenarios, but the
+  existing suites must still pass.
+
+---
+
 ## Recommended Packages (target stack)
 
 These are the packages we reach for when scaffolding a **new** client-side project, or when this site grows beyond the current static landing page. They are **not** required for the current site build — add each one only when the corresponding capability is actually needed. Versions will drift — use latest stable.
