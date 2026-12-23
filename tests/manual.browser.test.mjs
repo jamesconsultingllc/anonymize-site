@@ -243,6 +243,8 @@ test('public exports support accessible direct loads, responsive tables, and key
     for (const theme of ['light', 'dark']) {
       await spanishPage.emulateMedia({ colorScheme: theme })
       await spanishPage.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+      // This context keeps motion on, so scan after the header's entrance fade rather than mid-fade.
+      await spanishPage.waitForFunction(() => document.getAnimations().every(({ playState }) => playState !== 'running'))
       const results = await new AxeBuilder({ page: spanishPage })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze()
