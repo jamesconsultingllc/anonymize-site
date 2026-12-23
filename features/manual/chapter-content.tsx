@@ -2,23 +2,10 @@
 
 import Link from 'next/link'
 import Markdown from 'react-markdown'
-import rehypeSlug from 'rehype-slug'
-import remarkGfm from 'remark-gfm'
 import { useTranslation } from 'react-i18next'
 import { ChapterNavigation } from './chapter-navigation'
 import { chapters } from './chapters'
-
-const spanishHeadingIds: Record<string, string> = {
-  'chapter-primeros-pasos': 'chapter-get-started',
-  'chapter-introducir-identidades': 'chapter-enter-identities',
-  'chapter-guardar-los-cambios-deliberadamente': 'chapter-save-changes-deliberately',
-  'chapter-carpeta-de-salida': 'chapter-output-folder',
-  'chapter-modo-ocr': 'chapter-ocr-mode',
-  'chapter-ia-local-opcional': 'chapter-optional-local-ai',
-  'chapter-exportar-diagnósticos': 'chapter-export-diagnostics',
-  'chapter-reintentar-un-trabajo-u-ordenar-el-historial': 'chapter-retry-a-job-or-tidy-history',
-  'chapter-privacidad-y-limitaciones-actuales': 'chapter-privacy-and-current-limitations',
-}
+import { manualMarkdownOptions } from './markdown'
 
 /** Renders a translated manual chapter without changing its route or anchors. */
 export function ChapterContent({
@@ -47,13 +34,8 @@ export function ChapterContent({
         </h1>
         <div className="manual-content mt-6 text-base leading-relaxed">
           <Markdown
-            skipHtml
-            remarkPlugins={[remarkGfm]}
-            rehypePlugins={[[rehypeSlug, { prefix: 'chapter-' }]]}
+            {...manualMarkdownOptions}
             components={{
-              h2: ({ node: _node, id, ...props }) => (
-                <h2 {...props} id={id ? spanishHeadingIds[id] ?? id : undefined} />
-              ),
               table: ({ children }) => (
                 <div
                   role="region"

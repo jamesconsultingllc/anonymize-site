@@ -29,15 +29,38 @@ export function LocalizedMetadata() {
     const socialDescription =
       page === 'privacy' || manual || chapter ? description : t('metadata.home.openGraphDescription')
     const locale = i18n.resolvedLanguage === 'es' ? 'es_ES' : 'en_US'
+    const contents: [selector: string, content: string][] = [
+      ['meta[name="description"]', description],
+      ['meta[name="keywords"]', keywords],
+      ['meta[property="og:title"]', title],
+      ['meta[property="og:description"]', socialDescription],
+      ['meta[property="og:locale"]', locale],
+      ['meta[name="twitter:title"]', title],
+      ['meta[name="twitter:description"]', socialDescription],
+    ]
 
-    document.title = title
-    document.querySelector('meta[name="description"]')?.setAttribute('content', description)
-    document.querySelector('meta[name="keywords"]')?.setAttribute('content', keywords)
-    document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
-    document.querySelector('meta[property="og:description"]')?.setAttribute('content', socialDescription)
-    document.querySelector('meta[property="og:locale"]')?.setAttribute('content', locale)
-    document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', title)
-    document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', socialDescription)
+    // Writes only changed values, so the observer below settles after one pass.
+    const apply = () => {
+      for (const element of document.head.querySelectorAll('title')) {
+        if (element.textContent !== title) element.textContent = title
+      }
+      for (const [selector, content] of contents) {
+        for (const element of document.head.querySelectorAll(selector)) {
+          if (element.getAttribute('content') !== content) element.setAttribute('content', content)
+        }
+      }
+    }
+
+    apply()
+    // On client-side navigation, Next.js commits the new route's head tags after this effect runs.
+    const observer = new MutationObserver(apply)
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ['content'],
+    })
+    return () => observer.disconnect()
   }, [i18n.language, i18n.resolvedLanguage, pathname, t])
 
   return null

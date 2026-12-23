@@ -63,7 +63,7 @@ export function Footer() {
 
           <div className="flex items-center gap-2">
             <a
-              href="mailto:hello@anonymize.app"
+              href="mailto:support@anonymizedesktop.com"
               aria-label={t('footer.email')}
               className="inline-flex size-11 items-center justify-center rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal"
             >
