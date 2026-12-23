@@ -410,8 +410,9 @@ print(full_export_policy(Path('out'), verify=True))
       await page.locator('#language-select').selectOption(language)
       await page.waitForFunction((value) => document.documentElement.lang === value, language)
       await page.goto(`${base}/manual/settings#${anchor}`)
-      await page.locator('article > h1').waitFor()
       const target = page.locator(`#${anchor}`)
+      // The page loads in English and is translated afterwards, so wait for the translated heading.
+      await target.filter({ hasText: heading }).waitFor()
       assert.equal(await target.count(), 1, `${language} legacy Settings anchor ${anchor}`)
       assert.equal((await target.innerText()).trim(), heading)
       await page.waitForFunction((id) => {
