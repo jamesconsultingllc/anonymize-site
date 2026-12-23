@@ -8,12 +8,10 @@ import AxeBuilder from '@axe-core/playwright'
 import { chromium } from 'playwright'
 
 const chapters = [
-  'getting-started',
+  'anonymizing-files',
   'profiles',
   'settings',
-  'anonymizing-files',
-  'results-and-history',
-  'troubleshooting',
+  'chat',
 ]
 const routes = ['/', '/privacy', '/manual', ...chapters.map((slug) => `/manual/${slug}`)]
 const root = fileURLToPath(new URL('../out/', import.meta.url))
@@ -25,6 +23,11 @@ const types = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+}
+const expectChapterTitle = async (page, title) => {
+  const heading = page.locator('article > h1')
+  await heading.waitFor()
+  assert.equal((await heading.innerText()).trim(), title)
 }
 
 test('public exports support accessible direct loads, responsive tables, and keyboard navigation', { timeout: 180_000 }, async () => {
@@ -103,8 +106,19 @@ test('public exports support accessible direct loads, responsive tables, and key
         assert.equal(response.status(), 200, `${route} should load directly`)
         await page.getByRole('button', { name: 'Toggle theme' }).waitFor()
         await page.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+        if (/^\/manual\/[^/]+$/.test(route)) {
+          const images = page.locator('.manual-content img')
+          assert.ok(await images.count() > 0, `${route} should include Desktop screenshots`)
+          assert.equal(
+            await images.evaluateAll((elements) =>
+              elements.every((image) => image.alt.trim() && image.complete && image.naturalWidth > 0),
+            ),
+            true,
+            `${route} screenshots should load and have alternative text`,
+          )
+        }
         const results = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze()
         assert.deepEqual(
           results.violations.map(({ id, nodes }) => ({
@@ -149,10 +163,10 @@ test('public exports support accessible direct loads, responsive tables, and key
     await page.keyboard.press('Enter')
     await page.waitForURL(`${base}/manual`)
     await page.getByRole('heading', { level: 1, name: 'User manual', exact: true }).waitFor()
-    await page.locator('main a[href="/manual/getting-started"]').focus()
+    await page.locator('main a[href="/manual/anonymizing-files"]').focus()
     await page.keyboard.press('Enter')
-    await page.waitForURL(`${base}/manual/getting-started`)
-    await page.getByRole('heading', { level: 1, name: 'Getting started', exact: true }).waitFor()
+    await page.waitForURL(`${base}/manual/anonymizing-files`)
+    await expectChapterTitle(page, 'Anonymize files')
     for (const [index, slug] of chapters.entries()) {
       assert.equal(page.url(), `${base}/manual/${slug}`)
       const current = page.getByRole('navigation', { name: 'Manual chapters' }).locator('[aria-current="page"]')
@@ -165,47 +179,49 @@ test('public exports support accessible direct loads, responsive tables, and key
       await link.focus()
       await page.keyboard.press('Enter')
       await page.waitForURL(`${base}${next}`)
-      await page.getByRole('heading', { level: 1, name: title, exact: true }).waitFor()
+      if (index < chapters.length - 1) await expectChapterTitle(page, title)
     }
 
     await page.locator('#language-select').selectOption('es')
     await page.getByRole('heading', { level: 1, name: 'Manual de usuario', exact: true }).waitFor()
     assert.equal(await page.locator('html').getAttribute('lang'), 'es')
     await page.waitForFunction(() => document.title === 'Manual de usuario de escritorio | Anonymize')
-    await page.getByRole('link', { name: /Configuración/ }).click()
+    await page.getByRole('link', { name: /configuración/i }).click()
     await page.waitForURL(`${base}/manual/settings`)
-    await page.getByRole('heading', { level: 1, name: 'Configuración', exact: true }).waitFor()
-    await page.waitForFunction(() => document.title === 'Configuración | Manual de usuario de Anonymize Desktop')
+    await expectChapterTitle(page, 'Cambiar la configuración')
+    await page.waitForFunction(() => document.title === 'Cambiar la configuración | Manual de usuario de Anonymize Desktop')
     assert.equal(
       await page.locator('meta[name="description"]').getAttribute('content'),
-      'Busca las preferencias de la aplicación y aprende qué controlan.',
+      'Configura la carpeta de salida, el OCR, los proveedores y el historial.',
     )
     assert.equal(
       await page.locator('meta[property="og:title"]').getAttribute('content'),
-      'Configuración | Manual de usuario de Anonymize Desktop',
+      'Cambiar la configuración | Manual de usuario de Anonymize Desktop',
     )
-    assert.equal(await page.locator('#chapter-optional-local-ai').textContent(), 'IA local opcional')
+    assert.equal(await page.locator('#chapter-connect-a-provider').textContent(), 'Conecta un proveedor')
+    await page.goto(`${base}/manual/profiles`)
     assert.equal(await page.getByRole('region', { name: 'Tabla de referencia' }).count(), 1)
     await page.reload()
-    await page.getByRole('heading', { level: 1, name: 'Configuración', exact: true }).waitFor()
+    await expectChapterTitle(page, 'Crear y editar perfiles')
+    await page.goto(`${base}/manual/settings`)
     await page.locator('#language-select').selectOption('en')
-    await page.getByRole('heading', { level: 1, name: 'Settings', exact: true }).waitFor()
+    await expectChapterTitle(page, 'Change settings')
     assert.equal(await page.locator('html').getAttribute('lang'), 'en')
-    await page.waitForFunction(() => document.title === 'Settings | Anonymize Desktop User Manual')
+    await page.waitForFunction(() => document.title === 'Change settings | Anonymize Desktop User Manual')
 
     await page.locator('#language-select').selectOption('es')
     const spanishTitles = [
-      'Manual de usuario', 'Primeros pasos', 'Perfiles', 'Configuración',
-      'Anonimizar archivos', 'Resultados e historial', 'Solución de problemas',
+      'Manual de usuario', 'Procesar archivos', 'Crear y editar perfiles',
+      'Cambiar la configuración', 'Chatear con un proveedor de IA',
     ]
     for (const theme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: theme })
       for (const [index, route] of ['/manual', ...chapters.map((slug) => `/manual/${slug}`)].entries()) {
         await page.goto(`${base}${route}`)
-        await page.getByRole('heading', { level: 1, name: spanishTitles[index], exact: true }).waitFor()
+        if (index > 0) await expectChapterTitle(page, spanishTitles[index])
         await page.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
         const results = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
           .analyze()
         assert.deepEqual(results.violations.map(({ id }) => id), [], `${theme} Spanish ${route} accessibility`)
         for (const width of [320, 375, 768, 1024, 1440]) {
@@ -216,14 +232,15 @@ test('public exports support accessible direct loads, responsive tables, and key
         }
       }
     }
-    await page.locator('a[href="/manual/settings#chapter-optional-local-ai"]').click()
-    await page.waitForURL(`${base}/manual/settings#chapter-optional-local-ai`)
-    await page.getByRole('heading', { level: 2, name: 'IA local opcional' }).waitFor()
-    assert.equal(await page.locator('#chapter-optional-local-ai').textContent(), 'IA local opcional')
+    await page.goto(`${base}/manual/chat`)
+    await page.locator('a[href="/manual/settings#chapter-connect-a-provider"]').click()
+    await page.waitForURL(`${base}/manual/settings#chapter-connect-a-provider`)
+    await page.getByRole('heading', { level: 2, name: 'Conecta un proveedor' }).waitFor()
+    assert.equal(await page.locator('#chapter-connect-a-provider').textContent(), 'Conecta un proveedor')
 
     // Headings keep their English ids in Spanish at every level, so each anchor link resolves in both languages.
     const chapterTitles = {
-      en: ['Getting started', 'Profiles', 'Settings', 'Anonymizing files', 'Results and history', 'Troubleshooting'],
+      en: ['Anonymize files', 'Create and edit profiles', 'Change settings', 'Chat with an AI provider'],
       es: spanishTitles.slice(1),
     }
     const englishHeadingIds = {}
@@ -233,7 +250,7 @@ test('public exports support accessible direct loads, responsive tables, and key
       const anchorLinks = []
       for (const [index, slug] of chapters.entries()) {
         await page.goto(`${base}/manual/${slug}`)
-        await page.getByRole('heading', { level: 1, name: chapterTitles[language][index], exact: true }).waitFor()
+        await expectChapterTitle(page, chapterTitles[language][index])
         const content = page.locator('.manual-content')
         const ids = await content.locator('h1, h2, h3, h4, h5, h6').evaluateAll((headings) => headings.map(({ id }) => id))
         assert.ok(ids.every(Boolean), `${language} ${slug}: every heading needs an id`)
@@ -243,31 +260,72 @@ test('public exports support accessible direct loads, responsive tables, and key
           anchorLinks.push({ from: slug, href })
         }
       }
-      assert.ok(anchorLinks.length >= 2, `${language}: expected the troubleshooting cross-references`)
+      assert.ok(anchorLinks.length >= 2, `${language}: expected chapter cross-references`)
       for (const { from, href } of anchorLinks) {
         const url = new URL(href, `${base}/manual/${from}`)
         const target = chapters.indexOf(url.pathname.replace(/^\/manual\//, ''))
         assert.ok(target >= 0, `${language} ${from}: ${href} is not a manual chapter`)
         await page.goto(url.href)
-        await page.getByRole('heading', { level: 1, name: chapterTitles[language][target], exact: true }).waitFor()
+        await expectChapterTitle(page, chapterTitles[language][target])
         const id = decodeURIComponent(url.hash.slice(1))
         assert.equal(await page.locator(`[id="${id}"]`).count(), 1, `${language} ${from}: ${href} has no target`)
       }
     }
-    for (const [language, heading] of [['en', 'Delete old jobs automatically'], ['es', 'Eliminar trabajos antiguos automáticamente']]) {
+    for (const [language, destination] of [
+      ['en', '/manual/anonymizing-files#chapter-choose-and-process-files'],
+      ['es', '/manual/anonymizing-files#chapter-choose-and-process-files'],
+      ['en', '/manual/anonymizing-files#chapter-review-outputs-and-jobs'],
+      ['es', '/manual/anonymizing-files#chapter-review-outputs-and-jobs'],
+      ['en', '/manual'],
+      ['es', '/manual'],
+      ['en', '/manual/settings#chapter-keep-job-history-and-export-diagnostics'],
+      ['es', '/manual/settings#chapter-keep-job-history-and-export-diagnostics'],
+    ]) {
+      await page.locator('#language-select').selectOption(language)
+      await page.waitForFunction((value) => document.documentElement.lang === value, language)
+      const source = destination.includes('keep-job-history')
+        ? '/manual/results-and-history#chapter-delete-old-jobs-automatically'
+        : destination.includes('review-outputs')
+          ? '/manual/results-and-history#chapter-retry-a-job-or-tidy-history'
+          : destination === '/manual'
+            ? '/manual/troubleshooting'
+            : '/manual/getting-started'
+      await page.goto(`${base}${source}`)
+      await page.waitForURL(`${base}${destination}`)
+    }
+    for (const [language, anchor, heading] of [
+      ['en', 'chapter-optional-local-ai', 'Optional Local AI'],
+      ['es', 'chapter-optional-local-ai', 'IA local opcional'],
+      ['en', 'chapter-export-diagnostics', 'Export diagnostics'],
+      ['es', 'chapter-export-diagnostics', 'Exportar diagnósticos'],
+    ]) {
+      await page.locator('#language-select').selectOption(language)
+      await page.waitForFunction((value) => document.documentElement.lang === value, language)
+      await page.goto(`${base}/manual/settings#${anchor}`)
+      await page.locator('article > h1').waitFor()
+      const target = page.locator(`#${anchor}`)
+      assert.equal(await target.count(), 1, `${language} legacy Settings anchor ${anchor}`)
+      assert.equal((await target.innerText()).trim(), heading)
+      await page.waitForFunction((id) => {
+        const element = document.getElementById(id)
+        const { top } = element.getBoundingClientRect()
+        return top >= 0 && top < innerHeight
+      }, anchor)
+    }
+    for (const [language, heading] of [['en', 'Follow reply progress'], ['es', 'Sigue el progreso de la respuesta']]) {
       await page.locator('#language-select').selectOption(language)
       await page.waitForFunction((value) => document.documentElement.lang === value, language)
       // Leave the page first: the same URL again, hash included, would only scroll, not load.
       await page.goto(`${base}/manual`)
-      const load = await page.goto(`${base}/manual/results-and-history#chapter-delete-old-jobs-automatically`)
+      const load = await page.goto(`${base}/manual/chat#chapter-follow-reply-progress`)
       assert.ok(load, `${language}: expected a full page load, not a same-document scroll`)
-      await page.getByRole('heading', { level: 3, name: heading, exact: true }).waitFor()
-      const target = page.locator('#chapter-delete-old-jobs-automatically')
-      assert.equal(await target.textContent(), heading, `${language} h3 anchor target`)
+      await page.getByRole('heading', { level: 2, name: heading, exact: true }).waitFor()
+      const target = page.locator('#chapter-follow-reply-progress')
+      assert.equal(await target.textContent(), heading, `${language} h2 anchor target`)
       await page.waitForFunction(() => {
-        const { top } = document.getElementById('chapter-delete-old-jobs-automatically').getBoundingClientRect()
+        const { top } = document.getElementById('chapter-follow-reply-progress').getBoundingClientRect()
         return top >= 0 && top < innerHeight
-      }, undefined, { timeout: 5_000 }).catch(() => assert.fail(`${language}: the h3 anchor target is not in view after loading`))
+      }, undefined, { timeout: 5_000 })
     }
 
     const spanishContext = await browser.newContext({ locale: 'es-ES' })
@@ -277,7 +335,7 @@ test('public exports support accessible direct loads, responsive tables, and key
     assert.match(await spanishPage.locator('.hero-subtitle-secondary').innerText(), /^La IA local opcional mediante Ollama puede sugerir/)
     assert.equal(await spanishPage.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
     await spanishPage.goto(`${base}/manual/profiles`)
-    await spanishPage.getByRole('heading', { level: 1, name: 'Perfiles', exact: true }).waitFor()
+    await expectChapterTitle(spanishPage, 'Crear y editar perfiles')
     assert.equal(await spanishPage.locator('html').getAttribute('lang'), 'es')
     const missingResponse = await spanishPage.goto(`${base}/__ci_missing_route`)
     assert.equal(missingResponse.status(), 404)
@@ -295,7 +353,7 @@ test('public exports support accessible direct loads, responsive tables, and key
       // This context keeps motion on, so scan after the header's entrance fade rather than mid-fade.
       await spanishPage.waitForFunction(() => document.getAnimations().every(({ playState }) => playState !== 'running'))
       const results = await new AxeBuilder({ page: spanishPage })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
       assert.deepEqual(results.violations.map(({ id }) => id), [], `${theme} 404 accessibility`)
     }

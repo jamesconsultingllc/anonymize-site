@@ -3,12 +3,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 const chapters = [
-  'getting-started',
+  'anonymizing-files',
   'profiles',
   'settings',
-  'anonymizing-files',
-  'results-and-history',
-  'troubleshooting',
+  'chat',
 ]
 const routes = ['index', 'privacy', 'manual', ...chapters.map((slug) => `manual/${slug}`)]
 const page = (route) => readFile(new URL(`../out/${route}.html`, import.meta.url), 'utf8')
@@ -92,16 +90,13 @@ test('each exported chapter has readable content and correct adjacent navigation
   }
 })
 
-test('reference tables are keyboard-accessible and the Local AI cross-reference resolves', async () => {
-  for (const slug of ['getting-started', 'profiles', 'settings', 'troubleshooting']) {
-    const html = await page(`manual/${slug}`)
-    assert.match(html, /<div role="region" aria-label="Reference table" tabindex="0"[^>]*>[\s\S]*?<table>/)
-  }
+test('profile reference table is keyboard-accessible and chat cross-references resolve', async () => {
+  const profiles = await page('manual/profiles')
+  assert.match(profiles, /<div role="region" aria-label="Reference table" tabindex="0"[^>]*>[\s\S]*?<table>/)
+  const chat = await page('manual/chat')
   const settings = await page('manual/settings')
-  const troubleshooting = await page('manual/troubleshooting')
-  assert.match(settings, /<table>[\s\S]*?<th>Control<\/th>[\s\S]*?<\/table>/)
-  assert.match(troubleshooting, /href="\/manual\/settings#chapter-optional-local-ai"/)
-  assert.match(settings, /<h2 id="chapter-optional-local-ai">Optional Local AI<\/h2>/)
+  assert.match(chat, /href="\/manual\/settings#chapter-connect-a-provider"/)
+  assert.match(settings, /<h2 id="chapter-connect-a-provider">Connect a provider<\/h2>/)
 })
 
 test('each exported page has its own social title, description and URL for crawlers', async () => {
@@ -157,7 +152,7 @@ test('every same-site anchor link in the export has a target', async () => {
       checked++
     }
   }
-  // The skip link on every page plus the troubleshooting cross-references.
+  // The skip link on every page plus the chapter cross-references.
   assert.ok(checked >= routes.length + 2, `checked only ${checked} anchor links`)
 })
 
@@ -184,14 +179,6 @@ test('manual headings keep their English ids in Spanish, so anchor links resolve
     const exported = await page(`manual/${slug}`)
     for (const id of english) assert.ok(hasId(exported, id), `exported ${slug} is missing #${id}`)
   }
-  // An h3 section, reached directly by URL.
-  for (const language of ['en', 'es']) {
-    assert.ok(
-      headingIds(rendered[language]['results-and-history']).includes('chapter-delete-old-jobs-automatically'),
-      `${language} results-and-history#chapter-delete-old-jobs-automatically has no target`,
-    )
-  }
-
   for (const language of ['en', 'es']) {
     let checked = 0
     for (const slug of chapters) {
@@ -207,7 +194,7 @@ test('manual headings keep their English ids in Spanish, so anchor links resolve
         checked++
       }
     }
-    assert.ok(checked >= 2, `${language}: expected the troubleshooting cross-references, checked ${checked}`)
+    assert.ok(checked >= 2, `${language}: expected chapter cross-references, checked ${checked}`)
   }
 })
 
@@ -246,5 +233,41 @@ test('the logo green is one colour in every logo asset', async () => {
     const svg = await readFile(new URL(`../public/anonymize-${name}.svg`, import.meta.url), 'utf8')
     assert.match(svg, /<rect[^>]*fill="#1F8A57"/)
     assert.doesNotMatch(svg, /3DD68C/i)
+  }
+})
+
+test('Desktop task chapters document current behavior in both languages with accessible screenshots', async () => {
+  const manualChapters = ['anonymizing-files', 'profiles', 'settings', 'chat']
+  const content = {}
+  for (const language of ['en', 'es']) {
+    content[language] = {}
+    for (const slug of manualChapters) {
+      const relativePath = language === 'en' ? `${slug}.md` : `es/${slug}.md`
+      const chapter = await readFile(new URL(`../features/manual/content/${relativePath}`, import.meta.url), 'utf8')
+      content[language][slug] = chapter
+      assert.match(chapter, /^# .+/m, `${language} ${slug} needs a chapter title`)
+      assert.match(chapter, /^\d+\./m, `${language} ${slug} needs numbered steps`)
+      const images = [...chapter.matchAll(/!\[([^\]]*)\]\((\/manual\/images\/[^)]+)\)/g)]
+      assert.ok(images.length > 0, `${language} ${slug} needs built-app screenshots`)
+      for (const [, alt, src] of images) {
+        assert.ok(alt.trim(), `${language} ${slug} has an image without useful alternative text`)
+        await readFile(new URL(`../public${src}`, import.meta.url))
+      }
+    }
+  }
+
+  assert.match(content.en['anonymizing-files'], /barcode or QR code/i)
+  assert.match(content.en['anonymizing-files'], /was not saved/i)
+  assert.match(content.es['anonymizing-files'], /código de barras|código QR/i)
+  assert.match(content.en.profiles, /does not support the profile file's `scrub` setting/i)
+  assert.match(content.es.profiles, /no admite la opción `scrub`/i)
+  assert.match(content.en.settings, /GitHub Copilot[\s\S]*Claude[\s\S]*OpenAI/)
+  assert.match(content.es.settings, /GitHub Copilot[\s\S]*Claude[\s\S]*OpenAI/)
+  for (const language of ['en', 'es']) {
+    assert.match(content[language].chat, /GitHub Copilot[\s\S]*Claude[\s\S]*OpenAI/)
+    assert.match(content[language].chat, /Show matches while typing|Mostrar coincidencias mientras escribes/)
+    assert.match(content[language].chat, /Send without anonymizing|Enviar sin anonimizar/)
+    assert.match(content[language].chat, /Retry|Reintentar/)
+    assert.match(content[language].chat, /waiting for the reply|espera de la respuesta/i)
   }
 })

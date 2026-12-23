@@ -133,13 +133,16 @@
   },
   "manual": {
     "title": "Desktop User Manual | Anonymize",
-    "description": "Learn how to use the Anonymize Desktop preview.",
+    "description": "Follow the current Anonymize Desktop preview workflows for files, profiles, settings, and chat.",
     "chapterTitle": "{{chapter}} | Anonymize Desktop User Manual",
     "badge": "Anonymize Desktop",
     "heading": "User manual",
-    "introduction": "Learn how to set up a profile, run a job, and review your output in the current Desktop preview.",
+    "introduction": "Use the current Desktop preview to process supported files, manage profile values, change settings, and chat with connected providers.",
     "contents": "Table of contents",
     "home": "Manual home",
+    "movedHeading": "This chapter has moved",
+    "movedDescription": "The manual has been reorganized to cover the current Desktop workflows.",
+    "movedLink": "Open the current manual section",
     "table": "Reference table",
     "adjacentNavigation": "Adjacent chapters",
     "previous": "Previous chapter",
@@ -147,12 +150,10 @@
     "chapterNavigation": "Manual chapters",
     "chaptersHeading": "Chapters",
     "chapters": {
-      "getting-started": { "title": "Getting started", "summary": "Get oriented in Anonymize Desktop and prepare for your first run." },
-      "profiles": { "title": "Profiles", "summary": "Create and save a profile with the original details to replace." },
-      "settings": { "title": "Settings", "summary": "Find the app preferences and learn what they control." },
-      "anonymizing-files": { "title": "Anonymizing files", "summary": "Select files and run an anonymization job." },
-      "results-and-history": { "title": "Results and history", "summary": "Review output files and find past runs." },
-      "troubleshooting": { "title": "Troubleshooting", "summary": "Understand common problems and find help." }
+      "anonymizing-files": { "title": "Anonymize files", "summary": "Queue supported files, run them through a profile, and review the results." },
+      "profiles": { "title": "Create and edit profiles", "summary": "Choose which identity details the app can match and replace." },
+      "settings": { "title": "Change settings", "summary": "Set output, OCR, provider, and history preferences." },
+      "chat": { "title": "Chat with an AI provider", "summary": "Review profile matches before sending and follow each reply." }
     }
   },
   "metadata": {

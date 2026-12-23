@@ -133,13 +133,16 @@
   },
   "manual": {
     "title": "Manual de usuario de escritorio | Anonymize",
-    "description": "Aprende a usar la versión preliminar de Anonymize Desktop.",
+    "description": "Consulta los procesos actuales de la versión preliminar de Anonymize Desktop para archivos, perfiles, configuración y chat.",
     "chapterTitle": "{{chapter}} | Manual de usuario de Anonymize Desktop",
     "badge": "Anonymize Desktop",
     "heading": "Manual de usuario",
-    "introduction": "Aprende a configurar un perfil, ejecutar un trabajo y revisar los resultados en la versión preliminar actual de escritorio.",
+    "introduction": "Usa la versión preliminar actual de Desktop para procesar archivos compatibles, administrar los datos de perfil, cambiar la configuración y chatear con proveedores conectados.",
     "contents": "Índice",
     "home": "Inicio del manual",
+    "movedHeading": "Este capítulo se ha reubicado",
+    "movedDescription": "El manual se ha reorganizado para describir los procesos actuales de Desktop.",
+    "movedLink": "Abrir la sección actual del manual",
     "table": "Tabla de referencia",
     "adjacentNavigation": "Capítulos adyacentes",
     "previous": "Capítulo anterior",
@@ -147,12 +150,10 @@
     "chapterNavigation": "Capítulos del manual",
     "chaptersHeading": "Capítulos",
     "chapters": {
-      "getting-started": { "title": "Primeros pasos", "summary": "Conoce Anonymize Desktop y prepárate para tu primera ejecución." },
-      "profiles": { "title": "Perfiles", "summary": "Crea y guarda un perfil con los datos originales que se van a reemplazar." },
-      "settings": { "title": "Configuración", "summary": "Busca las preferencias de la aplicación y aprende qué controlan." },
-      "anonymizing-files": { "title": "Anonimizar archivos", "summary": "Selecciona archivos y ejecuta un trabajo de anonimización." },
-      "results-and-history": { "title": "Resultados e historial", "summary": "Revisa los archivos de salida y busca trabajos anteriores." },
-      "troubleshooting": { "title": "Solución de problemas", "summary": "Entiende los problemas habituales y busca ayuda." }
+      "anonymizing-files": { "title": "Procesar archivos", "summary": "Añade archivos compatibles, procésalos con un perfil y revisa los resultados." },
+      "profiles": { "title": "Crear y editar perfiles", "summary": "Elige qué datos de identidad puede detectar y reemplazar la aplicación." },
+      "settings": { "title": "Cambiar la configuración", "summary": "Configura la carpeta de salida, el OCR, los proveedores y el historial." },
+      "chat": { "title": "Chatear con un proveedor de IA", "summary": "Revisa las coincidencias del perfil antes de enviar y sigue el progreso de cada respuesta." }
     }
   },
   "metadata": {

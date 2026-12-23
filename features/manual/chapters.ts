@@ -1,33 +1,44 @@
 /** Ordered chapter titles and summaries for the manual, navigation, and metadata. */
 export const chapters = [
   {
-    slug: 'getting-started',
-    title: 'Getting started',
-    summary: 'Get oriented in Anonymize Desktop and prepare for your first run.',
+    slug: 'anonymizing-files',
+    title: 'Anonymize files',
+    summary: 'Queue supported files, run them through a profile, and review the results.',
   },
   {
     slug: 'profiles',
-    title: 'Profiles',
-    summary: 'Create and save a profile with the original details to replace.',
+    title: 'Create and edit profiles',
+    summary: 'Choose which identity details the app can match and replace.',
   },
   {
     slug: 'settings',
-    title: 'Settings',
-    summary: 'Find the app preferences and learn what they control.',
+    title: 'Change settings',
+    summary: 'Set output, OCR, provider, and history preferences.',
   },
   {
-    slug: 'anonymizing-files',
-    title: 'Anonymizing files',
-    summary: 'Select files and run an anonymization job.',
-  },
-  {
-    slug: 'results-and-history',
-    title: 'Results and history',
-    summary: 'Review output files and find past runs.',
-  },
-  {
-    slug: 'troubleshooting',
-    title: 'Troubleshooting',
-    summary: 'Understand common problems and find help.',
+    slug: 'chat',
+    title: 'Chat with an AI provider',
+    summary: 'Review profile matches before sending and follow each reply.',
   },
 ] as const
+
+export type LegacyManualRoute = {
+  target: string
+  hashTargets?: Readonly<Record<string, string>>
+}
+
+export const legacyManualRoutes: Readonly<Record<string, LegacyManualRoute>> = {
+  'getting-started': {
+    target: '/manual/anonymizing-files#chapter-choose-and-process-files',
+  },
+  'results-and-history': {
+    target: '/manual/anonymizing-files#chapter-review-outputs-and-jobs',
+    hashTargets: {
+      'chapter-delete-old-jobs-automatically': '/manual/settings#chapter-keep-job-history-and-export-diagnostics',
+      'chapter-retry-a-job-or-tidy-history': '/manual/anonymizing-files#chapter-review-outputs-and-jobs',
+    },
+  },
+  troubleshooting: {
+    target: '/manual',
+  },
+}

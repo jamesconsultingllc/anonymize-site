@@ -1,41 +1,85 @@
-El motor preliminar procesa **archivos PDF (`.pdf`) y archivos de texto plano
-compatibles**. La cola de la aplicación de escritorio puede ofrecer otros tipos de
-archivo, pero poder seleccionar uno no demuestra que el motor pueda procesarlo.
-Usa un PDF de prueba pequeño para el proceso siguiente. Cambiar el nombre de una
-extensión no convierte un documento.
+# Procesar archivos
 
-1. Selecciona **Workspace**.
-2. Usa **Add Files** para seleccionar uno o más documentos, usa **Add Folder** o
-   arrastra archivos o carpetas a **Drop files or folders to anonymize**.
-3. Despliega **VIEW FILES**. Comprueba las listas **QUEUED** y **EXCLUDED**. Los
-   archivos excluidos no se procesarán.
-4. Selecciona tu perfil guardado en el menú **PROFILE**. Compruébalo incluso si
-   se seleccionó uno automáticamente.
-5. Comprueba la ruta de la carpeta **OUTPUT**.
-6. Selecciona **Run** y espera a que terminen la barra de progreso y el estado del trabajo.
+Usa **Workspace** para añadir archivos, elegir un perfil, iniciar el
+procesamiento y buscar trabajos recientes. Abre esta pantalla desde la barra
+de navegación o pulsa **Ctrl+1**. La versión preliminar de Desktop procesa
+los archivos en este equipo y guarda copias; no sobrescribe los originales.
 
-La selección de archivos es acumulativa: cada selección se añade a la cola
-existente y una misma ruta no se añade dos veces. **Add Folder** y las carpetas
-arrastradas solo incluyen archivos directamente dentro de ellas, **no los archivos
-de subcarpetas**. Añade las subcarpetas por separado. Las rutas o carpetas
-arrastradas que falten o no se puedan leer pueden omitirse sin un mensaje detallado;
-compara **VIEW FILES** con lo que pretendías procesar.
+## Elige y procesa archivos
 
-Usa **Clear** para vaciar las listas de archivos en cola y excluidos si
-seleccionaste documentos incorrectos; después añade el conjunto correcto. No hay
-un control para eliminar un archivo individual de la cola. Clear no elimina los
-documentos originales ni el historial de trabajos.
+1. Abre **Workspace**.
+2. Añade uno o más archivos con **Add Files**, añade una carpeta con **Add
+   Folder** o arrastra archivos o carpetas hasta **Drop files or folders to
+   anonymize**.
+3. Despliega **VIEW FILES** y revisa **QUEUED** y **EXCLUDED**. Los archivos
+   excluidos no se procesan. Al añadir una carpeta solo se incluyen sus
+   archivos directos; añade las subcarpetas por separado.
+4. Elige un perfil en **Profile**. Comprueba que incluya los valores que quieres
+   que detecte el motor, aunque ya haya un perfil seleccionado.
+5. Comprueba la ubicación junto a **Save to**. Usa **Change** para abrir
+   **Settings** y elegir otra carpeta.
+6. Selecciona **Anonymize**. Espera a que terminen la barra de progreso y el
+   estado del trabajo.
 
-**Run** requiere un perfil seleccionado y al menos un documento compatible en cola.
-No está disponible durante el procesamiento o mientras se gestiona una selección
-de entrada. Actualmente no hay un botón para cancelar una ejecución activa en
-Workspace. Evita cerrar la aplicación durante el procesamiento.
+Los tipos de archivo admitidos aparecen en **All supported files** dentro de
+**Add Files**. El selector también ofrece filtros por tipo. Workspace solo
+pone en cola archivos admitidos; antes de procesar, revisa **QUEUED** y
+**EXCLUDED** para ver cuáles se procesarán y cuáles no.
 
-**RECENT JOBS** muestra el estado del trabajo y el recuento **FINDINGS** comunicado
-por el motor. **Completed** significa que el proceso no informó de ningún fallo,
-no que el documento sea adecuado para divulgarse. Un recuento de cero no demuestra
-que el original no contuviera información sensible. Actualmente no se muestran las
-advertencias informativas del motor.
+Si añades dos veces la misma ruta, solo se pone en cola una vez. **Clear** vacía
+las listas de archivos en cola y excluidos, pero no elimina archivos originales
+ni el historial. No hay un control para quitar un solo archivo de la cola.
+Durante el procesamiento, los archivos nuevos quedan en cola para la siguiente
+ejecución. Workspace no tiene un botón para cancelar una ejecución activa.
 
-Tras una ejecución completada, sus archivos salen de la cola. Una ejecución fallida
-conserva la selección en cola para que puedas corregir el problema y volver a ejecutar.
+![Workspace en tema claro después de que el motor rechazara un CSV sintético cuyo contenido no coincide con su tipo de archivo. El mensaje ERROR indica que no se procesó y recomienda guardarlo como UTF-8.](/manual/images/anonymize-files-format-mismatch-light.png)
+
+![Workspace en tema oscuro con el mismo rechazo del CSV sintético y la recomendación de guardarlo como UTF-8.](/manual/images/anonymize-files-format-mismatch-dark.png)
+
+## Archivos rechazados por códigos de barras o QR
+
+Si el motor no puede asociar un código de barras o QR de un PDF con un valor
+del perfil seleccionado, rechaza ese archivo. No guarda ningún resultado. La
+aplicación no puede leer el contenido del código; por eso, el error identifica
+el archivo, pero no muestra ni registra los datos del código. Así se evita
+dejar en el resultado un código sin verificar que podría contener información
+personal.
+
+Para volver a intentarlo, añade al perfil los datos usados para generar el
+código, o quítalo del PDF original; después selecciona **Retry** en **Recent
+jobs**. Retry usa la misma ruta del archivo y del perfil, así que puede usar
+el perfil actualizado. Si la aplicación no puede revisar todos los códigos de
+barras dentro de sus límites de seguridad, o no puede verificar un resultado
+preparado, también rechaza el archivo y descarta ese resultado. Simplifica o
+divide el PDF y vuelve a procesarlo.
+
+![Workspace en tema claro con un mensaje ERROR que indica que no se pudieron revisar todos los códigos de barras de un PDF sintético dentro de los límites de seguridad y que no se guardó.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
+
+![Workspace en tema oscuro con el mismo error por el límite de revisión de códigos de barras y sin resultado guardado.](/manual/images/anonymize-files-barcode-scan-limit-dark.png)
+
+## Revisa los resultados y el historial
+
+Al terminar, los archivos procesados salen de la cola. **Recent jobs** muestra
+el estado y el recuento **Findings** que comunica el motor. **Completed**
+significa que el proceso no informó de ningún fallo; no demuestra que se hayan
+detectado todos los datos sensibles ni que el resultado esté listo para
+compartir. Revisa cada archivo de salida.
+
+Normalmente, los nombres de salida incluyen `.anon` antes de la extensión, como
+`informe.anon.pdf`. **Filename anonymization** en **Settings** también puede
+reemplazar valores detectados en el nombre. Usa **Open** para abrir la salida
+de un trabajo o **Reveal** para mostrarla en el explorador de archivos. En un
+trabajo con varios archivos, estas acciones solo abren o muestran la primera
+salida registrada.
+
+Si un trabajo falla, lee el mensaje **ERROR** antes de actuar. Corrige el
+problema y selecciona **Retry**. El reintento usa las mismas rutas de entrada
+y el perfil guardado en su ruta; los archivos y el perfil deben seguir
+disponibles. Si falta el perfil, elige uno en **Workspace** y vuelve a
+seleccionar **Anonymize**. Un fallo no demuestra que no haya resultados
+parciales: revisa la carpeta de salida y todos los archivos antes de
+compartirlos.
+
+Consulta [Crear y editar perfiles](/manual/profiles) para elegir los valores
+que puede detectar el motor y [Cambiar la configuración](/manual/settings)
+para configurar la carpeta de salida y los nombres de archivo.

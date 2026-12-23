@@ -1,67 +1,87 @@
-A profile is a saved set of identities and values supplied to the processing
-engine. Enter the real details you need replaced, not the replacement names you
-would like to see. Do not assume that leaving a detail out means the engine will
-find it automatically.
+# Create and edit profiles
 
-1. Select **Profiles**.
-2. Select **+ New profile**, unless a new profile is already open.
-3. Replace **Profile name** with a meaningful, non-sensitive name, such as
-   `Sample household`. Avoid confidential details in profile names because names
-   become filenames and appear in the interface.
-4. Add the relevant entries using the sections below. Scroll down to see all
-   sections.
-5. Select **Save** near the top of the editor. Wait for
-   **Profile saved successfully** before leaving the screen.
+A profile contains the identity details you want the engine to match and
+replace. Open **Profiles** from the navigation rail or press **Ctrl+3**.
+Profiles are not a list of general scrub rules: the current editor uses the
+specific values you enter.
 
-## Enter identities
+## Create a profile
 
-| Section and control | Details you can enter |
+1. Open **Profiles** and choose **+** beside **PROFILES** to start a new
+   profile.
+2. Enter a non-sensitive name in the profile name field. Profile names appear
+   in the app and in filenames, so do not put confidential values in them.
+3. Add only the identity details you want the engine to match.
+4. Choose **Save**. Resolve any message under the profile name before relying
+   on the changes.
+
+To edit a saved profile, select it in **PROFILES**, change its entries, and
+choose **Save**. Choose **Cancel** to discard unsaved changes. A saved
+profile's path and the **Copy location** and **Show in folder** actions appear
+under its name.
+
+![Light-theme Profiles editor showing a synthetic person record with its sensitive identifier masked.](/manual/images/profiles-identifiers-masked-light.png)
+
+![Dark-theme Profiles editor showing the same synthetic person record and masked identifier.](/manual/images/profiles-identifiers-masked-dark.png)
+
+## Choose which values to replace
+
+Use the sections in **EDIT PROFILE** to enter specific values:
+
+| Section | Values and controls |
 |---|---|
-| **People** / **+ Add person** | **ID**, **FIRST**, **MIDDLE**, **LAST**, **SUFFIX**, and **SSN**. |
-| **Businesses** / **+ Add business** | **ID**, **NAME**, and **EIN**. |
-| **Cards** / **+ Add card** | **ID** and card **NUMBER**. |
-| **Accounts** / **+ Add account** | **ID**, account **NUMBER**, and optional **ROUTING** number. |
+| **People** | **+ Add person**; enter an **ID**, name parts, **SSN**, and any relevant address, phone, email, or custom property. |
+| **Businesses** | **+ Add business**; enter an **ID**, **NAME**, **EIN**, and any relevant address, phone, email, or custom property. |
+| **Cards** | **+ Add card**; enter an **ID** and card **NUMBER**. |
+| **Accounts** | **+ Add account**; enter an **ID**, account **NUMBER**, and optional **ROUTING** number. |
 
-Every nonempty identity entry needs an **ID**. Use a short, stable handle such as
-`person-1`, `business-1`, or `checking`, not a person's name, email, or account
-number. A business also needs **NAME**; cards and accounts need **NUMBER**.
-For a person, supply the name parts and other details you actually want matched.
+Each nonempty entry needs a stable, non-sensitive **ID**, such as
+`person-1` or `account-1`. A business also needs **NAME**; a card or account
+needs **NUMBER**. A person can have **FIRST**, **MIDDLE**, **LAST**, **SUFFIX**,
+and **SSN**. For a custom property, enter an **ID**, optional **LABEL**, the
+original **VALUE**, and a **TYPE** such as `string`, `alnum`, `digits`, `name`,
+`date`, or `email`.
 
-Under each person or business, you can also use:
+The engine can match only details it can derive from the supplied profile.
+Leaving a detail out does not make the app find it automatically. There is no
+control in the current editor for arbitrary find-and-replace pairs or for
+selecting entire categories to scrub.
 
-- **+ Add address**: fill **LINE 1**, **LINE 2**, **LINE 3**, **CITY**, **STATE**,
-  **ZIP**, and **COUNTRY** as needed.
-- **+ Add phone** and **+ Add email**: add each number or address separately.
-- **+ Add custom property**: enter an **ID**, optional **LABEL**, the original
-  **VALUE** to match, and a **TYPE**. The available handling hints are `string`,
-  `alnum`, `digits`, `name`, `date`, and `email`; `alnum` is the default.
+## If a profile asks to scrub automatically
 
-Use **Remove** next to the relevant row to remove an entry, then **Save**.
-Number fields accept common formatting such as spaces and hyphens; invalid
-characters can prevent saving. Check numbers carefully, including leading zeros.
+The current app does not support the profile file's `scrub` setting. If a
+profile includes it, do not use that profile to process files or send chat
+messages. With one valid `scrub` list, **Save** is unavailable when the list
+has categories, and a run stops before processing. Saving an empty list removes
+the field. If the field is invalid or repeated, the app reports the error and
+leaves the original file unchanged.
 
-Keep IDs stable if you want consistent generated replacements. Custom property
-IDs can appear unchanged in engine output, so never put sensitive information in
-them. The warning for an ID that looks like personal data is advisory, not a
-block on saving. Custom entries are position-sensitive: removing one can change
-generated replacements for entries below it.
+To use the profile, remove its `scrub` field from the profile file with a text
+editor, reopen **Profiles**, add the specific identity entries you want the
+engine to match, and save. Check the message under the profile name; do not
+assume the profile was saved if an error remains.
 
-## Save changes deliberately
+![Light-theme Profiles editor showing that a profile with an unsupported scrub setting cannot be saved and explaining how to replace it with entries.](/manual/images/profiles-scrub-unsupported-light.png)
 
-**Unsaved changes** means your edits are not yet saved. Selecting another profile
-or leaving and returning to Profiles can discard unsaved edits; save first.
+![Dark-theme Profiles editor showing the same unsupported scrub-setting message.](/manual/images/profiles-scrub-unsupported-dark.png)
 
-If **Save** is disabled, read **Cannot save:** and the validation message. Common
-causes are a missing profile name, a name that conflicts with another profile's
-filename, a partially filled entry missing its ID or required value, or an
-invalid number. A completely blank row may disappear when you save.
+![Light-theme Profiles screen with a synthetic profile omitted after an invalid or repeated scrub setting was found.](/manual/images/profiles-scrub-invalid-light.png)
 
-New profiles receive an automatically generated internal value called a *salt*,
-used for consistent replacements. There is no salt-editing control in this
-screen. If an existing profile reports that entities require a salt, create a
-new profile and enter the needed details, or ask the person who supplied the
-profile to correct it.
+![Dark-theme Profiles screen showing the same invalid or repeated scrub-setting error.](/manual/images/profiles-scrub-invalid-dark.png)
 
-Profiles are stored as readable JSON files containing the original sensitive
-details. Protect them like your source documents; do not share a profile with
-someone who should receive only the processed output.
+## Protect profile data
+
+The editor masks sensitive fields such as SSNs, EINs, card numbers, and
+account numbers. **Show** reveals a value temporarily; the app masks it again
+when you leave the editor or switch profiles. Masking changes only what is
+shown on screen.
+
+The saved profile contains the original identity values the engine needs to
+match. Treat the profile as sensitive data, protect access to its file, and do
+not share it with someone who should receive only processed output. Keep IDs
+stable if you want consistent generated replacements; custom property IDs
+should not contain sensitive data.
+
+See [Anonymize files](/manual/anonymizing-files) for using a profile in a
+Workspace job and [Chat with an AI provider](/manual/chat) for how profile
+matches are handled in chat.
