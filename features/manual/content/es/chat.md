@@ -121,8 +121,7 @@ no ha superado su límite. Antes de volver a intentarlo, Chat comprueba el
 perfil. Si enviaste el mensaje tal como estaba escrito, Retry usa el mismo
 texto. En un envío normal, reutiliza el texto si el perfil no ha cambiado; de
 lo contrario, vuelve a comprobar el mensaje original. Si conservaste una
-coincidencia tal como estaba escrita, Retry se detiene y recupera el texto
-Si conservaste una coincidencia y el perfil cambió, Retry se detiene. Solo
+coincidencia y el perfil cambió, Retry se detiene. Solo
 recupera el texto original si el cuadro de mensaje está vacío. Si supera estas
 comprobaciones, el reintento hace otra solicitud al proveedor y puede iniciar
 una conversación nueva; es posible que el intento anterior haya llegado.
