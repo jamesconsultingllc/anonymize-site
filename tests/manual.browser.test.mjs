@@ -105,6 +105,70 @@ print(full_export_policy(Path('out'), verify=True))
   try {
     browser = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : undefined)
     const base = `http://127.0.0.1:${server.address().port}`
+    for (const theme of ['light', 'dark']) {
+      for (const chapter of chapters) {
+        const imageContext = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce' })
+        const imagePage = await imageContext.newPage()
+        const requests = []
+        imagePage.on('request', (request) => {
+          if (/\/manual\/images\/.*\.png$/.test(new URL(request.url()).pathname)) requests.push(new URL(request.url()).pathname)
+        })
+        await imagePage.goto(`${base}/manual/${chapter}`)
+        await imagePage.waitForFunction((value) => document.documentElement.classList.contains(value), theme)
+        const opposite = theme === 'light' ? 'dark' : 'light'
+        const loadScreenshots = async (activeTheme) => {
+          const images = imagePage.locator(`.manual-content img[src$="-${activeTheme}.png"]`)
+          assert.ok(await images.count() > 0)
+          for (const image of await images.all()) {
+            await image.scrollIntoViewIfNeeded()
+            await imagePage.waitForFunction((src) => {
+              const image = [...document.images].find((item) => item.getAttribute('src') === src)
+              return image?.complete && image.naturalWidth > 0
+            }, await image.getAttribute('src'))
+          }
+        }
+        await loadScreenshots(theme)
+        for (const image of await imagePage.locator('.manual-content img').all()) {
+          const src = await image.getAttribute('src')
+          const png = await readFile(resolve(root, `.${src}`))
+          assert.equal(await image.getAttribute('width'), String(png.readUInt32BE(16)), `${src}: width`)
+          assert.equal(await image.getAttribute('height'), String(png.readUInt32BE(20)), `${src}: height`)
+        }
+        assert.ok(requests.some((src) => src.endsWith(`-${theme}.png`)), `${chapter}: expected ${theme} requests`)
+        assert.deepEqual(requests.filter((src) => src.endsWith(`-${opposite}.png`)), [], `${chapter}: hidden ${opposite} downloads`)
+        await imagePage.getByRole('button', { name: 'Toggle theme' }).click()
+        await imagePage.waitForFunction((value) => document.documentElement.classList.contains(value), opposite)
+        await loadScreenshots(opposite)
+        assert.ok(requests.some((src) => src.endsWith(`-${opposite}.png`)), `${chapter}: switched screenshots must load`)
+        const anchors = {
+          'anonymizing-files': ['chapter-choose-and-process-files', 'chapter-review-outputs-and-jobs'],
+          profiles: ['chapter-enter-identities', 'chapter-choose-which-values-to-replace'],
+          settings: ['chapter-output-folder', 'chapter-ocr-mode', 'chapter-connect-a-provider'],
+          chat: ['chapter-follow-reply-progress', 'chapter-read-the-reply'],
+        }
+        for (const id of anchors[chapter]) {
+          await imagePage.evaluate((hash) => { window.location.hash = hash }, id)
+          await imagePage.waitForFunction((hash) => {
+            const target = document.getElementById(hash)
+            const top = target.getBoundingClientRect().top
+            return location.hash === `#${hash}` &&
+              top >= document.querySelector('header').getBoundingClientRect().bottom && top < innerHeight
+          }, id)
+        }
+        await imageContext.close()
+      }
+    }
+    const noScriptContext = await browser.newContext({ javaScriptEnabled: false })
+    const noScriptPage = await noScriptContext.newPage()
+    await noScriptPage.goto(`${base}/manual/profiles`)
+    for (const image of await noScriptPage.locator('.manual-content img[src$="-light.png"]').all()) {
+      await image.scrollIntoViewIfNeeded()
+      await noScriptPage.waitForFunction((src) => {
+        const image = [...document.images].find((item) => item.getAttribute('src') === src)
+        return image?.complete && image.naturalWidth > 0
+      }, await image.getAttribute('src'))
+    }
+    await noScriptContext.close()
     const context = await browser.newContext({ reducedMotion: 'reduce' })
     const page = await context.newPage()
     const errors = []
@@ -206,10 +270,10 @@ print(full_export_policy(Path('out'), verify=True))
           assert.ok(await images.count() > 0, `${route} should include Desktop screenshots`)
           assert.equal(
             await images.evaluateAll((elements) =>
-              elements.every((image) => image.alt.trim() && image.complete && image.naturalWidth > 0),
+              elements.every((image) => image.alt.trim()),
             ),
             true,
-            `${route} screenshots should load and have alternative text`,
+            `${route} screenshots should have alternative text`,
           )
         }
         const results = await new AxeBuilder({ page })

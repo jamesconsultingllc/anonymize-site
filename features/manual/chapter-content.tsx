@@ -35,10 +35,12 @@ export function ChapterContent({
   slug,
   english,
   spanish,
+  imageDimensions,
 }: {
   slug: string
   english: string
   spanish: string
+  imageDimensions: Record<string, { width: number; height: number }>
 }) {
   const { t, i18n } = useTranslation()
   const index = chapters.findIndex((chapter) => chapter.slug === slug)
@@ -60,13 +62,17 @@ export function ChapterContent({
             {...manualMarkdownOptions}
             components={{
               h1: ({ id }) => <span id={id} />,
-              img: ({ node: _node, ...props }) => (
-                <img {...props} className={
-                  typeof props.src === 'string' && /-(light|dark)\.png$/.test(props.src)
-                    ? `manual-screenshot-${props.src.endsWith('-dark.png') ? 'dark' : 'light'}`
-                    : undefined
-                } />
-              ),
+              img: ({ node: _node, ...props }) => {
+                const dimensions = typeof props.src === 'string' ? imageDimensions[props.src] : undefined
+                if (!dimensions) throw new Error(`Missing manual image dimensions: ${props.src}`)
+                return (
+                  <img {...props} {...dimensions} loading="lazy" className={
+                    typeof props.src === 'string' && /-(light|dark)\.png$/.test(props.src)
+                      ? `manual-screenshot-${props.src.endsWith('-dark.png') ? 'dark' : 'light'}`
+                      : undefined
+                  } />
+                )
+              },
               table: ({ children }) => (
                 <div
                   role="region"
