@@ -60,8 +60,7 @@ model is installed or ready.
 
 **Reveal verification finding values** is **Disabled** by default. Enabling it
 saves permission for a later file run to request finding values from the
-engine. The app does not display those values. The setting does not change
-what the engine detects or replaces.
+engine. The app does not display those values.
 
 ![Light-theme Settings showing verification finding values disabled and explaining that values are not displayed.](/manual/images/settings-verification-hidden-light.png)
 

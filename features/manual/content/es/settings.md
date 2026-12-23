@@ -65,7 +65,7 @@ listo.
 **Reveal verification finding values** está **Disabled** de forma
 predeterminada. Al activarlo, se guarda el permiso para que una ejecución
 posterior solicite valores de hallazgos al motor. La aplicación no muestra esos
-valores. La opción no cambia lo que detecta o reemplaza el motor.
+valores.
 
 ![Settings en tema claro con los valores de hallazgos de verificación desactivados y una nota que indica que no se muestran.](/manual/images/settings-verification-hidden-light.png)
 
