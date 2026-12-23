@@ -45,6 +45,7 @@ jobs:
     timeout-minutes: 2
     outputs:
       build: ${{ steps.route.outputs.build }}
+      mode: ${{ steps.route.outputs.mode }}
       publish: ${{ steps.route.outputs.publish }}
       ref: ${{ steps.route.outputs.ref }}
       preview_key: ${{ steps.route.outputs.preview_key }}
@@ -90,23 +91,28 @@ jobs:
     if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    env:
+      SITE_MODE: ${{ needs.plan.outputs.mode }}
     outputs:
       artifact: ${{ steps.assets.outputs.artifact-id }}
     steps:
       - *checkout
       - *node
       - run: python3 -m unittest discover -s .github/workers -v
-      - run: npm ci
-      - run: npm run build
-      - run: npm run test:manual
+      - name: Build and test the full site
+        if: needs.plan.outputs.mode == 'full'
+        run: |
+          npm ci
+          npm run build
+          npm run test:manual
       - &wrangler
         run: npm ci --prefix .github/workers --ignore-scripts --no-audit
       - name: Apply host policy and smoke-test the final export on loopback
         env:
           CLOUDFLARE_CF_FETCH_ENABLED: "false"
         run: |
-          python3 .github/workers/assets.py prepare out "$GITHUB_SHA"
-          python3 .github/workers/dev_smoke.py out "$GITHUB_SHA"
+          python3 .github/workers/assets.py prepare out "$GITHUB_SHA" "$SITE_MODE"
+          python3 .github/workers/dev_smoke.py out "$GITHUB_SHA" "$SITE_MODE"
       - id: assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -139,6 +145,7 @@ jobs:
     env:
       WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/deployment.jsonl
       RELEASE_REF: ${{ needs.plan.outputs.ref }}
+      SITE_MODE: ${{ needs.plan.outputs.mode }}
     steps:
       # Clean sparse checkout; only trusted publishing tools, never site build code.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -149,13 +156,16 @@ jobs:
           sparse-checkout: |
             /.github/workers/
             /wrangler.json
+            /wrangler.parked.json
+            /parked/
+            /public/anonymize-horizontal-dark.svg
       - *node
       - *wrangler
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.build.outputs.artifact }}
           path: out
-      - run: python3 .github/workers/assets.py verify out "$GITHUB_SHA"
+      - run: python3 .github/workers/assets.py verify out "$GITHUB_SHA" "$SITE_MODE"
       - id: upload
         name: Upload the tested artifact to its Preview or stage a Worker version
         env:
@@ -169,7 +179,7 @@ jobs:
         if: steps.upload.outputs.published == 'true'
         run: python3 .github/workers/release.py result
       - name: Smoke-test Wrangler's immutable URL
-        if: steps.upload.outputs.published == 'true'
+        if: steps.upload.outputs.published == 'true' && needs.plan.outputs.mode == 'full'
         env:
           URL: ${{ steps.release.outputs.url }}
         run: |
@@ -185,7 +195,7 @@ jobs:
         run: python3 .github/workers/release.py promote
       - name: Confirm production serves this revision
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: python3 .github/workers/smoke.py https://anonymizedesktop.com out "$GITHUB_SHA"
+        run: python3 .github/workers/smoke.py https://anonymizedesktop.com out "$GITHUB_SHA" "$SITE_MODE"
       - name: Confirm develop serves this revision
         if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
         run: python3 .github/workers/smoke.py https://develop.anonymizedesktop.com out "$GITHUB_SHA"

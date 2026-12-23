@@ -30,10 +30,37 @@ There are two Workers: `anonymize` for production and `anonymize-dev` for
 develop and feature previews. [Wrangler](wrangler.json) serves `out/` as static
 assets; the release script explicitly targets `anonymize-dev` for develop
 version deployments and every preview upload and cleanup.
-[CI](.github/workflows/site-policy.yml) checks product claims
-and dependencies, builds the site once, then tests `/`, `/privacy`, JS, CSS and
-the 404 response against that export in a local Worker using browser navigation
+[CI](.github/workflows/site-policy.yml) checks product claims and dependencies,
+then tests the selected export in a local Worker using browser navigation
 headers for HTML pages.
+
+### Production switch
+
+[production-mode](.github/workers/production-mode) must contain exactly `parked`
+or `full`. A missing or invalid value stops the build. Only a push to `main`
+uses the setting. All other builds, including PRs targeting `main`, build the
+full Next.js site. To release, change that one line to `full` and promote the
+reviewed change through `main`. To park again, change it back to `parked`.
+
+In parked mode the build does not run Next.js. It creates a fresh `out/` with
+the [bilingual notice](parked/index.html) as both `index.html` and `404.html`,
+a path-free `robots.txt`, a root rewrite and security headers. The logo is
+embedded. The CSP permits only the hashed style and embedded images, not
+scripts. All paths have `X-Robots-Tag: noindex`. The publish job checks every
+filename and byte against the reviewed sources. Local and apex checks include
+`/manual`, `/privacy`, `/es`, a chapter and a missing script. Keep HTML
+injection disabled at the edge: the parked check rejects added scripts.
+
+The [parked configuration](wrangler.parked.json) disables production
+`workers_dev` and `preview_urls`, including access to older versions. Before
+staging on `main`, CI applies the selected URL settings with `wrangler triggers
+deploy`. Version uploads and promotions alone do not apply these settings.
+Neither configuration declares custom domains or routes. While parked, CI
+requires a version ID without a Version URL, promotes that ID after checking
+the branch tip again and verifies the apex. Switching to `full` restores
+production Version URLs and the pre-promotion URL check.
+
+### Full export
 
 The export policy permits only the manual's specific Next.js dynamic-segment
 payload directories and filenames. One wildcard CSP contains the complete
@@ -70,14 +97,14 @@ trusted publishing tools and the tested artifact.
 | Same-repository PR into `develop` or `main` | Validate the proposed merge and publish its exact `tested-site-*` artifact to the branch Preview. A PR whose head is `develop` or `main` uses an isolated `pr-<number>` Preview, never the shared dev deployment or production. |
 | Fork PR into `develop` or `main` | Validate the proposed merge and retain a downloadable artifact. No Cloudflare credentials or publish. |
 | `develop` push | Upload a version to `anonymize-dev`, smoke-test its immutable Version URL, deploy that exact version to 100%, then check `https://develop.anonymizedesktop.com`. The production Worker is untouched. |
-| `main` push | Upload a production **version**, smoke-test its immutable Version URL, then deploy that exact version to 100% and check `https://anonymizedesktop.com`. |
+| `main` push | Apply the production switch, upload the verified export, check the Version URL only in full mode, promote the exact version to 100% and check `https://anonymizedesktop.com`. |
 | Other branch push with a covering open PR | Skip claims, audit, build and publish; the PR run owns validation and its Preview. |
 | Other branch push without a covering open PR | Validate and publish the branch Preview, then smoke-test its unique Deployment URL. If a PR opens during the build, the push skips upload rather than overwriting the PR's tested merge. |
 | Merged same-repository PR into `develop` or `main` | Delete only its matching Preview. Feature-branch cleanup confirms the branch has not advanced and no other open PR uses it; promotion-PR cleanup targets only its isolated `pr-<number>` Preview. No build, upload or promotion runs for the close event. |
 
 The shared `develop` site is the production deployment of `anonymize-dev`,
 not a named Preview and not the production Worker. CI tests the immutable
-Version URL before promoting either Worker version. Neither path runs a site
+Version URL before promoting a full export. Neither path runs a site
 build with the deployment token. Immediately before each push upload and
 version promotion, CI reads the
 current branch head from GitHub. A PR upload additionally requires the PR to
@@ -124,9 +151,8 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
 ### Publishing configuration
 
 1. In the correct Cloudflare account, confirm both `anonymize` and `anonymize-dev`
-   exist. Enable `workers.dev` Version URLs on both Workers and Preview URLs on
-   `anonymize-dev`; the runner must be able to read smoke-test URLs without
-   credentials. Preview content is public by default.
+   exist. Enable `workers.dev` Version URLs and Preview URLs on `anonymize-dev`.
+   The production switch controls the production Worker's URL settings.
 2. Create separate account-owned [**Workers → Editor** tokens](https://developers.cloudflare.com/workers/authorization/):
    a production token scoped only to `anonymize` and a preview token scoped only
    to `anonymize-dev`. CI does not need Worker creation/deletion, DNS, zone
@@ -173,11 +199,25 @@ python3 .github/workers/assets.py prepare out "$(git rev-parse HEAD)"
 python3 .github/workers/smoke.py http://127.0.0.1:8787 out "$(git rev-parse HEAD)"
 ```
 
+**Local parked check:** start with no `out/` directory. The browser test needs
+the root dependencies and Playwright Chromium; the parked build does not.
+
+```bash
+npm ci --prefix .github/workers --ignore-scripts
+python3 .github/workers/assets.py prepare out "$(git rev-parse HEAD)" parked
+python3 .github/workers/assets.py verify out "$(git rev-parse HEAD)" parked
+python3 .github/workers/dev_smoke.py out "$(git rev-parse HEAD)" parked
+node --test tests/parked.browser.test.mjs
+```
+
 **Recovery:** a failed smoke test never triggers an automatic rollback. Before
 a production promotion it leaves traffic untouched. After a promotion, inspect
 `wrangler deployments list --config wrangler.json`; confirm the failing version
 is still current and the known-good version belongs to `anonymize`, then (with
 operator authorization) use `wrangler rollback <known-good-version-id> --config wrangler.json`.
+While parked, use `wrangler.parked.json` and only a known-good **parked**
+version. If none exists, fix forward. Rollback by ID needs no Version URL and
+does not restore trigger settings. Confirm the URL policy and recheck the apex.
 A timeout alone is not evidence to roll back.
 
 ## Rules

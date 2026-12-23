@@ -24,6 +24,7 @@ for path in "${premature_marketing_paths[@]}"; do
 done
 
 marketing_docs=(
+  "parked/index.html"
   "app/layout.tsx"
   "app/privacy/page.tsx"
   "messages/en.json"

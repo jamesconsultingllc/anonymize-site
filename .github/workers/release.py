@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 from uuid import UUID
 
+from assets import production_mode, site_mode
+
 PRODUCTION_WORKER = "anonymize"
 PREVIEW_WORKER = "anonymize-dev"
 DOMAIN = "james-consulting-llc.workers.dev"
@@ -234,11 +236,14 @@ def build_plan(event_name, event, repository, ref, sha, pull_requests=github_pul
 
 
 def run_wrangler(args):
+    config = "wrangler.json"
     if args[0] == "preview":
         args = [*args, "--worker-name", PREVIEW_WORKER]
         if args[1:2] != ["delete"]:
             args = [*args, "--json"]
-    subprocess.run([".github/workers/node_modules/.bin/wrangler", *args, "--config", "wrangler.json"],
+    elif "--name" not in args and production_mode() == "parked":
+        config = "wrangler.parked.json"
+    subprocess.run([".github/workers/node_modules/.bin/wrangler", *args, "--config", config],
                    check=True, env={k: v for k, v in os.environ.items() if k != "GH_TOKEN"})
 
 
@@ -387,6 +392,11 @@ def mutate(action, event, ref, sha, version, read_tip=github_tip, write=run_wran
             and open_pull_request(ref):
         print("Preview upload skipped: an open PR now owns this branch's Preview.")
         return False
+    if action == "upload" and ref == "refs/heads/main":
+        # Version uploads/deployments alone don't change workers.dev or Version URL routing.
+        write(["triggers", "deploy"])
+        if read_tip(ref) != sha:
+            raise ValueError("Cannot upload: production branch advanced during trigger update")
     write(args)
     return True
 
@@ -409,6 +419,10 @@ def release_record(ref, records, event="push", pr_number=None):
                 return url, ""
     elif not is_preview and ref in ("refs/heads/develop", "refs/heads/main"):
         version = str(UUID(record["version_id"]))
+        if site_mode(event, ref) == "parked":
+            if record.get("preview_url") or record.get("preview_alias_url"):
+                raise ValueError("Production Version URLs are still enabled while parked")
+            return "", version
         if record.get("preview_url") == f"https://{version[:8]}-{worker}.{DOMAIN}":
             return record["preview_url"], version
     raise ValueError("Wrangler did not return an immutable deployment URL for the release")
@@ -421,6 +435,8 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["plan"]:
         plan = build_plan(os.environ["GITHUB_EVENT_NAME"], event, os.environ["GITHUB_REPOSITORY"],
                           os.environ["GITHUB_REF"], os.environ["GITHUB_SHA"])
+        if plan["build"]:
+            plan["mode"] = site_mode(os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"])
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
             for key, value in plan.items():
                 print(f"{key}={str(value).lower() if isinstance(value, bool) else value}", file=file)

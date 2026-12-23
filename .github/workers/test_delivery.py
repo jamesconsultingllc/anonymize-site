@@ -7,9 +7,9 @@ import unittest
 from base64 import b64encode
 from copy import deepcopy
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
-from assets import content_security_policy, page_assets, prepare
+from assets import content_security_policy, page_assets, parked_export, prepare, site_mode
 from dev_smoke import wait_for_origin
 from release import (
     build_plan,
@@ -281,7 +281,8 @@ class EventRoutingTests(unittest.TestCase):
         script = Path(__file__).with_name("release.py")
         cases = [
             ("pull_request", self.event, "refs/pull/9/merge",
-             {"build": "true", "publish": "true", "ref": self.ref, "preview_key": "feature/login"}),
+             {"build": "true", "publish": "true", "ref": self.ref, "preview_key": "feature/login",
+              "mode": "full"}),
             ("push", {"ref": self.ref, "repository": {"full_name": REPOSITORY}}, self.ref,
              {"build": "false", "publish": "false", "ref": "", "preview_key": ""}),
         ]
@@ -576,9 +577,13 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(command[6:8], ["--worker-name", "anonymize-dev"])
 
     def test_production_command_uses_the_production_config(self):
-        with patch("release.subprocess.run") as run:
-            run_wrangler(["versions", "upload"])
-        self.assertNotIn("--worker-name", run.call_args.args[0])
+        for mode, config in [("parked", "wrangler.parked.json"), ("full", "wrangler.json")]:
+            with self.subTest(mode=mode), patch("release.subprocess.run") as run, \
+                    patch("assets.PRODUCTION_MODE") as setting:
+                setting.read_text.return_value = mode
+                for args in [["triggers", "deploy"], ["versions", "upload"]]:
+                    run_wrangler(args)
+                    self.assertEqual(run.call_args.args[0][1:], [*args, "--config", config])
 
     def test_develop_version_command_targets_only_the_dev_worker(self):
         for action in [
@@ -592,16 +597,23 @@ class RoutingTests(unittest.TestCase):
     def test_smoke_uses_immutable_deploy_not_the_branch_or_worker_alias(self):
         url = f"https://12345678-anonymize.{DOMAIN}"
         prod = {"type": "version-upload", "worker_name": "anonymize", "version_id": VERSION, "preview_url": url}
-        self.assertEqual(release_record("refs/heads/main", [prod]), (url, VERSION))
+        with patch("assets.PRODUCTION_MODE") as setting:
+            setting.read_text.return_value = "full"
+            self.assertEqual(release_record("refs/heads/main", [prod]), (url, VERSION))
+            setting.read_text.return_value = "parked"
+            with self.assertRaisesRegex(ValueError, "still enabled"):
+                release_record("refs/heads/main", [prod])
+            del prod["preview_url"]
+            self.assertEqual(release_record("refs/heads/main", [prod]), ("", VERSION))
         dev_url = f"https://12345678-anonymize-dev.{DOMAIN}"
         dev = {"type": "version-upload", "worker_name": "anonymize-dev",
                "version_id": VERSION, "preview_url": dev_url}
         self.assertEqual(release_record("refs/heads/develop", [dev]), (dev_url, VERSION))
-        for patch in [{"preview_url": f"https://develop.anonymizedesktop.com"},
-                      {"worker_name": "anonymize"},
-                      {"preview_url": "https://example.invalid"}]:
+        for change in [{"preview_url": "https://develop.anonymizedesktop.com"},
+                       {"worker_name": "anonymize"},
+                       {"preview_url": "https://example.invalid"}]:
             with self.assertRaises(ValueError):
-                release_record("refs/heads/develop", [{**dev, **patch}])
+                release_record("refs/heads/develop", [{**dev, **change}])
         with self.assertRaises(ValueError):
             release_record("refs/heads/main", [dev])
 
@@ -618,14 +630,20 @@ class RoutingTests(unittest.TestCase):
                 write.assert_not_called()
 
     def test_main_must_still_be_current_after_the_version_smoke(self):
-        read = Mock(side_effect=[SHA, "b" * 40])
+        read = Mock(side_effect=[SHA, SHA, "b" * 40])
         write = Mock()
         mutate("upload", "push", "refs/heads/main", SHA, None, read, write)
         with self.assertRaises(ValueError):
             mutate("promote", "push", "refs/heads/main", SHA, VERSION, read, write)
-        write.assert_called_once_with(["versions", "upload"])
+        self.assertEqual(write.call_args_list, [call(["triggers", "deploy"]), call(["versions", "upload"])])
         mutate("promote", "push", "refs/heads/main", SHA, VERSION, lambda _: SHA, write)
         self.assertIn(f"{VERSION}@100%", write.call_args.args[0])
+
+    def test_main_must_still_be_current_after_setting_url_policy(self):
+        write = Mock()
+        with self.assertRaisesRegex(ValueError, "advanced"):
+            mutate("upload", "push", "refs/heads/main", SHA, None, Mock(side_effect=[SHA, HEAD_SHA]), write)
+        write.assert_called_once_with(["triggers", "deploy"])
 
     def test_develop_promotes_only_a_current_verified_dev_version(self):
         read = Mock(side_effect=[SHA, "b" * 40])
@@ -699,6 +717,71 @@ class RoutingTests(unittest.TestCase):
                 with self.assertRaises((RuntimeError, ValueError)):
                     github_pull_requests("refs/heads/feature/login", "open")
                 connect.return_value.close.assert_called_once()
+
+
+class ParkedTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.out = Path(temp.name) / "out"
+
+    def test_only_main_push_can_park_and_bad_setting_never_builds(self):
+        with patch("assets.PRODUCTION_MODE", self.out):
+            with self.assertRaisesRegex(ValueError, "Missing production-mode"):
+                site_mode("push", "refs/heads/main")
+            for value in ["", "FULL", "full\nparked", "unknown", " full"]:
+                self.out.write_text(value)
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, "production-mode"):
+                    site_mode("push", "refs/heads/main")
+            for value in ["parked", "full"]:
+                self.out.write_text(value + "\n")
+                self.assertEqual(site_mode("push", "refs/heads/main"), value)
+                self.assertEqual(site_mode("push", "refs/heads/develop"), "full")
+                self.assertEqual(site_mode("push", "refs/heads/feature/test"), "full")
+                self.assertEqual(site_mode("pull_request", "refs/heads/main"), "full")
+
+    def test_parked_artifact_has_no_other_files_or_changed_bytes(self):
+        prepare(self.out, SHA, mode="parked")
+        prepare(self.out, SHA, mode="parked", verify=True)
+        self.assertEqual({p.name for p in self.out.iterdir()},
+                         {"index.html", "404.html", "_headers", "_redirects", "robots.txt"})
+        self.assertNotIn("/", (self.out / "robots.txt").read_text())
+        for name in ["extra.txt", "privacy.html", "chunk.js.map", "photo.png", ".hidden", "_next"]:
+            with self.subTest(name=name):
+                extra = self.out / name
+                extra.write_bytes(b"unwanted")
+                with self.assertRaisesRegex(ValueError, "unexpected file"):
+                    prepare(self.out, SHA, mode="parked", verify=True)
+                extra.unlink()
+        (self.out / "index.html").write_text("<script></script>")
+        with self.assertRaisesRegex(ValueError, "reviewed source"):
+            prepare(self.out, SHA, mode="parked", verify=True)
+
+    def test_parked_smoke_requires_noindex_and_refuses_content_on_full_site_routes(self):
+        prepare(self.out, SHA, mode="parked")
+        files, csp = parked_export()
+        headers = {"X-Site-Revision": SHA, "Content-Security-Policy": csp,
+                   "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex"}
+        with patch("smoke.http.client.HTTPSConnection") as connect:
+            client = connect.return_value
+            response = client.getresponse.return_value
+            response.getheader.side_effect = headers.get
+
+            def serve(method, route, headers):
+                name = route[1:] or "index.html"
+                response.status = 200 if name in files else 404
+                response.read.return_value = files.get(name, files["404.html"])
+                if route == leaked:
+                    response.read.return_value = b"full site"
+
+            client.request.side_effect = serve
+            for leaked in ["/manual", "/privacy", "/es"]:
+                with self.subTest(route=leaked), self.assertRaisesRegex(ValueError, f"content at {leaked}"):
+                    smoke("https://site.test", self.out, SHA, "parked")
+            leaked = None
+            del headers["X-Robots-Tag"]
+            with self.assertRaisesRegex(ValueError, "noindex"):
+                smoke("https://site.test", self.out, SHA, "parked")
 
 
 class ExportTests(unittest.TestCase):
