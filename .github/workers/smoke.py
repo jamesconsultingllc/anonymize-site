@@ -37,7 +37,11 @@ def smoke(origin, out, sha):
     for route, file, status in probes:
         client = connection(url.hostname, url.port, timeout=8)
         try:
-            headers = {"Accept": "text/html" if file.endswith(".html") else "*/*"}
+            headers = {
+                # Cloudflare challenges unidentified requests from hosted runners on the public domains.
+                "User-Agent": "anonymize-site-smoke/1.0",
+                "Accept": "text/html" if file.endswith(".html") else "*/*",
+            }
             if file.endswith(".html"):
                 headers["Sec-Fetch-Mode"] = "navigate"
             client.request("GET", route, headers=headers)
