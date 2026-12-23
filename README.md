@@ -52,29 +52,18 @@ and an eligible Preview; title/body-only edits skip expensive checks without
 displacing queued validation. Pushes to `develop` and `main` always validate
 their actual commits and update the dev Worker or production, respectively.
 Fork PRs, tags, manual
-dispatches, and pushes to other repositories cannot publish. The owner manages
-Gitflow and reviews changes manually because GitHub
-cannot enforce branch protection on the current private-repository plan; a
-direct push can publish.
-Checks for trusted pushes to any branch, including feature branches, and
-same-repository PRs targeting `develop` or `main` use the organization's
-self-hosted Linux runner; fork PRs use GitHub-hosted runners. Publishing and
-merged-Preview cleanup use the same self-hosted Linux runner (AB#1106): their
-job conditions admit only this repository's own pushes, PRs and `develop`
-dispatches, so no fork or other repository reaches them.
+dispatches, and pushes to other repositories cannot publish.
 
-The routing expression is not a security boundary against a PR that changes the
-workflow itself. Keep this repository private, forking disabled, and the runner
-group restricted to trusted repositories and workflows. Before allowing
-untrusted forks or making the repository public, move these jobs to hosted or
-appropriately isolated ephemeral runners. A persistent runner that executes
-same-repository PR code can be compromised and influence later build artifacts.
-Because publishing now runs on that persistent runner too, such a compromise
-could also read the Cloudflare token while a publish job runs. Keep
-`CLOUDFLARE_API_TOKEN` scoped to Workers deployment on this account only, and
-rotate it if the runner is suspected of compromise. The publish job still
-runs no site build code: it uses a clean sparse checkout of the trusted
-publishing tools and the tested artifact.
+This repository is public. Rulesets require a pull request for `develop`, `main`,
+`release/*` and `hotfix/*`, and block force pushes and deletion of `develop` and
+`main`. Every job runs on a fresh GitHub-hosted runner. Never use a self-hosted
+runner here: a fork's pull request could run its own code on it.
+
+Fork pull requests get no secrets and cannot publish. The `production`
+environment deploys only from `main`, and `preview` only from `develop`. Keep
+`CLOUDFLARE_API_TOKEN` scoped to Workers deployment on this account only. The
+publish job runs no site build code: it uses a clean sparse checkout of the
+trusted publishing tools and the tested artifact.
 
 | Event | Result when `WORKERS_DEPLOY_ENABLED=true` and checks pass |
 | --- | --- |
@@ -116,7 +105,7 @@ deployment. Feature Preview uploads never run the production promotion step.
 With this workflow version, an already-merged feature branch revision cannot
 recreate its Preview on a rerun; a newer branch revision is needed. Its cleanup
 job is serialized with its publishing job for that branch and uses the
-self-hosted Linux runner. If the branch advances or another open PR still uses it,
+GitHub-hosted runner. If the branch advances or another open PR still uses it,
 cleanup skips rather than deleting a Preview that may be in use.
 Older workflow reruns retain their original publishing code and may lack these
 guards. Do not rerun an older feature publisher during or after cleanup: it can
