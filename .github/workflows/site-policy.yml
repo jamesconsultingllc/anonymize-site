@@ -126,11 +126,13 @@ jobs:
     if: >-
       vars.WORKERS_DEPLOY_ENABLED == 'true' &&
       github.repository == 'jamesconsultingllc/anonymize-site' &&
+      github.actor != 'dependabot[bot]' &&
       needs.plan.outputs.publish == 'true' &&
       ((github.event_name == 'push' && !github.event.deleted &&
         startsWith(github.ref, 'refs/heads/')) ||
        (github.event_name == 'pull_request' && github.event.action != 'closed' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login != 'dependabot[bot]' &&
         (github.base_ref == 'develop' || github.base_ref == 'main') &&
         startsWith(github.ref, 'refs/pull/')))
     # The job condition admits only this repository's own pushes and PRs. The hosted image has
@@ -178,12 +180,26 @@ jobs:
       - id: release
         if: steps.upload.outputs.published == 'true'
         run: python3 .github/workers/release.py result
-      - name: Smoke-test Wrangler's immutable URL
+      - name: Smoke-test the public production Version URL
+        if: >-
+          steps.upload.outputs.published == 'true' && needs.plan.outputs.mode == 'full' &&
+          github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          URL: ${{ steps.release.outputs.url }}
+        run: python3 .github/workers/smoke.py "$URL" out "$GITHUB_SHA"
+      - name: Check Access and the staged dev version or feature Preview
+        if: >-
+          steps.upload.outputs.published == 'true' &&
+          (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        env: &access
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: python3 .github/workers/smoke.py --access-staged out "$GITHUB_SHA"
+      - name: Record verified immutable URL
         if: steps.upload.outputs.published == 'true' && needs.plan.outputs.mode == 'full'
         env:
           URL: ${{ steps.release.outputs.url }}
         run: |
-          python3 .github/workers/smoke.py "$URL" out "$GITHUB_SHA"
           printf 'Verified revision `%s`: <%s>\n' "$GITHUB_SHA" "$URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Promote only the verified Worker version
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
@@ -196,9 +212,10 @@ jobs:
       - name: Confirm production serves this revision
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: python3 .github/workers/smoke.py https://anonymizedesktop.com out "$GITHUB_SHA" "$SITE_MODE"
-      - name: Confirm develop serves this revision
+      - name: Confirm Access and revision on both develop hosts
         if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-        run: python3 .github/workers/smoke.py https://develop.anonymizedesktop.com out "$GITHUB_SHA"
+        env: *access
+        run: python3 .github/workers/smoke.py --access-develop out "$GITHUB_SHA"
 
   cleanup-feature-preview:
     name: Clean merged PR Preview

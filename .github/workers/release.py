@@ -412,11 +412,16 @@ def release_record(ref, records, event="push", pr_number=None):
     record = matches[0]
     expected_name = args[2] if is_preview else None
     if is_preview and record.get("preview_name") == expected_name:
-        suffix = re.escape(f"{worker}.{DOMAIN}")
-        for url in record.get("deployment_urls", []):
-            if (re.fullmatch(rf"https://[a-z0-9-]+-{suffix}", url)
-                    and url not in record.get("preview_urls", [])):
-                return url, ""
+        deployment = record.get("deployment_id")
+        if not isinstance(deployment, str) or not re.fullmatch(r"[0-9a-f]{8}|[0-9a-f]{32}|[0-9a-f-]{36}", deployment):
+            raise ValueError("Invalid Preview deployment ID")
+        if len(deployment) == 36 and str(UUID(deployment)) != deployment:
+            raise ValueError("Invalid Preview deployment ID")
+        # Workers may use the short ID in the hostname. Never accept a sibling deployment.
+        expected = {f"https://{label}-{worker}.{DOMAIN}" for label in (deployment, deployment[:8])}
+        urls = [url for url in record.get("deployment_urls", []) if url in expected]
+        if len(urls) == 1 and urls[0] not in record.get("preview_urls", []):
+            return urls[0], ""
     elif not is_preview and ref in ("refs/heads/develop", "refs/heads/main"):
         version = str(UUID(record["version_id"]))
         if site_mode(event, ref) == "parked":
@@ -426,6 +431,10 @@ def release_record(ref, records, event="push", pr_number=None):
         if record.get("preview_url") == f"https://{version[:8]}-{worker}.{DOMAIN}":
             return record["preview_url"], version
     raise ValueError("Wrangler did not return an immutable deployment URL for the release")
+
+
+def wrangler_records():
+    return [json.loads(line) for line in Path(os.environ["WRANGLER_OUTPUT_FILE_PATH"]).read_text().splitlines()]
 
 
 if __name__ == "__main__":
@@ -452,9 +461,8 @@ if __name__ == "__main__":
         print("Feature Preview deleted or already absent." if cleaned else
               "Feature Preview cleanup skipped because the branch advanced or another pull request remains open.")
     elif sys.argv[1:] == ["result"]:
-        records = [json.loads(line) for line in Path(os.environ["WRANGLER_OUTPUT_FILE_PATH"]).read_text().splitlines()]
         number = event.get("pull_request", {}).get("number")
         url, version = release_record(os.environ.get("RELEASE_REF", os.environ["GITHUB_REF"]),
-                                      records, os.environ["GITHUB_EVENT_NAME"], number)
+                                      wrangler_records(), os.environ["GITHUB_EVENT_NAME"], number)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
             print(f"url={url}\nversion={version}", file=file)
