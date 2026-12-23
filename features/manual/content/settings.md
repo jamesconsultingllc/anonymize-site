@@ -15,10 +15,11 @@ Under **OUTPUT FOLDER**, choose **Choose folder…** and select a folder you can
 write to. The default is an **Anonymize** folder in Documents. Check **Save
 to** in **Workspace** before starting a job.
 
-**FILENAME ANONYMIZATION** is on by default. When enabled, it replaces
-matched profile values in output filenames. The file extension stays the same,
-and the output name includes `.anon`. When disabled, matched values remain in
-the output name, which still includes `.anon`.
+**FILENAME ANONYMIZATION** is on by default. Anonymize adds `.anon` to each
+output name and keeps the file extension. When this setting is on, it also
+replaces matched values in the name. These can include values that local AI
+found in the file, if you use local AI. When the setting is off, matched values
+stay in the name.
 
 **Let me review details that could match other people** is off by default.
 When enabled, open **Profiles** and choose **Review matches** to decide how
@@ -29,8 +30,8 @@ corresponding profile values may remain in the output until you choose
 ## OCR and Engine
 
 Under **OCR MODE**, choose **OFF**, **AUTO**, or **ALWAYS**. **AUTO** is the
-default and requests OCR on pages with little or no embedded text. **OFF**
-skips OCR; **ALWAYS** requests it for every page and can take longer. OCR can
+default. For PDFs, it requests OCR on pages where images cover enough of the
+page, even if the page also has embedded text. **OFF** skips OCR; **ALWAYS** requests it for every page and can take longer. OCR can
 miss or misread content, and does not make standalone image files eligible for
 the Workspace queue.
 

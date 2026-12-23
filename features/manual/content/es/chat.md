@@ -136,9 +136,11 @@ texto de error del proveedor, que podría incluir el mensaje.
 
 ## Lee la respuesta
 
-Debajo de la respuesta se indica cuántos valores se restauraron. Si no se
-puede restaurar un marcador, queda tal como lo escribió el proveedor y Chat
-muestra un aviso; revisa la respuesta antes de usarla.
+Debajo de la respuesta se indica cuántos valores se restauraron. Si Chat
+encuentra un marcador que no puede restaurar, lo deja tal como lo escribió el
+proveedor y muestra un aviso. Si el modelo reescribió un marcador como palabras
+corrientes, es posible que Chat no lo detecte, así que revisa la respuesta
+antes de usarla.
 
 ![Chat en tema claro con un nombre restaurado y un aviso independiente sobre un marcador que no se pudo restaurar.](/manual/images/chat-reply-light.png)
 

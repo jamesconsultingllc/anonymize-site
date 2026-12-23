@@ -48,10 +48,12 @@ remove the code from the source PDF, then choose **Retry** in **Recent jobs**.
 Retry uses the current profile at the job's saved path only if the job recorded
 a profile version and that profile is still listed in **Profiles** and exists
 on your computer. Otherwise, supported inputs return to the queue so you can
-choose a profile. Other PDF errors can report that the app could not check
-every barcode within its safety limits or verify a barcode after processing.
-The error says the PDF was not saved; follow its advice to simplify or split
-the PDF, or check the source.
+choose a profile.
+
+If a PDF has too much for the app to check for barcodes within its safety
+limits, the error says the PDF was not saved and suggests simplifying or
+splitting it. If the check after processing fails, the app says the output was
+not saved and asks you to review the file and profile before trying again.
 
 ![Light-theme Workspace with an ERROR banner saying a PDF could not be checked for every barcode within safety limits, so it was not saved.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
 

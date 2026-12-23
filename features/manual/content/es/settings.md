@@ -17,11 +17,11 @@ que puedas escribir. De forma predeterminada se usa una carpeta **Anonymize**
 dentro de Documentos. Antes de iniciar un trabajo, comprueba **Save to** en
 **Workspace**.
 
-**FILENAME ANONYMIZATION** está activado de forma predeterminada. Cuando está
-activado, reemplaza en los nombres de salida los valores del perfil que se
-hayan detectado. La extensión del archivo no cambia y el nombre incluye
-`.anon`. Si lo desactivas, los valores detectados permanecen en el nombre de
-salida, que sigue incluyendo `.anon`.
+**FILENAME ANONYMIZATION** está activado de forma predeterminada. Anonymize
+añade `.anon` a cada nombre de salida y conserva la extensión del archivo. Con
+esta opción activada, también reemplaza en el nombre los valores detectados.
+Estos pueden incluir valores que la IA local encontró en el archivo, si la
+usas. Si desactivas la opción, los valores detectados permanecen en el nombre.
 
 **Let me review details that could match other people** está desactivado de
 forma predeterminada. Al activarlo, abre **Profiles** y selecciona **Review
@@ -33,8 +33,9 @@ Revisa el resultado antes de compartirlo.
 ## OCR y motor
 
 En **OCR MODE**, selecciona **OFF**, **AUTO** o **ALWAYS**. **AUTO** es la
-opción predeterminada y solicita OCR en páginas con poco o ningún texto
-integrado. **OFF** omite el OCR; **ALWAYS** lo solicita en todas las páginas y
+opción predeterminada. En los PDF, solicita OCR en las páginas donde las
+imágenes ocupan una parte suficiente, aunque también tengan texto integrado.
+**OFF** omite el OCR; **ALWAYS** lo solicita en todas las páginas y
 puede tardar más. El OCR puede pasar por alto o leer mal contenido, y no
 permite añadir archivos de imagen independientes a la cola de Workspace.
 

@@ -125,9 +125,10 @@ error text, which could contain the message.
 
 ## Read the reply
 
-A line below the reply reports how many values were restored. If a placeholder
-cannot be restored, it remains as the provider wrote it and Chat shows a
-notice; review the reply before using it.
+A line below the reply reports how many values were restored. If Chat finds a
+placeholder it cannot restore, it leaves it as the provider wrote it and shows
+a notice. If the model rewrote a placeholder as ordinary words, Chat may not
+notice, so review the reply before using it.
 
 ![Light-theme Chat showing a restored name and a separate notice for a placeholder that could not be restored.](/manual/images/chat-reply-light.png)
 

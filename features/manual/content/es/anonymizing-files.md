@@ -50,11 +50,13 @@ código, o quítalo del PDF original; después selecciona **Retry** en **Recent
 jobs**. Retry usa el perfil actual de la ruta guardada solo si el trabajo
 registró una versión del perfil y este sigue en **Profiles** y existe en el
 equipo. De lo contrario, los archivos admitidos vuelven a la cola para que
-elijas un perfil. Otros errores de PDF pueden indicar que la aplicación no pudo
-revisar todos los códigos de barras dentro de sus límites de seguridad o
-verificar un código después del procesamiento. El mensaje indica que no se
-guardó el PDF; sigue sus instrucciones para simplificarlo o dividirlo, o revisa
-el original.
+elijas un perfil.
+
+Si un PDF tiene demasiado contenido para buscar todos los códigos dentro de los
+límites de seguridad, el error indica que no se guardó el PDF y sugiere
+simplificarlo o dividirlo. Si falla la comprobación posterior al procesamiento,
+la aplicación indica que no se guardó el resultado y pide revisar el archivo y
+el perfil antes de volver a intentarlo.
 
 ![Workspace en tema claro con un mensaje ERROR que indica que no se pudieron revisar todos los códigos de barras de un PDF dentro de los límites de seguridad y que no se guardó.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
 
