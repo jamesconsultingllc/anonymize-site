@@ -20,6 +20,11 @@ Feature: Desktop user manual
     Given the troubleshooting chapter links to the Local AI settings
     Then its link opens the Local AI heading of the Settings chapter
 
+  Scenario: Share a page as a link preview
+    Given a crawler reads a page's exported HTML without running scripts
+    Then the homepage, privacy notes, manual index and each chapter give their own title, description and URL
+    And the 404 page does not describe itself as the homepage
+
   Scenario: Keep the page title in the reader's language
     Given a reader has chosen Spanish
     When they open a page directly or move to another page of the site

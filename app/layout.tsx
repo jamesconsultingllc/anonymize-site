@@ -6,6 +6,7 @@ import { Footer } from '@/components/footer'
 import { LanguageProvider } from '@/components/language-provider'
 import { LocalizedMetadata } from '@/components/localized-metadata'
 import { SkipLink } from '@/components/skip-link'
+import { sharedSocialMetadata } from '@/lib/social-metadata'
 import en from '@/messages/en.json'
 import './globals.css'
 
@@ -23,23 +24,10 @@ const interTight = Inter_Tight({
 })
 
 export const metadata: Metadata = {
-  description: en.metadata.home.description,
   generator: 'Next.js',
   keywords: en.metadata.keywords.split(', '),
   authors: [{ name: 'James Consulting LLC' }],
-  openGraph: {
-    title: en.metadata.home.title,
-    description: en.metadata.home.openGraphDescription,
-    url: 'https://anonymize.app',
-    siteName: 'Anonymize',
-    locale: 'en_US',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: en.metadata.home.title,
-    description: en.metadata.home.openGraphDescription,
-  },
+  ...sharedSocialMetadata,
   icons: {
     icon: {
       url: '/anonymize-favicon.svg',

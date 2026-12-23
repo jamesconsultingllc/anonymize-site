@@ -221,6 +221,11 @@ actual capabilities; the product-claims check includes manual content.
 Public pages link to the manual and privacy notes, not private repositories.
 Contributor links in this README are not part of the published site.
 
+Each page sets its own Open Graph and Twitter title, description and URL with
+`lib/social-metadata.ts`, because crawlers don't run the client-side
+translation. Next.js replaces the layout's `openGraph` and `twitter` objects
+rather than merging them, so the helper repeats the shared fields.
+
 After building, run `npx playwright install chromium` once, then
 `npm run test:manual:browser` for light/dark axe checks, direct loads, keyboard
 navigation, and 320px through 1440px layout checks against the local export.

@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ChapterContent } from '@/features/manual/chapter-content'
 import { chapters } from '@/features/manual/chapters'
+import { socialMetadata } from '@/lib/social-metadata'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -19,15 +20,17 @@ export function generateStaticParams() {
   return chapters.map(({ slug }) => ({ slug }))
 }
 
-/** Uses the chapter title and summary as route-specific metadata. */
+/** Uses the chapter title and summary as route-specific search and link-preview metadata. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const chapter = chapters.find((entry) => entry.slug === slug)
   if (!chapter) notFound()
 
+  const title = copy.title.replace('{chapter}', chapter.title)
   return {
-    title: copy.title.replace('{chapter}', chapter.title),
+    title,
     description: chapter.summary,
+    ...socialMetadata({ title, description: chapter.summary, path: `/manual/${chapter.slug}` }),
   }
 }
 
