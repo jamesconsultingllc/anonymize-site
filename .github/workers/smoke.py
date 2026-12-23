@@ -9,11 +9,28 @@ from urllib.parse import urlsplit
 
 from assets import PAGES, content_security_policy, page_assets
 
-# Bot Fight Mode adds this script to HTML on the public domains. Only the request ID and time vary.
+# Bot Fight Mode adds this script to HTML on the public domains. Only RAY (one request ID, used twice)
+# and TIME vary. If Cloudflare changes the script, this check fails: review the new one, then update it.
+INJECTED_SCRIPT = (
+    '<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document'
+    ');if(b){var d=b.createElement(\'script\');d.innerHTML="window.__CF$cv$params={r:\'RAY\',t:\'TIME\'};var l='
+    'window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origi'
+    "n).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=RAY',a=document."
+    "createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendC"
+    'hild(a);";b.getElementsByTagName(\'head\')[0].appendChild(d)}}if(document.body){var a=document.createE'
+    "lement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.sty"
+    "le.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.re"
+    "adyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{va"
+    "r e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'"
+    '!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>'
+)
 INJECTED = re.compile(
-    rb"<script>\(function\(\)\{function c\(\)\{var b=a\.contentDocument[^<]{0,600}"
-    rb"window\.__CF\$cv\$params=\{r:'[0-9a-f]{16}',t:'[A-Za-z0-9+/=]{1,40}'\};[^<]{0,300}"
-    rb"/cdn-cgi/challenge-platform/scripts/jsd/main\.js[^<]{0,1200}</script>(?=</body></html>\s*\Z)"
+    re.escape(INJECTED_SCRIPT)
+    .replace("RAY", "(?P<ray>[0-9a-f]{16})", 1)
+    .replace("RAY", "(?P=ray)", 1)
+    .replace("TIME", "[A-Za-z0-9+/]{8,24}={0,2}", 1)
+    .encode()
+    + rb"(?=</body></html>\s*\Z)"
 )
 
 

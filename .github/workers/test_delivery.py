@@ -26,7 +26,7 @@ from release import (
     run_wrangler,
     upload_args,
 )
-from smoke import smoke
+from smoke import INJECTED_SCRIPT, smoke
 
 
 SHA = "a" * 40
@@ -825,11 +825,7 @@ class ExportTests(unittest.TestCase):
                 smoke("https://site.test", self.out, SHA)
 
     def test_smoke_allows_only_cloudflares_script_and_only_on_public_domains(self):
-        script = (
-            b"<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){"
-            b"var d=b.createElement('script');d.innerHTML=\"window.__CF$cv$params={r:'a6e856ca1e9e592e',t:'MTc5ODAzOTEwOA=='};"
-            b"var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6e856ca1e9e592e';\"}}})();</script>"
-        )
+        script = INJECTED_SCRIPT.replace("RAY", "a6e856ca1e9e592e").replace("TIME", "MTc5ODAzOTEwOA==").encode()
         end = b"</body></html>"
         for html in self.out.rglob("*.html"):
             html.write_bytes(html.read_bytes().removesuffix(end) + end)
@@ -870,6 +866,11 @@ class ExportTests(unittest.TestCase):
         rejected = {
             "another script": before_end(b"<script>alert(1)</script>"),
             "a changed path": before_end(script.replace(b"/cdn-cgi/", b"//evil.test/")),
+            "a changed file": before_end(script.replace(b"main.js", b"main.js.unexpected")),
+            "added code": before_end(script.replace(b"</script>", b"console.log('unexpected');</script>")),
+            "two request IDs": before_end(script.replace(b"ray=a6e856ca1e9e592e", b"ray=" + b"0" * 16)),
+            "code in the ID": before_end(script.replace(b"a6e856ca1e9e592e", b"a6e856ca'+alert()")),
+            "code in the time": before_end(script.replace(b"MTc5ODAzOTEwOA==", b"'+alert(1)+'")),
             "a second script": before_end(script + b"<script>alert(1)</script>"),
             "the script twice": before_end(script + script),
             "the script elsewhere": lambda body: script + body,
