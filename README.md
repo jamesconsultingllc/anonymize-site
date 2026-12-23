@@ -143,15 +143,14 @@ open PRs. Manual dispatch cannot upload or promote a Worker.
    branch policy or protection rules. A feature-branch-only restriction would
    block PR publishing and cleanup: a PR build uses `refs/pull/<number>/merge`,
    a merged PR close uses its base branch ref, and manual cleanup runs on
-   `develop`. Account for these refs and GitHub's plan support
-   when configuring environment restrictions. Never put secrets in
+   `develop`. Account for these refs before adding a restriction to
+   `feature-preview`. Never put secrets in
    `NEXT_PUBLIC_*`, `public/`, or the Worker itself.
-4. Manually follow Gitflow and review changes before pushing to `develop` or
-   `main`, including workflow, Wrangler and publishing-tool changes. GitHub
-   does not enforce this policy; direct pushes
-   can publish. Restrict the `preview` environment to `develop` and
-   `production` to `main` if the GitHub plan supports it. Leave fork secrets
-   disabled and avoid a second deploy trigger in Workers Builds. This workflow
+4. Keep the two Gitflow rulesets active, so changes reach `develop` and `main`
+   only through pull requests. They require resolved threads but no approvals,
+   so review workflow, Wrangler and publishing-tool changes before merging. Keep
+   the `preview` environment limited to `develop` and `production` to `main`.
+   Leave fork secrets disabled and avoid a second deploy trigger in Workers Builds. This workflow
    publishes only tested branch pushes and trusted same-repository PR merges
    after required checks; PRs can only publish isolated Previews, never promote
    production. It does not publish from manual dispatches, tags, or forks.
