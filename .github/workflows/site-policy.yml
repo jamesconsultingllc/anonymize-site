@@ -35,18 +35,13 @@ jobs:
   plan:
     name: Select CI and Preview route
     # A branch-deletion push has nothing to build (release.py returns an empty plan), so it is
-    # skipped here instead of starting a GitHub-hosted runner that bills private-repo minutes.
+    # skipped here instead of starting a runner for no work.
     if: >-
       github.event_name != 'workflow_dispatch' &&
       (github.event_name != 'pull_request' || github.event.action != 'closed') &&
       !(github.event_name == 'push' && github.event.deleted)
-    runs-on: &trusted-runner >-
-      ${{ fromJSON(github.repository == 'jamesconsultingllc/anonymize-site' &&
-      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.base_ref == 'develop' || github.base_ref == 'main')) ||
-      (github.event_name == 'push' && !github.event.deleted &&
-      startsWith(github.ref, 'refs/heads/'))) &&
-      '["self-hosted","Linux","X64","orbstack","ubuntu-22.04"]' || '"ubuntu-24.04"') }}
+    # Public repository: every job runs on a fresh GitHub-hosted runner, never a self-hosted one.
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     outputs:
       build: ${{ steps.route.outputs.build }}
@@ -67,7 +62,7 @@ jobs:
     name: product claims
     needs: plan
     if: needs.plan.outputs.build == 'true'
-    runs-on: *trusted-runner
+    runs-on: ubuntu-24.04
     steps:
       - *checkout
       - name: Assert the site makes no claims the engine can't back
@@ -77,7 +72,7 @@ jobs:
     name: Dependency gate
     needs: plan
     if: needs.plan.outputs.build == 'true'
-    runs-on: *trusted-runner
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - *checkout
@@ -93,7 +88,7 @@ jobs:
     name: Build and test the Workers export
     needs: plan
     if: needs.plan.outputs.build == 'true'
-    runs-on: *trusted-runner
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
       artifact: ${{ steps.assets.outputs.artifact-id }}
@@ -132,9 +127,9 @@ jobs:
         github.event.pull_request.head.repo.full_name == github.repository &&
         (github.base_ref == 'develop' || github.base_ref == 'main') &&
         startsWith(github.ref, 'refs/pull/')))
-    # The job condition admits only this repository's own pushes and PRs, so it uses the
-    # organization's self-hosted Linux runner rather than a GitHub-hosted one (AB#1106).
-    runs-on: [self-hosted, Linux, X64, orbstack, ubuntu-22.04]
+    # The job condition admits only this repository's own pushes and PRs. The hosted image has
+    # the GitHub CLI that release.py calls (AB#1268).
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
       # Match cleanup's group so Preview deletion cannot race a branch publish.
@@ -211,8 +206,8 @@ jobs:
          inputs.cleanup_pr != '' &&
          inputs.cleanup_ref != '')
       )
-    # Same-repository merges and develop dispatches only, so the self-hosted Linux runner (AB#1106).
-    runs-on: [self-hosted, Linux, X64, orbstack, ubuntu-22.04]
+    # Same-repository merges and develop dispatches only.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: feature-preview
     concurrency:
