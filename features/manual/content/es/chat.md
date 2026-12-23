@@ -1,28 +1,26 @@
 # Chatear con un proveedor de IA
 
-Abre **Chat** desde la barra de navegación o pulsa **Ctrl+6**. Antes de
-enviar un mensaje, Chat reemplaza los valores del perfil que detecta por
-marcadores de posición. El texto que no figure en el perfil se envía tal como
-está escrito. El proveedor puede recibir valores originales si conservas una
-coincidencia sin reemplazar o eliges expresamente enviar un mensaje sin
-anonimizarlo.
+Abre **Chat** desde la barra de navegación o pulsa **Ctrl+6**. El texto que
+Chat deja sin cambios en un mensaje se envía tal como está escrito y puede
+llegar al proveedor.
 
 Conecta un proveedor en [Settings](/manual/settings) antes de empezar. Chat
 ofrece GitHub Copilot y Claude, además de OpenAI mediante el inicio de sesión
 de Codex CLI. La aplicación restaura en este equipo los marcadores que
-reconoce en una respuesta; no puede restaurar un marcador que el modelo haya
-reescrito como texto normal.
+reconoce en una respuesta; es posible que no reconozca un marcador que el
+modelo haya reescrito como texto normal.
 
 ## Inicia un chat
 
 1. Abre **Chat**.
 2. Elige **Provider** y **Model** en el cuadro de mensaje. La lista muestra
-   los proveedores y modelos disponibles para tus cuentas conectadas.
+   los proveedores conectados y los modelos que Anonymize ha cargado para ellos.
 3. Escribe en **Message**. **Mayús+Enter** añade una línea; **Enter** o
    **Ctrl+Enter** envía el mensaje con las coincidencias del perfil
    reemplazadas.
-4. Revisa la lista si está activada la opción **Show matches while typing**.
-   Puedes conservar una coincidencia tal como está escrita antes de enviar.
+4. Revisa los reemplazos previstos si está activada la opción **Show matches
+   while typing**. Puedes conservar una coincidencia tal como está escrita
+   antes de enviar.
 5. Selecciona **Send** y sigue el estado hasta que aparezca la respuesta.
 
 ![Chat en tema claro listo para escribir, con los controles Provider, Model, Show matches while typing y Send visibles.](/manual/images/chat-new-light.png)
@@ -32,7 +30,7 @@ reescrito como texto normal.
 ## Elige el proveedor y el modelo
 
 El menú **Provider** muestra los proveedores conectados. **Model** muestra los
-modelos disponibles del proveedor seleccionado. Chat selecciona inicialmente
+modelos que Anonymize ha cargado para el proveedor seleccionado. Chat selecciona inicialmente
 el primer modelo disponible. Si cambias de proveedor, los mensajes anteriores
 siguen visibles, pero el siguiente mensaje inicia una conversación separada
 con el nuevo proveedor.
@@ -49,24 +47,25 @@ para ver los pasos de inicio de sesión.
 ## Revisa las coincidencias mientras escribes
 
 Cuando está activada la opción **Show matches while typing**, Chat revisa el
-borrador en este equipo y muestra las coincidencias del perfil cuando dejas
-de escribir. La lista indica qué texto escribiste y qué marcador de posición
-se enviará. Esta comprobación no envía nada.
+borrador en este equipo y muestra los reemplazos previstos cuando dejas de
+escribir. La lista indica qué texto escribiste y qué marcador de posición se
+prevé usar. Esta comprobación no envía nada. Chat puede actualizar la lista
+antes del envío; revísala si te lo pide.
 
 Selecciona **Keep as written** junto a una coincidencia para conservar ese
 texto sin cambios en este mensaje. Selecciona **Replace again** para usar el
-marcador. La decisión solo se aplica a ese mensaje, no al perfil guardado.
-Los valores que no aparecen en el perfil no se reemplazan automáticamente.
-**Send** usa la lista de coincidencias actual; si todavía se está preparando,
-espera a que termine la comprobación o detenla y vuelve a intentarlo.
+marcador. La decisión solo se aplica a ese mensaje, no al perfil guardado. El
+texto sensible que quede sin cambios se envía tal como está escrito. Si Chat
+detiene el envío y te pide revisar el borrador, comprueba la lista actualizada
+antes de volver a intentarlo.
 
 ![Chat en tema claro con texto que coincide con el perfil: una coincidencia se reemplaza por un marcador y otra se conserva tal como está escrita.](/manual/images/chat-matches-light.png)
 
 ![Chat en tema oscuro con texto que coincide con el perfil: una coincidencia se reemplaza por un marcador y otra se conserva tal como está escrita.](/manual/images/chat-matches-dark.png)
 
-Si la comprobación sigue en curso, el cuadro de mensaje queda bloqueado.
-Selecciona **Stop** o pulsa **Escape** para cancelarla; el mensaje permanece
-en el cuadro y no se envía.
+Si Chat bloquea el cuadro de mensaje mientras prepara el envío, selecciona
+**Stop** o pulsa **Escape** desde el cuadro o la conversación para cancelarlo.
+El borrador permanece en el cuadro y no se envía.
 
 ![Chat en tema claro comprobando un borrador antes de enviarlo; conserva el mensaje y muestra el control Stop.](/manual/images/chat-checking-light.png)
 
@@ -76,10 +75,11 @@ en el cuadro y no se envía.
 
 Para enviar exactamente el texto escrito, abre la flecha junto a **Send** y
 selecciona **Send without anonymizing**, o pulsa **Ctrl+Mayús+Enter**. Antes,
-Chat comprueba el mensaje con el perfil. Si encuentra valores del perfil, te
-pide confirmar que llegarán al proveedor seleccionado tal como están escritos.
-Selecciona **Send as written** para continuar o **Cancel** para conservar el
-borrador.
+Chat comprueba el mensaje con el perfil. Si encuentra valores del perfil o no
+puede comprobar un texto que parece un marcador, pregunta si quieres enviar el
+mensaje tal como está escrito. Selecciona **Send as written** para continuar o
+**Cancel** para conservar el borrador. Si la comprobación falla por otro
+motivo, Chat no envía el mensaje.
 
 Esta opción solo se aplica a ese mensaje. El siguiente mensaje vuelve al
 proceso habitual de coincidencias del perfil. Como el proveedor podría haber
@@ -94,15 +94,15 @@ el proveedor recibió únicamente marcadores de posición.
 
 Mientras el proveedor prepara una respuesta, la tarjeta muestra cada etapa:
 anonimización en este equipo, envío al proveedor, espera de la respuesta y
-restauración en este equipo. Una etapa solo aparece como completada después
-de que ocurra. Chat no muestra fragmentos mientras el proveedor genera la
+restauración en este equipo. «Enviado» significa que Chat inició la solicitud
+al proveedor; no confirma que este la recibiera. Chat no muestra fragmentos mientras el proveedor genera la
 respuesta; muestra la respuesta completa cuando llega y restaura los
 marcadores que reconoce. El cuadro de mensaje permanece bloqueado hasta ese
 momento.
 
 Selecciona **Stop** para dejar de esperar. No se muestra una respuesta
-detenida o fallida. Si el proveedor ya había recibido el mensaje antes de
-detenerlo, es posible que ya lo haya recibido.
+detenida o fallida. La solicitud aún puede llegar al proveedor aunque dejes
+de esperar.
 
 ![Chat en tema claro esperando una respuesta de GitHub Copilot: las etapas completadas tienen una marca, Waiting for the reply está en curso y Restore on this computer aún no ha empezado.](/manual/images/chat-waiting-light.png)
 
@@ -110,12 +110,14 @@ detenerlo, es posible que ya lo haya recibido.
 
 ## Reintenta una respuesta detenida o fallida
 
-Cuando una respuesta se detiene o falla, selecciona **Retry** para volver a
-intentarlo. Retry usa el mismo mensaje y el mismo proveedor y modelo del
-intento anterior. Si el perfil no ha cambiado, Retry vuelve a enviar el mismo
-texto anonimizado. Si el perfil cambió, Chat vuelve a anonimizar el mensaje
-original con el perfil actualizado antes de enviarlo. Cada reintento es otra
-solicitud al proveedor; es posible que haya recibido el intento anterior.
+**Retry** está disponible para el mensaje más reciente mientras su proveedor
+y modelo sigan disponibles. Antes de volver a intentarlo, Chat comprueba el
+perfil. Si no ha cambiado, o si enviaste el mensaje tal como estaba escrito,
+Retry usa el mismo texto. Si el perfil cambió, Chat vuelve a comprobar el
+mensaje original con el perfil actualizado. Si habías conservado una
+coincidencia sin reemplazar, Chat detiene el reintento y devuelve el mensaje
+para que lo revises. Cada reintento inicia otra solicitud al proveedor; es
+posible que el intento anterior haya llegado.
 
 Los intentos anteriores permanecen debajo del mensaje. La tarjeta de error
 muestra un resumen limitado y ofrece **Retry**; no muestra ni conserva todo el

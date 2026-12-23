@@ -20,7 +20,8 @@ dentro de Documentos. Antes de iniciar un trabajo, comprueba **Save to** en
 **FILENAME ANONYMIZATION** está activado de forma predeterminada. Cuando está
 activado, reemplaza en los nombres de salida los valores del perfil que se
 hayan detectado. La extensión del archivo no cambia y el nombre incluye
-`.anon`. Desactívalo para conservar el nombre original sin esos reemplazos.
+`.anon`. Si lo desactivas, los valores detectados permanecen en el nombre de
+salida, que sigue incluyendo `.anon`.
 
 **Let me review details that could match other people** está desactivado de
 forma predeterminada. Al activarlo, abre **Profiles** y selecciona **Review
@@ -72,18 +73,18 @@ valores. La opción no cambia lo que detecta o reemplaza el motor.
 
 ## Conecta un proveedor
 
-En **AI providers**, conecta un proveedor antes de abrir **Chat**. Cada
-proveedor recibe únicamente los mensajes que le envías. Los valores del perfil
-detectados en un mensaje se reemplazan antes de enviarlo, salvo que conserves
-una coincidencia tal como está escrita o elijas expresamente enviar el mensaje
-sin anonimizarlo. Consulta [Chatear con un proveedor de
-IA](/manual/chat) para conocer esas opciones.
+En **AI providers**, conecta un proveedor antes de abrir **Chat**. Anonymize
+envía tu mensaje al proveedor junto con las instrucciones de la aplicación y
+la información del modelo. Las solicitudes posteriores del chat también
+pueden incluir mensajes anteriores. Conectar un proveedor genera además
+solicitudes para iniciar sesión y consultar modelos. Consulta [Chatear con un
+proveedor de IA](/manual/chat) para saber qué ocurre con tus mensajes.
 
 ### GitHub Copilot
 
-1. Selecciona **Sign in to GitHub Copilot**. Settings muestra un código de
-   inicio de sesión temporal y abre la página de acceso por dispositivo de
-   GitHub.
+1. Selecciona **Sign in to GitHub Copilot**. Settings muestra un código
+   temporal para introducir en GitHub e intenta abrir su página de inicio de
+   sesión.
 2. Introduce o pega el código en GitHub y aprueba la solicitud. Si la página
    no se abrió, selecciona **Open github.com/login/device**.
 3. Cuando la tarjeta muestre **Signed in**, comprueba **Models shown in chat**.
@@ -121,15 +122,14 @@ key** para desconectar Claude de Anonymize.
 
 ### OpenAI
 
-El inicio de sesión en OpenAI usa el Codex CLI oficial con cuentas personales
+El inicio de sesión en OpenAI usa Codex CLI con cuentas personales
 de ChatGPT compatibles. No admite espacios de trabajo administrados ni planes
 desconocidos. Se requiere Codex CLI **0.174.0**; se rechazan otras versiones.
 
 Para conectar, abre **Settings**, desplázate hasta **AI providers** y
 selecciona **Sign in with ChatGPT**. Si se solicita, completa el inicio de
-sesión en el navegador. Si Codex no está disponible o no se puede verificar
-la cuenta, la tarjeta explica el motivo y se detiene sin omitir las
-comprobaciones.
+sesión en el navegador. Si falla la conexión o la comprobación de la cuenta,
+la tarjeta muestra un error y se detiene el inicio de sesión.
 
 Después de conectar un proveedor, consulta [cómo iniciar un chat](/manual/chat#chapter-start-a-chat)
 para elegir un modelo e iniciar una conversación.
@@ -139,8 +139,9 @@ para elegir un modelo e iniciar una conversación.
 En **JOB HISTORY**, **Delete jobs automatically after** puede configurarse
 como **Never**, **7 days**, **30 days**, **90 days** o **Custom**. Para
 **Custom**, introduce un número entero de días entre 1 y 3650 y selecciona
-**Save**. La eliminación automática quita registros antiguos de trabajos,
-no los archivos originales o procesados ni los perfiles.
+**Save**. La limpieza automática elimina registros antiguos y las versiones
+cifradas de perfiles guardadas que ya no use ningún trabajo. Conserva los
+archivos originales, los procesados y tus archivos de perfil actuales.
 
 ### Exportar diagnósticos
 

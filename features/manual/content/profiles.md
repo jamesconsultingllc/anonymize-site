@@ -35,17 +35,17 @@ Use the sections in **EDIT PROFILE** to enter specific values:
 | **Cards** | **+ Add card**; enter an **ID** and card **NUMBER**. |
 | **Accounts** | **+ Add account**; enter an **ID**, account **NUMBER**, and optional **ROUTING** number. |
 
-Each nonempty entry needs a stable, non-sensitive **ID**, such as
-`person-1` or `account-1`. A business also needs **NAME**; a card or account
+Each nonempty entry needs an **ID**, such as `person-1` or `account-1`. Choose
+a non-sensitive ID and keep it stable when editing the profile. A business
+also needs **NAME**; a card or account
 needs **NUMBER**. A person can have **FIRST**, **MIDDLE**, **LAST**, **SUFFIX**,
 and **SSN**. For a custom property, enter an **ID**, optional **LABEL**, the
 original **VALUE**, and a **TYPE** such as `string`, `alnum`, `digits`, `name`,
 `date`, or `email`.
 
-The engine can match only details it can derive from the supplied profile.
-Leaving a detail out does not make the app find it automatically. There is no
-control in the current editor for arbitrary find-and-replace pairs or for
-selecting entire categories to scrub.
+Add the values you want the engine to match; do not rely on the app to find
+every sensitive detail for you. The current editor has no control for
+arbitrary find-and-replace pairs or selecting entire categories to scrub.
 
 ## If a profile asks to scrub automatically
 
@@ -79,8 +79,7 @@ shown on screen.
 The saved profile contains the original identity values the engine needs to
 match. Treat the profile as sensitive data, protect access to its file, and do
 not share it with someone who should receive only processed output. Keep IDs
-stable if you want consistent generated replacements; custom property IDs
-should not contain sensitive data.
+stable when editing; custom property IDs should not contain sensitive data.
 
 See [Anonymize files](/manual/anonymizing-files) for using a profile in a
 Workspace job and [Chat with an AI provider](/manual/chat) for how profile

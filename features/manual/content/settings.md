@@ -17,8 +17,8 @@ to** in **Workspace** before starting a job.
 
 **FILENAME ANONYMIZATION** is on by default. When enabled, it replaces
 matched profile values in output filenames. The file extension stays the same,
-and the output name includes `.anon`. Turn it off to keep the source name
-without those replacements.
+and the output name includes `.anon`. When disabled, matched values remain in
+the output name, which still includes `.anon`.
 
 **Let me review details that could match other people** is off by default.
 When enabled, open **Profiles** and choose **Review matches** to decide how
@@ -69,16 +69,16 @@ what the engine detects or replaces.
 
 ## Connect a provider
 
-Under **AI providers**, connect a provider before opening **Chat**. A provider
-receives only the messages you send to it. The profile values matched in a
-message are replaced before sending unless you keep a match as written or
-explicitly choose to send that message as written. See [Chat with an AI
-provider](/manual/chat) for those choices.
+Under **AI providers**, connect a provider before opening **Chat**. Anonymize
+sends your message to the provider along with app instructions and model
+information. Later requests in the chat can also include earlier messages.
+Connecting a provider also makes sign-in and model-list requests. See [Chat
+with an AI provider](/manual/chat) to learn what happens to your message.
 
 ### GitHub Copilot
 
-1. Choose **Sign in to GitHub Copilot**. Settings shows a temporary device
-   code and opens GitHub's device sign-in page.
+1. Choose **Sign in to GitHub Copilot**. Settings shows a temporary code to
+   enter on GitHub and tries to open its device sign-in page.
 2. Enter or paste the code on GitHub and approve the request. If the page did
    not open, choose **Open github.com/login/device**.
 3. When Settings shows **Signed in**, check **Models shown in chat**.
@@ -115,15 +115,14 @@ Anonymize.
 
 ### OpenAI
 
-OpenAI sign-in uses the official Codex CLI for
+OpenAI sign-in uses Codex CLI for
 supported personal ChatGPT accounts. Managed workspaces and unknown plans are
 not supported. Codex CLI version **0.174.0** is required; other versions are
 refused.
 
 To connect, open **Settings**, scroll to **AI providers**, and choose **Sign
-in with ChatGPT**. Complete the browser sign-in if prompted. If Codex is not
-available or the account cannot be verified, the card explains why and
-stops rather than weakening the checks.
+in with ChatGPT**. Complete the browser sign-in if prompted. If the connection
+or account check fails, the card shows an error and sign-in stops.
 
 After connecting a provider, see [how to start a chat](/manual/chat#chapter-start-a-chat)
 to choose a model and start a conversation.
@@ -133,8 +132,9 @@ to choose a model and start a conversation.
 Under **JOB HISTORY**, **Delete jobs automatically after** can be set to
 **Never**, **7 days**, **30 days**, **90 days**, or **Custom**. For **Custom**,
 enter a whole number of days from 1 to 3650 and choose **Save**. Automatic
-deletion removes old job records, not source files, processed files, or
-profiles.
+cleanup removes old job records and encrypted saved profile versions that no
+remaining job uses. It leaves source files, processed files, and your current
+profile files in place.
 
 ### Export diagnostics
 

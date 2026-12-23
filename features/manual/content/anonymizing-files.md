@@ -28,8 +28,9 @@ processed.
 Adding the same path twice queues it once. **Clear** empties the queued and
 excluded lists, but does not delete source files or job history. There is no
 individual remove control for a queued file; use **Clear** and add back the
-files you want. During processing, files dropped onto Workspace stay queued
-for the next run. The picker buttons are unavailable during a run, and there
+files you want. During processing, new supported files dropped onto Workspace
+stay queued for the next run. Dropping a path already in the queue does not
+add another entry. The picker buttons are unavailable during a run, and there
 is no cancel button for an active run.
 
 ![Light-theme Workspace after the engine rejected a CSV whose contents do not match its file type. The ERROR banner says the file was not anonymized and gives the UTF-8 recovery step.](/manual/images/anonymize-files-format-mismatch-light.png)
@@ -38,20 +39,18 @@ is no cancel button for an active run.
 
 ## Files refused for barcodes or QR codes
 
-If the engine cannot match a barcode or QR code in a PDF to a value in the
-selected profile, it refuses that file. No output is saved for it. The app
-cannot read the code's contents, so the error identifies the file without
-showing or logging the code data. This prevents an unmatched code that may
-contain personal information from being left in an output.
+When the engine reports an unmatched barcode or QR code in a PDF, the app
+refuses that file. Its error may include the filename, but never shows the
+code's contents.
 
 To try again, add the information used to create the code to the profile, or
 remove the code from the source PDF, then choose **Retry** in **Recent jobs**.
-Retry uses the current profile at the saved path if the job kept a profile
-version and the profile still exists. Otherwise, the files return to the queue
-and you must choose a profile before running again. If the app cannot check
-every barcode within its safety limits, or cannot verify a staged output, it
-also refuses the file and discards that output. Simplify or split the PDF, then
-run it again.
+Retry uses the job's profile when it is available. If it cannot use that
+profile, supported files return to the queue and you can choose a profile
+before running again. Other PDF errors can report that the app could not check
+every barcode within its safety limits or verify a barcode after processing.
+The error says the PDF was not saved; follow its advice to simplify or split
+the PDF, or check the source.
 
 ![Light-theme Workspace with an ERROR banner saying a PDF could not be checked for every barcode within safety limits, so it was not saved.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
 
@@ -59,7 +58,9 @@ run it again.
 
 ## Review outputs and jobs
 
-After a successful run, its input files leave the queue. **Recent jobs** lists run status and the
+When a run started from the Workspace queue completes successfully, its input
+files leave the queue. A direct **Retry** leaves the pending queue unchanged.
+**Recent jobs** lists run status and the
 engine-reported **Findings** count. **Completed** means the pipeline reported
 no failure; it does not show that every sensitive value was found or that the
 output is ready to share. Review every actual output yourself.

@@ -1,25 +1,22 @@
 # Chat with an AI provider
 
-Open **Chat** from the navigation rail or press **Ctrl+6**. Chat replaces
-values it matches from your profile before sending a message to a connected
-provider. Text that is not in the profile is sent as written. The provider can
-receive original values if you keep a match as written or explicitly send a
-message without anonymizing it.
+Open **Chat** from the navigation rail or press **Ctrl+6**. Text Chat leaves
+unchanged in a message is sent as written and can reach the provider.
 
 Connect a provider in [Settings](/manual/settings) before starting. Chat offers
 GitHub Copilot and Claude, as well as OpenAI through Codex CLI sign-in. The app
-restores recognized placeholders in a reply on this computer; it cannot restore
-a placeholder the model rewrites as ordinary text.
+restores recognized placeholders in a reply on this computer; it may not
+recognize a placeholder the model rewrites as ordinary text.
 
 ## Start a chat
 
 1. Open **Chat**.
 2. Choose a **Provider** and **Model** in the composer. The list contains
-   providers and models currently available to your connected accounts.
+   connected providers and the models Anonymize has loaded for them.
 3. Type in **Message**. **Shift+Enter** adds a line; **Enter** or
    **Ctrl+Enter** sends the message with profile matches replaced.
-4. Review the match list if **Show matches while typing** is enabled. You can
-   keep a specific match as written before sending.
+4. Review the planned replacements if **Show matches while typing** is
+   enabled. You can keep a specific match as written before sending.
 5. Choose **Send** and follow the progress card until the reply appears.
 
 ![Light-theme Chat ready for a new message, with Provider, Model, Show matches while typing, and Send controls visible.](/manual/images/chat-new-light.png)
@@ -29,7 +26,7 @@ a placeholder the model rewrites as ordinary text.
 ## Choose a provider and model
 
 The **Provider** menu lists connected providers. **Model** lists the models
-available from the selected provider. Chat initially selects the first
+Anonymize has loaded for the selected provider. Chat initially selects the first
 available model. When you change providers, earlier messages remain visible,
 but the next message starts a separate conversation with the new provider.
 
@@ -44,23 +41,23 @@ steps, see [Connect a provider](/manual/settings#chapter-connect-a-provider).
 ## See what will be replaced
 
 When **Show matches while typing** is on, Chat checks the draft on this
-computer and lists profile matches after you pause. The list shows what you
-typed and the placeholder that will be sent. This check sends nothing.
+computer and lists planned replacements after you pause. The list shows what
+you typed and the placeholder planned for it. This check sends nothing. Chat
+may update the list before sending; review it if asked.
 
 Choose **Keep as written** beside a match to leave that text unchanged in
 this message. Choose **Replace again** to use the placeholder instead. A
-choice applies only to that message, not to your saved profile. Values not
-listed by the profile are not replaced automatically. **Send** uses the
-current match list; if it is still being prepared, wait for the check or stop
-it and try again.
+choice applies only to that message, not to your saved profile. Any sensitive
+text left unchanged is sent as written. If Chat stops the send and asks you to
+review the draft, check the updated list before trying again.
 
 ![Light-theme Chat showing text matched to a profile, one match replaced with a placeholder and another kept as written.](/manual/images/chat-matches-light.png)
 
 ![Dark-theme Chat showing text matched to a profile, one match replaced with a placeholder and another kept as written.](/manual/images/chat-matches-dark.png)
 
-If a check is still running, the message box is locked. Choose **Stop** or
-press **Escape** to cancel the check; the message stays in the box and is not
-sent.
+If Chat locks the message box while preparing a send, choose **Stop** or press
+**Escape** from the message box or conversation to cancel. Your draft stays
+in the box and is not sent.
 
 ![Light-theme Chat checking a draft before sending, with the message retained and Stop available.](/manual/images/chat-checking-light.png)
 
@@ -70,9 +67,10 @@ sent.
 
 To send exactly what you typed, open the arrow beside **Send** and choose
 **Send without anonymizing**, or press **Ctrl+Shift+Enter**. Chat checks the
-message against your profile first. If it finds profile values, it asks you to
-confirm that they will reach the selected provider as written. Choose
-**Send as written** to continue or **Cancel** to keep the draft.
+message against your profile. If it finds profile values, or can't check text
+that looks like a placeholder, it asks whether to send the message as written.
+Choose **Send as written** to continue or **Cancel** to keep the draft. If the
+check fails for another reason, Chat does not send the message.
 
 This choice applies only to that message. The next message uses the normal
 profile matching flow. Because the provider may have received original
@@ -87,14 +85,14 @@ placeholders.
 
 While a provider is preparing a reply, the card shows each stage: anonymized
 on this computer, sent to the provider, waiting for the reply, and restore on
-this computer. A step is marked complete only after it happens. Chat does not
+this computer. “Sent” means Chat started the provider request; it does not
+confirm the provider received the message. Chat does not
 show part of the reply while the provider is still generating it; the full
 reply is shown after it arrives and recognized placeholders are restored. The
 composer remains locked until then.
 
 Choose **Stop** to stop waiting. A stopped or failed reply is not displayed.
-If the provider received the message before you stopped it, it may already
-have received that message.
+The request may still reach the provider after you stop waiting.
 
 ![Light-theme Chat waiting for a GitHub Copilot reply: completed steps are checked, Waiting for the reply is in progress, and Restore on this computer has not started.](/manual/images/chat-waiting-light.png)
 
@@ -102,12 +100,13 @@ have received that message.
 
 ## Retry a stopped or failed reply
 
-When a reply stops or fails, choose **Retry** to try again. Retry uses the
-same message and provider/model as the prior attempt. If the profile has not
-changed, Retry sends the same anonymized text again. If the profile changed,
-Chat anonymizes the original message again with the updated profile before
-sending. A retry is another provider request; an earlier attempt may already
-have been received.
+**Retry** is available for the latest message while its provider and model
+remain available. It checks the profile before trying again. If the profile
+has not changed, or you sent the message as written, Retry uses the same text.
+If the profile changed, Chat checks the original message again with the
+updated profile. If you had kept a match as written, Chat stops the retry and
+returns the message for review. Each retry starts another provider request;
+an earlier attempt may have reached the provider.
 
 Previous attempts remain under the message. The failure card shows a limited
 error summary and offers **Retry**; it does not show or keep the full provider

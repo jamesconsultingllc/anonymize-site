@@ -30,8 +30,9 @@ Si añades dos veces la misma ruta, solo se pone en cola una vez. **Clear** vac�
 las listas de archivos en cola y excluidos, pero no elimina archivos originales
 ni el historial. No hay un control para quitar un solo archivo de la cola;
 usa **Clear** y vuelve a añadir los que quieras. Durante el procesamiento,
-los archivos que arrastres a Workspace quedan en cola para la siguiente
-ejecución. Los botones para elegir archivos o carpetas no están disponibles
+los archivos admitidos que arrastres a Workspace quedan en cola para la
+siguiente ejecución. Arrastrar una ruta que ya está en cola no añade otra
+entrada. Los botones para elegir archivos o carpetas no están disponibles
 durante una ejecución y no hay un botón para cancelarla.
 
 ![Workspace en tema claro después de que el motor rechazara un CSV cuyo contenido no coincide con su tipo de archivo. El mensaje ERROR indica que no se procesó y recomienda guardarlo como UTF-8.](/manual/images/anonymize-files-format-mismatch-light.png)
@@ -40,22 +41,19 @@ durante una ejecución y no hay un botón para cancelarla.
 
 ## Archivos rechazados por códigos de barras o QR
 
-Si el motor no puede asociar un código de barras o QR de un PDF con un valor
-del perfil seleccionado, rechaza ese archivo. No guarda ningún resultado. La
-aplicación no puede leer el contenido del código; por eso, el error identifica
-el archivo, pero no muestra ni registra los datos del código. Así se evita
-dejar en el resultado un código sin verificar que podría contener información
-personal.
+Cuando el motor informa de un código de barras o QR de un PDF sin coincidencia,
+la aplicación rechaza ese archivo. El mensaje de error puede incluir el nombre
+del archivo, pero nunca muestra el contenido del código.
 
 Para volver a intentarlo, añade al perfil los datos usados para generar el
 código, o quítalo del PDF original; después selecciona **Retry** en **Recent
-jobs**. Retry usa el perfil actual en la ruta guardada si el trabajo conservó
-una versión del perfil y este sigue existiendo. De lo contrario, los archivos
-vuelven a la cola y debes elegir un perfil antes de procesarlos de nuevo. Si la
-aplicación no puede revisar todos los códigos de barras dentro de sus límites
-de seguridad, o no puede verificar un resultado preparado, también rechaza el
-archivo y descarta ese resultado. Simplifica o divide el PDF y vuelve a
-procesarlo.
+jobs**. Retry usa el perfil del trabajo si está disponible. Si no puede usarlo,
+los archivos admitidos vuelven a la cola y puedes elegir otro perfil antes de
+procesarlos. Otros errores de PDF pueden indicar que la aplicación no pudo
+revisar todos los códigos de barras dentro de sus límites de seguridad o
+verificar un código después del procesamiento. El mensaje indica que no se
+guardó el PDF; sigue sus instrucciones para simplificarlo o dividirlo, o revisa
+el original.
 
 ![Workspace en tema claro con un mensaje ERROR que indica que no se pudieron revisar todos los códigos de barras de un PDF dentro de los límites de seguridad y que no se guardó.](/manual/images/anonymize-files-barcode-scan-limit-light.png)
 
@@ -63,8 +61,10 @@ procesarlo.
 
 ## Revisa los resultados y el historial
 
-Tras una ejecución satisfactoria, sus archivos de entrada salen de la cola. **Recent jobs** muestra
-el estado y el recuento **Findings** que comunica el motor. **Completed**
+Cuando termina correctamente una ejecución iniciada desde la cola de Workspace,
+sus archivos de entrada salen de ella. Un **Retry** directo no cambia la cola
+pendiente. **Recent jobs** muestra el estado y el recuento **Findings** que
+comunica el motor. **Completed**
 significa que el proceso no informó de ningún fallo; no demuestra que se hayan
 detectado todos los datos sensibles ni que el resultado esté listo para
 compartir. Revisa cada archivo de salida.

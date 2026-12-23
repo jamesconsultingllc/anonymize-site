@@ -34,16 +34,17 @@ Usa las secciones de **EDIT PROFILE** para introducir valores específicos:
 | **Cards** | **+ Add card**; introduce un **ID** y el **NUMBER** de la tarjeta. |
 | **Accounts** | **+ Add account**; introduce un **ID**, el **NUMBER** de la cuenta y, de forma opcional, el número **ROUTING**. |
 
-Cada entrada no vacía necesita un **ID** estable y no sensible, como
-`person-1` o `account-1`. Una empresa también necesita **NAME**; una tarjeta o
-cuenta necesita **NUMBER**. Para una persona puedes añadir **FIRST**,
+Cada entrada no vacía necesita un **ID**, como `person-1` o `account-1`.
+Elige un ID que no contenga datos sensibles y mantenlo estable al editar el
+perfil. Una empresa también necesita **NAME**; una tarjeta o cuenta necesita
+**NUMBER**. Para una persona puedes añadir **FIRST**,
 **MIDDLE**, **LAST**, **SUFFIX** y **SSN**. Para una propiedad personalizada,
 introduce un **ID**, una **LABEL** opcional, el **VALUE** original y un
 **TYPE**, como `string`, `alnum`, `digits`, `name`, `date` o `email`.
 
-El motor solo puede detectar datos que pueda derivar del perfil proporcionado.
-Si omites un dato, la aplicación no lo encuentra automáticamente. El editor
-actual no permite definir pares arbitrarios de búsqueda y reemplazo ni elegir
+Añade los valores que quieras que detecte el motor; no confíes en que la
+aplicación encuentre todos los datos sensibles por su cuenta. El editor actual
+no permite definir pares arbitrarios de búsqueda y reemplazo ni elegir
 categorías completas para eliminarlas.
 
 ## Si un perfil pide eliminar categorías automáticamente
@@ -78,9 +79,8 @@ lo que se muestra en pantalla.
 El perfil guardado contiene los valores de identidad originales que el motor
 necesita para detectarlos. Trata el perfil como información sensible, protege
 el acceso a su archivo y no lo compartas con quien solo deba recibir el
-resultado procesado. Mantén los ID estables si quieres reemplazos generados
-coherentes; no incluyas datos sensibles en los ID de propiedades
-personalizadas.
+resultado procesado. Mantén los ID estables al editar; no incluyas datos
+sensibles en los ID de propiedades personalizadas.
 
 Consulta [Procesar archivos](/manual/anonymizing-files) para usar un perfil
 en Workspace y [Chatear con un proveedor de IA](/manual/chat) para saber cómo
