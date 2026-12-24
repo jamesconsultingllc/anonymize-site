@@ -95,7 +95,7 @@
     }
   },
   "footer": {
-    "description": "Anonymize reescribe la información personal detectada en archivos PDF y archivos de texto plano compatibles, y se ejecuta en tu equipo. El motor es una versión preliminar de desarrollo con licencia Apache-2.0.",
+    "description": "Anonymize reescribe la información personal detectada en archivos PDF y archivos de texto plano compatibles, y se ejecuta en tu equipo. El motor es una versión preliminar de desarrollo.",
     "productHeading": "Producto",
     "companyHeading": "Empresa",
     "links": {
@@ -106,7 +106,7 @@
       "security": "Seguridad",
       "license": "Licencia"
     },
-    "copyright": "© 2026 James Consulting LLC. Motor con licencia Apache-2.0.",
+    "copyright": "© 2026 James Consulting LLC.",
     "email": "Enviar un correo a support@anonymizedesktop.com"
   },
   "privacy": {

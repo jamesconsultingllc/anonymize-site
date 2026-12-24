@@ -95,7 +95,7 @@
     }
   },
   "footer": {
-    "description": "Anonymize rewrites matched personal information in PDFs and supported plain-text files, and runs on your machine. The engine is a development preview under Apache-2.0.",
+    "description": "Anonymize rewrites matched personal information in PDFs and supported plain-text files, and runs on your machine. The engine is a development preview.",
     "productHeading": "Product",
     "companyHeading": "Company",
     "links": {
@@ -106,7 +106,7 @@
       "security": "Security",
       "license": "License"
     },
-    "copyright": "© 2026 James Consulting LLC. Engine licensed under Apache-2.0.",
+    "copyright": "© 2026 James Consulting LLC.",
     "email": "Email support@anonymizedesktop.com"
   },
   "privacy": {

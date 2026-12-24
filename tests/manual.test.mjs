@@ -345,3 +345,10 @@ test('the manual keeps the limits in a "Before you share a file" section in both
   }
   assert.ok(hasId(await page('manual'), 'chapter-before-you-share-a-file'))
 })
+
+test('no page claims an open-source license for the engine', async () => {
+  // The engine has a proprietary commercial license (anonymize-docs decision 0026).
+  for (const file of ['messages/en.json', 'messages/es.json']) {
+    assert.doesNotMatch(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), /apache|open[- ]source|código abierto/i, file)
+  }
+})
