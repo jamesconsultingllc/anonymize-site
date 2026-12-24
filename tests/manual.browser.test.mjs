@@ -239,7 +239,7 @@ print(full_export_policy(Path('out'), verify=True))
     await page.waitForFunction(() => document.documentElement.lang === 'en')
 
     // WCAG 1.4.10 reflow: the header logo (mark or lockup) never overlaps the language picker from 320 px up.
-    for (const width of [320, 375, 399, 400, 600, 640, 1280]) {
+    for (const width of [320, 375, 399, 400, 600, 640, 720, 768, 1280]) {
       await page.setViewportSize({ width, height: 700 })
       await page.goto(`${base}/`)
       const { logo, picker, scrollWidth } = await page.evaluate(() => {
@@ -253,6 +253,10 @@ print(full_export_policy(Path('out'), verify=True))
       })
       assert.ok(logo <= picker - 8, `header logo ends at ${logo} but the language picker starts at ${picker} (${width}px)`)
       assert.ok(scrollWidth <= width, `page scrolls sideways at ${width}px`)
+      // The fixed header must not cover the hero title (720 px is 1440 px at 200% zoom).
+      assert.ok(await page.evaluate(() =>
+        document.querySelector('h1').getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom,
+      ), `the header covers the title at ${width}px`)
     }
     await page.setViewportSize({ width: 1280, height: 720 })
 

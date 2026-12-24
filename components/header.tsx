@@ -102,7 +102,7 @@ export function Header() {
               className={`size-11 ${
                 scrolled && !isDark
                   ? 'text-ink/70 hover:text-ink hover:bg-ink/5'
-                  : 'text-white/70 hover:text-white hover:bg-white/10'
+                  : 'text-white/90 hover:text-white hover:bg-white/10'
               }`}
             >
               {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}

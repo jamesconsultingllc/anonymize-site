@@ -16,7 +16,6 @@ const faqKeys = [
   'comparison',
   'scans',
   'check',
-  'try',
 ]
 
 export function FAQ() {
@@ -47,7 +46,7 @@ export function FAQ() {
           <Accordion type="single" collapsible className="w-full">
             {faqKeys.map((key) => (
               <AccordionItem key={key} value={key} className="border-border/50">
-                <AccordionTrigger className="text-left text-foreground hover:no-underline">
+                <AccordionTrigger className="text-left text-foreground hover:no-underline focus-visible:border-(--manual-accent) focus-visible:ring-(--manual-accent)">
                   {t(`faq.items.${key}.question`)}
                 </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground leading-relaxed">

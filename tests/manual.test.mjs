@@ -327,7 +327,7 @@ test('the home page states no limits in either language', async () => {
   const strings = (value) => typeof value === 'string' ? [value] : Object.values(value).flatMap(strings)
   for (const language of ['en', 'es']) {
     const all = JSON.parse(await readFile(new URL(`../messages/${language}.json`, import.meta.url), 'utf8'))
-    const home = [all.hero, all.features, all.howItWorks, all.trustStrip, all.faq, all.footer, all.metadata.home]
+    const home = [all.hero, all.features, all.howItWorks, all.faq, all.footer, all.metadata.home]
     for (const text of home.flatMap(strings)) assert.doesNotMatch(text, limits, `${language} home page`)
   }
   assert.doesNotMatch((await page('index')).replace(/<script[\s\S]*?<\/script>/g, ''), limits)

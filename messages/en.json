@@ -57,17 +57,13 @@
       },
       "options": {
         "title": "Choose what to scrub.",
-        "description": "Names, addresses, account numbers, and entity categories — choose exact values or load a saved profile."
+        "description": "Names, addresses, account numbers, and entity categories: choose exact values or load a saved profile."
       },
       "save": {
         "title": "Save the new copy.",
         "description": "The original stays untouched. Open the new file, look it over, and share it."
       }
     }
-  },
-  "trustStrip": {
-    "description": "The engine is licensed under Apache-2.0.",
-    "license": "Apache-2.0 licensed"
   },
   "faq": {
     "heading": "Frequently asked questions",
@@ -81,8 +77,8 @@
         "answer": "For text it matches, the engine removes the original glyphs and writes replacement text into a new PDF, instead of drawing a box over the page."
       },
       "runtime": {
-        "question": "Do I need to install a separate runtime?",
-        "answer": "Everything comes included. The desktop app and official CLI artifacts bundle the self-contained .NET engine, PDF dependencies, and Tesseract OCR data."
+        "question": "What comes included?",
+        "answer": "The desktop app and the official command-line packages come with the .NET engine built in, the PDF components, and the Tesseract OCR data."
       },
       "comparison": {
         "question": "How does this compare with Adobe Acrobat's redaction?",
@@ -95,10 +91,6 @@
       "check": {
         "question": "How do I check a result?",
         "answer": "Anonymize writes a new file, so you can open it and read it next to the original. <manualLink>How to check a result</manualLink>"
-      },
-      "try": {
-        "question": "How can I try the preview?",
-        "answer": "Build the .NET CLI from source or use matching development-preview client and runtime packages from the authenticated GitHub Packages feed. The public preview is the .NET CLI, protocol, and SDK source, and the repository README has the current commands."
       }
     }
   },
@@ -119,7 +111,7 @@
   },
   "privacy": {
     "title": "Preview Privacy Notes",
-    "engine": "The open-source Anonymize engine performs redaction, OCR, and rule evaluation on your machine. The CLI does not include a hosted document-processing service. Optional AI detection is restricted to a literal loopback Ollama endpoint.",
+    "engine": "The Anonymize engine performs redaction, OCR, and rule evaluation on your machine. The CLI does not include a hosted document-processing service. Optional AI detection is restricted to a literal loopback Ollama endpoint.",
     "distributionHeading": "Preview distribution",
     "distribution": "Development packages are hosted on GitHub Packages. Normal package-registry requests go to GitHub, but document names, contents, redaction results, and reverse maps are not sent as part of package restore.",
     "telemetryHeading": "Telemetry",
@@ -153,7 +145,7 @@
     }
   },
   "metadata": {
-    "keywords": "redaction, PDF redaction, document privacy, remove personal information, GDPR, data privacy, secure documents",
+    "keywords": "redaction, PDF redaction, document privacy, remove personal information, data privacy",
     "home": {
       "title": "Anonymize Preview — Local document redaction",
       "description": "Preview that rewrites matched personal information in PDFs and plain-text files on your computer.",
@@ -161,7 +153,7 @@
     },
     "privacy": {
       "title": "Preview Privacy Notes — Anonymize",
-      "description": "Privacy notes for the open-source Anonymize CLI and SDK preview."
+      "description": "Privacy notes for the Anonymize CLI and SDK preview."
     }
   }
 }

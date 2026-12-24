@@ -55,7 +55,7 @@
   --secondary: #1B2735;
   --secondary-foreground: #E8ECF1;
   --muted: #1B2735;
-  --muted-foreground: #9AA7B7;
+  --muted-foreground: #E8ECF1; /* near-white: never gray text on dark */
   --accent: #3DD68C;
   --accent-foreground: #0B1B2B;
   --destructive: #E5484D;
@@ -139,10 +139,6 @@ html {
 
 .manual a:hover {
   text-decoration-color: var(--manual-accent);
-}
-
-.dark .manual {
-  --muted-foreground: var(--foreground);
 }
 
 .manual-content {
@@ -366,14 +362,14 @@ html {
           line-height: 1.55;
           letter-spacing: -0.005em;
           font-weight: 400;
-          color: rgba(255, 255, 255, 0.72);
+          color: #E8ECF1;
           max-width: 540px;
         }
 
         .hero-subtitle-secondary {
           margin-top: 14px;
           font-size: 18px;
-          color: rgba(255, 255, 255, 0.62);
+          color: #E8ECF1;
         }
 
         .hero-subtitle-secondary strong {
@@ -410,7 +406,7 @@ html {
           font-size: 14px;
           line-height: 1.4;
           font-weight: 400;
-          color: rgba(255, 255, 255, 0.5);
+          color: #E8ECF1;
           letter-spacing: -0.005em;
         }
 
@@ -583,7 +579,8 @@ html {
         @media (max-width: 768px) {
           .redaction-hero {
             min-height: auto;
-            padding: 32px 0 24px;
+            /* 6rem clears the fixed header (h-24). */
+            padding: 6rem 0 24px;
           }
 
           .hero-bg-network {
@@ -635,7 +632,7 @@ html {
             height: 360px;
             transform: scale(0.68);
             transform-origin: top center;
-            margin-top: -18px;
+            margin-top: 16px;
           }
 
           .document-card,

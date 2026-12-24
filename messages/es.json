@@ -65,10 +65,6 @@
       }
     }
   },
-  "trustStrip": {
-    "description": "El motor tiene licencia Apache-2.0.",
-    "license": "Con licencia Apache-2.0"
-  },
   "faq": {
     "heading": "Preguntas frecuentes",
     "items": {
@@ -81,8 +77,8 @@
         "answer": "En el texto que detecta, el motor elimina los glifos originales y escribe el texto de reemplazo en un PDF nuevo, en lugar de dibujar un recuadro sobre la página."
       },
       "runtime": {
-        "question": "¿Tengo que instalar un entorno de ejecución aparte?",
-        "answer": "Todo viene incluido. La aplicación de escritorio y los artefactos oficiales de la CLI traen el motor .NET autocontenido, las dependencias de PDF y los datos de Tesseract OCR."
+        "question": "¿Qué viene incluido?",
+        "answer": "La aplicación de escritorio y los paquetes oficiales de línea de comandos traen el motor .NET integrado, los componentes para PDF y los datos de Tesseract OCR."
       },
       "comparison": {
         "question": "¿Cómo se compara con la redacción de Adobe Acrobat?",
@@ -95,10 +91,6 @@
       "check": {
         "question": "¿Cómo reviso un resultado?",
         "answer": "Anonymize escribe un archivo nuevo, para que puedas abrirlo y leerlo junto al original. <manualLink>Cómo revisar un resultado</manualLink>"
-      },
-      "try": {
-        "question": "¿Cómo puedo probar la versión preliminar?",
-        "answer": "Compila la CLI de .NET desde el código fuente o usa los paquetes de cliente y de ejecución preliminares de desarrollo correspondientes desde el feed autenticado de GitHub Packages. La versión preliminar pública incluye el código fuente de la CLI de .NET, el protocolo y el SDK, y el README del repositorio contiene los comandos actuales."
       }
     }
   },
@@ -119,7 +111,7 @@
   },
   "privacy": {
     "title": "Notas de privacidad de la versión preliminar",
-    "engine": "El motor de código abierto de Anonymize realiza la redacción, el OCR y la evaluación de reglas en tu equipo. La CLI no incluye un servicio alojado para procesar documentos. La detección opcional mediante IA se limita a un punto de conexión literal de Ollama en la dirección local.",
+    "engine": "El motor de Anonymize realiza la redacción, el OCR y la evaluación de reglas en tu equipo. La CLI no incluye un servicio alojado para procesar documentos. La detección opcional mediante IA se limita a un punto de conexión literal de Ollama en la dirección local.",
     "distributionHeading": "Distribución preliminar",
     "distribution": "Los paquetes de desarrollo se alojan en GitHub Packages. Las solicitudes normales al registro de paquetes se envían a GitHub, pero los nombres y contenidos de los documentos, los resultados de redacción y los mapas inversos no se envían al restaurar paquetes.",
     "telemetryHeading": "Telemetría",
@@ -153,7 +145,7 @@
     }
   },
   "metadata": {
-    "keywords": "redacción de documentos, redacción de PDF, privacidad de documentos, eliminar información personal, RGPD, privacidad de datos",
+    "keywords": "redacción de documentos, redacción de PDF, privacidad de documentos, eliminar información personal, privacidad de datos",
     "home": {
       "title": "Versión preliminar de Anonymize — Redacción local de documentos",
       "description": "Versión preliminar que reescribe en tu equipo la información personal detectada en archivos PDF y de texto plano.",
@@ -161,7 +153,7 @@
     },
     "privacy": {
       "title": "Notas de privacidad de la versión preliminar — Anonymize",
-      "description": "Notas de privacidad de la versión preliminar de código abierto de la CLI y el SDK de Anonymize."
+      "description": "Notas de privacidad de la versión preliminar de la CLI y el SDK de Anonymize."
     }
   }
 }
