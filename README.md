@@ -299,6 +299,10 @@ A timeout alone is not evidence to roll back.
 `features/manual/chapters.ts`. Keep the Markdown aligned with the preview's
 actual capabilities; the product-claims check includes manual content.
 Public pages link to the manual and privacy notes, not private repositories.
+
+The home page states no limits. They live in
+`features/manual/content/before-you-share.md` (and `es/`), shown on the manual
+index. It has no Desktop manual page, so keep it when syncing chapters.
 Contributor links in this README are not part of the published site.
 
 Headings keep their English ids in Spanish, so a link such as

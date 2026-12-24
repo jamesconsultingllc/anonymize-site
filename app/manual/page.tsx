@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { Metadata } from 'next'
 import { ManualIndex } from '@/features/manual/manual-index'
 import { socialMetadata } from '@/lib/social-metadata'
@@ -15,6 +17,12 @@ export const metadata: Metadata = {
 }
 
 /** Desktop manual index. */
-export default function ManualPage() {
-  return <ManualIndex />
+export default async function ManualPage() {
+  // Site-only text with no Desktop manual page, so a chapter sync does not overwrite it.
+  const [english, spanish] = await Promise.all([
+    readFile(join(process.cwd(), 'features', 'manual', 'content', 'before-you-share.md'), 'utf8'),
+    readFile(join(process.cwd(), 'features', 'manual', 'content', 'es', 'before-you-share.md'), 'utf8'),
+  ])
+
+  return <ManualIndex english={english} spanish={spanish} />
 }

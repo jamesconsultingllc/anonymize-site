@@ -2,12 +2,14 @@
 
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import Markdown from 'react-markdown'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { chapters } from './chapters'
+import { manualMarkdownOptions } from './markdown'
 
 /** Renders the manual index in the selected language. */
-export function ManualIndex() {
+export function ManualIndex({ english, spanish }: { english: string; spanish: string }) {
   const { t, i18n } = useTranslation()
 
   return (
@@ -41,6 +43,9 @@ export function ManualIndex() {
           ))}
         </ol>
       </nav>
+      <div className="manual-content mt-10 text-base leading-relaxed">
+        <Markdown {...manualMarkdownOptions}>{i18n.resolvedLanguage === 'es' ? spanish : english}</Markdown>
+      </div>
     </div>
   )
 }

@@ -318,7 +318,7 @@ print(full_export_policy(Path('out'), verify=True))
 
     await page.goto(base)
     await page.getByRole('button', { name: 'Toggle theme' }).waitFor()
-    assert.match(await page.locator('.hero-subtitle-secondary').innerText(), /^Optional local AI via Ollama can suggest/)
+    assert.match(await page.locator('.hero-subtitle-secondary').innerText(), /^Optional local AI via Ollama suggests/)
     assert.equal(await page.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
     await page.keyboard.press('Tab')
     assert.equal(await page.locator(':focus').getAttribute('href'), '#main-content')
@@ -501,11 +501,28 @@ print(full_export_policy(Path('out'), verify=True))
       }, undefined, { timeout: 5_000 })
     }
 
+    // The home page FAQ leads to the manual's limits in either language, by keyboard.
+    for (const [language, question, link, heading] of [
+      ['en', 'How do I check a result?', 'How to check a result', 'Before you share a file'],
+      ['es', '¿Cómo reviso un resultado?', 'Cómo revisar un resultado', 'Antes de compartir un archivo'],
+    ]) {
+      await page.goto(`${base}/`)
+      await page.locator('#language-select').selectOption(language)
+      await page.getByRole('button', { name: question }).focus()
+      await page.keyboard.press('Enter')
+      await page.getByRole('link', { name: link }).waitFor()
+      await page.keyboard.press('Tab')
+      assert.equal(await page.locator(':focus').textContent(), link)
+      await page.keyboard.press('Enter')
+      await page.waitForURL(`${base}/manual#chapter-before-you-share-a-file`)
+      await page.getByRole('heading', { level: 2, name: heading, exact: true }).waitFor()
+    }
+
     const spanishContext = await browser.newContext({ locale: 'es-ES' })
     const spanishPage = await spanishContext.newPage()
     await spanishPage.goto(base)
     await spanishPage.waitForFunction(() => document.documentElement.lang === 'es')
-    assert.match(await spanishPage.locator('.hero-subtitle-secondary').innerText(), /^La IA local opcional mediante Ollama puede sugerir/)
+    assert.match(await spanishPage.locator('.hero-subtitle-secondary').innerText(), /^La IA local opcional mediante Ollama sugiere/)
     assert.equal(await spanishPage.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
     await spanishPage.goto(`${base}/manual/profiles`)
     await expectChapterTitle(spanishPage, 'Crear y editar perfiles')
