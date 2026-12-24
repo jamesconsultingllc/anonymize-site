@@ -120,9 +120,11 @@ print(full_export_policy(Path('out'), verify=True))
           const images = imagePage.locator(`.manual-content img[src$="-${activeTheme}.png"]`)
           assert.ok(await images.count() > 0)
           for (const image of await images.all()) {
-            await image.scrollIntoViewIfNeeded()
+            // Hydration and language changes replace the image elements, so find and
+            // scroll the current one on every poll instead of holding a handle to it.
             await imagePage.waitForFunction((src) => {
               const image = [...document.images].find((item) => item.getAttribute('src') === src)
+              image?.scrollIntoView({ block: 'center' })
               return image?.complete && image.naturalWidth > 0
             }, await image.getAttribute('src'))
           }
