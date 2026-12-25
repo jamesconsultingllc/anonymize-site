@@ -11,10 +11,10 @@
   "hero": {
     "titleLine1": "Redacción que",
     "titleLine2": "se procesa localmente",
-    "description": "Elimina de archivos PDF y de texto plano los nombres, números de Seguro Social, direcciones y números de cuenta que se hayan detectado correctamente. El OCR local opcional puede procesar documentos escaneados, pero podría pasar por alto contenido. Todo se ejecuta en tu equipo.",
-    "aiDescription": "La IA local opcional mediante <strong>Ollama</strong> puede sugerir posibles datos personales que dependen del contexto, como nombres de clientes, títulos de casos e identificadores personalizados. Los modelos pueden pasar por alto o clasificar mal contenido, por lo que las reglas deterministas y la revisión del resultado siguen siendo necesarias. El modelo se ejecuta en tu equipo.",
+    "description": "Busca nombres, números de Seguro Social, direcciones y números de cuenta en archivos PDF y de texto plano, y elimina las coincidencias. El OCR local opcional lee páginas escaneadas. Todo se ejecuta en tu equipo.",
+    "aiDescription": "La IA local opcional mediante <strong>Ollama</strong> ayuda a encontrar datos personales que dependen del contexto, como nombres de clientes, títulos de casos e identificadores personalizados. El modelo se ejecuta en tu equipo.",
     "cta": "Leer el manual de usuario",
-    "caption": "Versión preliminar de escritorio. Aún no es una versión de producción.",
+    "caption": "Versión preliminar de escritorio.",
     "mockup": {
       "name": "Nombre:",
       "ssn": "N.º SS:",
@@ -36,15 +36,15 @@
     "items": {
       "rewrites": {
         "title": "Reescribe el texto detectado.",
-        "description": "Elimina los glifos PDF detectados y escribe el texto de reemplazo en un archivo nuevo. Verifica e inspecciona cada resultado."
+        "description": "El texto detectado se elimina del PDF y el texto de reemplazo se escribe en un archivo nuevo, para que puedas abrirlo y revisar el resultado."
       },
       "local": {
         "title": "Se ejecuta en tu equipo.",
-        "description": "El procesamiento de documentos se realiza localmente. No podemos ver tus archivos porque nunca los recibimos."
+        "description": "Los documentos se procesan en tu equipo, así que tus archivos se quedan contigo."
       },
       "formats": {
         "title": "PDF y texto plano.",
-        "description": "Procesa PDF con texto y archivos exportados como texto plano. El OCR local opcional puede analizar páginas escaneadas, pero podría pasar por alto contenido."
+        "description": "Procesa PDF con texto y archivos exportados como texto plano. El OCR local opcional lee páginas escaneadas."
       }
     }
   },
@@ -57,57 +57,45 @@
       },
       "options": {
         "title": "Elige qué ocultar.",
-        "description": "Nombres, direcciones, números de cuenta y categorías de entidades: elige valores exactos o carga un perfil guardado."
+        "description": "Nombres, direcciones, números de cuenta y más: escribe valores exactos o carga un perfil guardado."
       },
       "save": {
-        "title": "Guarda la copia revisada.",
-        "description": "El original no se modifica. El archivo nuevo reescribe el texto sensible detectado correctamente; revísalo antes de compartirlo."
+        "title": "Guarda la copia nueva.",
+        "description": "El original se conserva intacto. Abre el archivo nuevo, revísalo y compártelo."
       }
     }
-  },
-  "trustStrip": {
-    "description": "El motor tiene licencia Apache-2.0. La detección no está garantizada; revisa cada archivo procesado antes de compartirlo.",
-    "license": "Con licencia Apache-2.0"
   },
   "faq": {
     "heading": "Preguntas frecuentes",
     "items": {
       "files": {
-        "question": "¿Mis archivos salen de mi equipo?",
-        "answer": "El motor procesa localmente el contenido de los documentos. La detección opcional mediante IA se limita al punto de conexión local de Ollama que configures; la CLI actual no envía contenido de documentos a un servicio alojado."
+        "question": "¿Dónde se procesan mis archivos?",
+        "answer": "Los documentos se procesan en tu equipo. La detección opcional mediante IA usa el Ollama que se ejecuta en tu propio equipo."
       },
       "redaction": {
         "question": "¿Cómo funciona la redacción de PDF?",
-        "answer": "En el texto que el motor detecta correctamente, elimina los glifos originales y escribe el texto de reemplazo en un PDF nuevo en lugar de dibujar una superposición. La detección no está garantizada: puede quedar texto no detectado e imágenes rasterizadas. Por eso, ejecuta la verificación, inspecciona las advertencias y revisa cada resultado antes de compartirlo."
+        "answer": "En el texto que detecta, el motor elimina los glifos originales y escribe el texto de reemplazo en un PDF nuevo, en lugar de dibujar un recuadro sobre la página."
       },
       "runtime": {
-        "question": "¿Tengo que instalar un entorno de ejecución aparte?",
-        "answer": "No. La aplicación de escritorio y los artefactos oficiales de la CLI incluyen el motor .NET autocontenido, las dependencias de PDF y los datos de Tesseract OCR."
+        "question": "¿Qué viene incluido?",
+        "answer": "La aplicación de escritorio y los paquetes oficiales de línea de comandos traen el motor .NET integrado, los componentes para PDF y los datos de Tesseract OCR."
       },
       "comparison": {
-        "question": "¿En qué se diferencia de la redacción de Adobe Acrobat?",
-        "answer": "La herramienta «Marcar para censura» de Adobe puede eliminar contenido si se usa correctamente, mientras que dibujar rectángulos o añadir resaltados por sí solos puede dejar el texto subyacente recuperable. Anonymize reescribe el texto detectado correctamente en lugar de depender de una superposición visual; la detección y la revisión del resultado siguen siendo responsabilidades distintas."
+        "question": "¿Cómo se compara con la redacción de Adobe Acrobat?",
+        "answer": "La herramienta de censura de Acrobat elimina el contenido que marcas. Anonymize busca coincidencias con tu perfil y sus detectores, y reescribe ese texto en un archivo nuevo."
       },
       "scans": {
         "question": "¿Qué ocurre con los PDF escaneados (imágenes de texto)?",
-        "answer": "Los paquetes oficiales de ejecución incluyen Tesseract y datos de idioma inglés para el OCR local opcional. El OCR es probabilístico y puede pasar por alto o leer mal contenido; inspecciona las advertencias del OCR y revisa el resultado renderizado antes de compartirlo."
+        "answer": "Los paquetes oficiales de ejecución incluyen Tesseract y datos de idioma inglés, para que el OCR local opcional pueda leer páginas escaneadas en tu equipo."
       },
-      "production": {
-        "question": "¿Anonymize está listo para producción?",
-        "answer": "Todavía no. La CLI, el SDK y los paquetes de ejecución actuales son versiones preliminares de desarrollo. Evalúalos con datos sintéticos o no sensibles y verifica cada resultado antes de confiar en ellos."
-      },
-      "try": {
-        "question": "¿Cómo puedo probar la versión preliminar?",
-        "answer": "Compila la CLI de .NET desde el código fuente o usa los paquetes de cliente y de ejecución preliminares de desarrollo correspondientes desde el feed autenticado de GitHub Packages. El README del repositorio contiene los comandos y las limitaciones actuales."
-      },
-      "desktop": {
-        "question": "¿Está disponible la aplicación de escritorio?",
-        "answer": "Todavía no hay una versión pública de escritorio disponible para la compra. La versión preliminar pública compatible en este repositorio incluye el código fuente de la CLI de .NET, el protocolo y el SDK."
+      "check": {
+        "question": "¿Cómo reviso un resultado?",
+        "answer": "Anonymize escribe un archivo nuevo, para que puedas abrirlo y leerlo junto al original. <manualLink>Cómo revisar un resultado</manualLink>"
       }
     }
   },
   "footer": {
-    "description": "Anonymize reescribe información personal detectada correctamente en archivos PDF y archivos de texto plano compatibles. El procesamiento de documentos se ejecuta en tu equipo, pero la detección no está garantizada y es necesario revisar cada resultado. El motor de código abierto es una versión preliminar de desarrollo con licencia Apache-2.0, no una versión de producción.",
+    "description": "Anonymize reescribe la información personal detectada en archivos PDF y archivos de texto plano compatibles. Los documentos se procesan en tu equipo. El motor es una versión preliminar de desarrollo.",
     "productHeading": "Producto",
     "companyHeading": "Empresa",
     "links": {
@@ -118,12 +106,12 @@
       "security": "Seguridad",
       "license": "Licencia"
     },
-    "copyright": "© 2026 James Consulting LLC. Motor con licencia Apache-2.0.",
+    "copyright": "© 2026 James Consulting LLC.",
     "email": "Enviar un correo a support@anonymizedesktop.com"
   },
   "privacy": {
     "title": "Notas de privacidad de la versión preliminar",
-    "engine": "El motor de código abierto de Anonymize realiza la redacción, el OCR y la evaluación de reglas en tu equipo. La CLI no incluye un servicio alojado para procesar documentos. La detección opcional mediante IA se limita a un punto de conexión literal de Ollama en la dirección local.",
+    "engine": "El motor de Anonymize realiza la redacción, el OCR y la evaluación de reglas en tu equipo. La CLI no incluye un servicio alojado para procesar documentos. La detección opcional mediante IA se limita a un punto de conexión literal de Ollama en la dirección local.",
     "distributionHeading": "Distribución preliminar",
     "distribution": "Los paquetes de desarrollo se alojan en GitHub Packages. Las solicitudes normales al registro de paquetes se envían a GitHub, pero los nombres y contenidos de los documentos, los resultados de redacción y los mapas inversos no se envían al restaurar paquetes.",
     "telemetryHeading": "Telemetría",
@@ -157,15 +145,15 @@
     }
   },
   "metadata": {
-    "keywords": "redacción de documentos, redacción de PDF, privacidad de documentos, eliminar información personal, RGPD, privacidad de datos",
+    "keywords": "redacción de documentos, redacción de PDF, privacidad de documentos, eliminar información personal, privacidad de datos",
     "home": {
       "title": "Versión preliminar de Anonymize — Redacción local de documentos",
-      "description": "Versión preliminar de código abierto para reescribir localmente información personal detectada correctamente en archivos PDF y de texto plano. Aún no es una versión de producción.",
-      "openGraphDescription": "Versión preliminar de código abierto para redactar localmente archivos PDF y de texto plano. Aún no es una versión de producción."
+      "description": "Versión preliminar que reescribe en tu equipo la información personal detectada en archivos PDF y de texto plano.",
+      "openGraphDescription": "Versión preliminar para redactar localmente archivos PDF y de texto plano."
     },
     "privacy": {
       "title": "Notas de privacidad de la versión preliminar — Anonymize",
-      "description": "Notas de privacidad de la versión preliminar de código abierto de la CLI y el SDK de Anonymize."
+      "description": "Notas de privacidad de la versión preliminar de la CLI y el SDK de Anonymize."
     }
   }
 }

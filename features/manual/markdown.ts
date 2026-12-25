@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm'
  * /manual/settings#chapter-optional-local-ai work in both languages.
  */
 const spanishHeadingIds: Readonly<Record<string, string>> = {
+  'chapter-antes-de-compartir-un-archivo': 'chapter-before-you-share-a-file',
   'chapter-procesar-archivos': 'chapter-anonymize-files',
   'chapter-elige-y-procesa-archivos': 'chapter-choose-and-process-files',
   'chapter-archivos-rechazados-por-códigos-de-barras-o-qr': 'chapter-files-refused-for-barcodes-or-qr-codes',

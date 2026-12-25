@@ -120,9 +120,11 @@ print(full_export_policy(Path('out'), verify=True))
           const images = imagePage.locator(`.manual-content img[src$="-${activeTheme}.png"]`)
           assert.ok(await images.count() > 0)
           for (const image of await images.all()) {
-            await image.scrollIntoViewIfNeeded()
+            // Hydration and language changes replace the image elements, so find and
+            // scroll the current one on every poll instead of holding a handle to it.
             await imagePage.waitForFunction((src) => {
               const image = [...document.images].find((item) => item.getAttribute('src') === src)
+              image?.scrollIntoView({ block: 'center' })
               return image?.complete && image.naturalWidth > 0
             }, await image.getAttribute('src'))
           }
@@ -239,7 +241,7 @@ print(full_export_policy(Path('out'), verify=True))
     await page.waitForFunction(() => document.documentElement.lang === 'en')
 
     // WCAG 1.4.10 reflow: the header logo (mark or lockup) never overlaps the language picker from 320 px up.
-    for (const width of [320, 375, 399, 400, 600, 640, 1280]) {
+    for (const width of [320, 375, 399, 400, 600, 640, 720, 768, 1280]) {
       await page.setViewportSize({ width, height: 700 })
       await page.goto(`${base}/`)
       const { logo, picker, scrollWidth } = await page.evaluate(() => {
@@ -253,6 +255,10 @@ print(full_export_policy(Path('out'), verify=True))
       })
       assert.ok(logo <= picker - 8, `header logo ends at ${logo} but the language picker starts at ${picker} (${width}px)`)
       assert.ok(scrollWidth <= width, `page scrolls sideways at ${width}px`)
+      // The fixed header must not cover the hero title (720 px is 1440 px at 200% zoom).
+      assert.ok(await page.evaluate(() =>
+        document.querySelector('h1').getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom,
+      ), `the header covers the title at ${width}px`)
     }
     await page.setViewportSize({ width: 1280, height: 720 })
 
@@ -318,7 +324,7 @@ print(full_export_policy(Path('out'), verify=True))
 
     await page.goto(base)
     await page.getByRole('button', { name: 'Toggle theme' }).waitFor()
-    assert.match(await page.locator('.hero-subtitle-secondary').innerText(), /^Optional local AI via Ollama can suggest/)
+    assert.match(await page.locator('.hero-subtitle-secondary').innerText(), /^Optional local AI via Ollama helps find/)
     assert.equal(await page.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
     await page.keyboard.press('Tab')
     assert.equal(await page.locator(':focus').getAttribute('href'), '#main-content')
@@ -501,11 +507,28 @@ print(full_export_policy(Path('out'), verify=True))
       }, undefined, { timeout: 5_000 })
     }
 
+    // The home page FAQ leads to the manual's limits in either language, by keyboard.
+    for (const [language, question, link, heading] of [
+      ['en', 'How do I check a result?', 'How to check a result', 'Before you share a file'],
+      ['es', '¿Cómo reviso un resultado?', 'Cómo revisar un resultado', 'Antes de compartir un archivo'],
+    ]) {
+      await page.goto(`${base}/`)
+      await page.locator('#language-select').selectOption(language)
+      await page.getByRole('button', { name: question }).focus()
+      await page.keyboard.press('Enter')
+      await page.getByRole('link', { name: link }).waitFor()
+      await page.keyboard.press('Tab')
+      assert.equal(await page.locator(':focus').textContent(), link)
+      await page.keyboard.press('Enter')
+      await page.waitForURL(`${base}/manual#chapter-before-you-share-a-file`)
+      await page.getByRole('heading', { level: 2, name: heading, exact: true }).waitFor()
+    }
+
     const spanishContext = await browser.newContext({ locale: 'es-ES' })
     const spanishPage = await spanishContext.newPage()
     await spanishPage.goto(base)
     await spanishPage.waitForFunction(() => document.documentElement.lang === 'es')
-    assert.match(await spanishPage.locator('.hero-subtitle-secondary').innerText(), /^La IA local opcional mediante Ollama puede sugerir/)
+    assert.match(await spanishPage.locator('.hero-subtitle-secondary').innerText(), /^La IA local opcional mediante Ollama ayuda a encontrar/)
     assert.equal(await spanishPage.locator('.hero-subtitle-secondary strong').textContent(), 'Ollama')
     await spanishPage.goto(`${base}/manual/profiles`)
     await expectChapterTitle(spanishPage, 'Crear y editar perfiles')

@@ -7,7 +7,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 const faqKeys = [
   'files',
@@ -15,9 +15,7 @@ const faqKeys = [
   'runtime',
   'comparison',
   'scans',
-  'production',
-  'try',
-  'desktop',
+  'check',
 ]
 
 export function FAQ() {
@@ -48,11 +46,21 @@ export function FAQ() {
           <Accordion type="single" collapsible className="w-full">
             {faqKeys.map((key) => (
               <AccordionItem key={key} value={key} className="border-border/50">
-                <AccordionTrigger className="text-left text-foreground hover:no-underline">
+                <AccordionTrigger className="text-left text-foreground hover:no-underline focus-visible:border-(--manual-accent) focus-visible:ring-(--manual-accent)">
                   {t(`faq.items.${key}.question`)}
                 </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground leading-relaxed">
-                  {t(`faq.items.${key}.answer`)}
+                  <Trans
+                    i18nKey={`faq.items.${key}.answer`}
+                    components={{
+                      manualLink: (
+                        <a
+                          href="/manual#chapter-before-you-share-a-file"
+                          className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--manual-accent)"
+                        />
+                      ),
+                    }}
+                  />
                 </AccordionContent>
               </AccordionItem>
             ))}

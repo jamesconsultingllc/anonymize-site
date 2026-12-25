@@ -5,6 +5,11 @@ Feature: Desktop user manual
     Then the manual index lists all six Desktop chapters in reading order
     And no public page advertises or links to a private GitHub repository
 
+  Scenario: Check the limits before sharing a file
+    Given the home page describes what Anonymize does without listing limits
+    When a reader follows How to check a result in the home page FAQ
+    Then the manual shows Before you share a file in the reader's language
+
   Scenario: Read a chapter and continue through the manual
     Given a reader opens a chapter directly
     Then the page renders its Markdown and marks the current chapter

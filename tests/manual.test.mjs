@@ -320,3 +320,35 @@ test('Desktop task chapters document current behavior in both languages with acc
     assert.match(content[language].chat, /waiting for the reply|espera de la respuesta/i)
   }
 })
+
+test('the home page states no limits in either language', async () => {
+  // The limits live in the manual's "Before you share a file" section instead.
+  const limits = /may (be )?miss|can miss|can remain|not guaranteed|misread|misclassif|review remain|not (yet )?(a )?production|not (yet )?ready|not yet|pasar(lo)? por alto|no está garantizad|puede quedar|leer mal|clasificar(lo)? mal|siguen siendo necesari|(aún |todavía )?no es una versión de producción|todavía no|aún no/i
+  const strings = (value) => typeof value === 'string' ? [value] : Object.values(value).flatMap(strings)
+  for (const language of ['en', 'es']) {
+    const all = JSON.parse(await readFile(new URL(`../messages/${language}.json`, import.meta.url), 'utf8'))
+    const home = [all.hero, all.features, all.howItWorks, all.faq, all.footer, all.metadata.home]
+    for (const text of home.flatMap(strings)) assert.doesNotMatch(text, limits, `${language} home page`)
+  }
+  assert.doesNotMatch((await page('index')).replace(/<script[\s\S]*?<\/script>/g, ''), limits)
+})
+
+test('the manual keeps the limits in a "Before you share a file" section in both languages', async () => {
+  const expected = {
+    en: [/^## Before you share a file$/m, /development preview/, /no public desktop release/, /made-up/, /not guaranteed/, /OCR can\s+miss or misread/, /AI models can miss or misclassify/, /raster images, can remain/, /Run verification/],
+    es: [/^## Antes de compartir un archivo$/m, /versión preliminar de desarrollo/, /todavía no hay una versión\s+pública/, /datos inventados/, /no está garantizada/, /OCR opcional puede pasar por alto o leer mal/, /IA local\s+pueden pasarlo por alto o clasificarlo mal/, /rasterizadas/, /Ejecuta la verificación/],
+  }
+  for (const [language, patterns] of Object.entries(expected)) {
+    const path = language === 'en' ? 'before-you-share.md' : 'es/before-you-share.md'
+    const section = await readFile(new URL(`../features/manual/content/${path}`, import.meta.url), 'utf8')
+    for (const pattern of patterns) assert.match(section, pattern, language)
+  }
+  assert.ok(hasId(await page('manual'), 'chapter-before-you-share-a-file'))
+})
+
+test('no page claims an open-source license for the engine', async () => {
+  // The engine has a proprietary commercial license (anonymize-docs decision 0026).
+  for (const file of ['messages/en.json', 'messages/es.json']) {
+    assert.doesNotMatch(await readFile(new URL(`../${file}`, import.meta.url), 'utf8'), /apache|open[- ]source|código abierto/i, file)
+  }
+})
