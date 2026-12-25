@@ -12,7 +12,7 @@
     "titleLine1": "Redacción que",
     "titleLine2": "se procesa localmente",
     "description": "Busca nombres, números de Seguro Social, direcciones y números de cuenta en archivos PDF y de texto plano, y elimina las coincidencias. El OCR local opcional lee páginas escaneadas. Todo se ejecuta en tu equipo.",
-    "aiDescription": "La IA local opcional mediante <strong>Ollama</strong> sugiere posibles datos personales que dependen del contexto, como nombres de clientes, títulos de casos e identificadores personalizados, para que los revises. El modelo se ejecuta en tu equipo.",
+    "aiDescription": "La IA local opcional mediante <strong>Ollama</strong> ayuda a encontrar datos personales que dependen del contexto, como nombres de clientes, títulos de casos e identificadores personalizados. El modelo se ejecuta en tu equipo.",
     "cta": "Leer el manual de usuario",
     "caption": "Versión preliminar de escritorio.",
     "mockup": {
@@ -57,7 +57,7 @@
       },
       "options": {
         "title": "Elige qué ocultar.",
-        "description": "Nombres, direcciones, números de cuenta y categorías de entidades: elige valores exactos o carga un perfil guardado."
+        "description": "Nombres, direcciones, números de cuenta y más: escribe valores exactos o carga un perfil guardado."
       },
       "save": {
         "title": "Guarda la copia nueva.",
@@ -95,7 +95,7 @@
     }
   },
   "footer": {
-    "description": "Anonymize reescribe la información personal detectada en archivos PDF y archivos de texto plano compatibles, y se ejecuta en tu equipo. El motor es una versión preliminar de desarrollo.",
+    "description": "Anonymize reescribe la información personal detectada en archivos PDF y archivos de texto plano compatibles. Los documentos se procesan en tu equipo. El motor es una versión preliminar de desarrollo.",
     "productHeading": "Producto",
     "companyHeading": "Empresa",
     "links": {

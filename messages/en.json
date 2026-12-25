@@ -12,7 +12,7 @@
     "titleLine1": "Redaction that",
     "titleLine2": "stays local",
     "description": "Find names, SSNs, addresses, and account numbers in PDFs and plain text, and remove the matches. Optional local OCR reads scanned pages. Runs entirely on your machine.",
-    "aiDescription": "Optional local AI via <strong>Ollama</strong> suggests context-dependent PII candidates such as client names, case captions, and custom identifiers for you to review. The model runs on your hardware.",
+    "aiDescription": "Optional local AI via <strong>Ollama</strong> helps find context-dependent PII such as client names, case captions, and custom identifiers. The model runs on your hardware.",
     "cta": "Read the user manual",
     "caption": "Desktop preview.",
     "mockup": {
@@ -57,7 +57,7 @@
       },
       "options": {
         "title": "Choose what to scrub.",
-        "description": "Names, addresses, account numbers, and entity categories: choose exact values or load a saved profile."
+        "description": "Names, addresses, account numbers, and more: enter exact values or load a saved profile."
       },
       "save": {
         "title": "Save the new copy.",
@@ -95,7 +95,7 @@
     }
   },
   "footer": {
-    "description": "Anonymize rewrites matched personal information in PDFs and supported plain-text files, and runs on your machine. The engine is a development preview.",
+    "description": "Anonymize rewrites matched personal information in PDFs and supported plain-text files. Document processing runs on your machine. The engine is a development preview.",
     "productHeading": "Product",
     "companyHeading": "Company",
     "links": {
